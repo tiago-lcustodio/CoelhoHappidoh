@@ -55,7 +55,7 @@ def building(s,x,y,w,h,c,fort=False,variant=0):
             for k in range(10+(j%3)*5,w,30):d.line(s,tone(c,-20),(x+k,y-j),(x+k,y-j+24))
         d.rect(s,tone(c,-32),(x+w//2-8,y-h+31,16,39))
         d.arc(s,tone(c,-32),(x+w//2-8,y-h+22,16,18),0,math.pi,6)
-        banner=((119,143,90),(75,133,165),(167,96,66),(142,107,163))[variant%4]
+        banner=((119,143,90),(75,133,165),(167,96,66),(142,107,163),(87,169,154))[variant%5]
         d.polygon(s,banner,[(x+w//2-9,y-h+80),(x+w//2+9,y-h+80),(x+w//2+9,y-h+114),(x+w//2,y-h+106),(x+w//2-9,y-h+114)])
         d.line(s,tone(banner,42),(x+w//2,y-h+83),(x+w//2,y-h+100),2)
     else:
@@ -176,7 +176,7 @@ def draw_background(surf,theme,cam,t,stage=1):
         yy=75+(i%3)*45
         surf.blit(cloud(theme,i%2),(xx,yy))
     pygame.draw.rect(surf,COLORS[theme][4],(0,h-140,w,140))
-    variant=(stage//5-1)%4 if theme=="dark_castle" else 0
+    variant=(stage//5-1)%5 if theme=="dark_castle" else 0
     for depth,ratio in enumerate((.09,.22,.43)):
         _repeat(surf,layer(theme,depth,variant),cam*ratio,h-690)
         if depth==0:

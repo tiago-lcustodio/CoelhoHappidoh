@@ -15,9 +15,9 @@ from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 4
+SCHEMA = 5
 MAX_BYTES = 2_000_000
-SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending"}
+SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending","departure","landing","finale"}
 
 
 def default_path():
@@ -78,7 +78,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,SCHEMA):
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -113,7 +113,12 @@ def restore(data):
     journal.accepted=subset(j["accepted"],QUESTS)
     journal.completed=subset(j["completed"],journal.accepted)
     allowed={"gallery","record:0","record:1"}|{"defeat:"+kind for kind in PROFILES}
-    journal.facts={int(s):subset(v,allowed) for s,v in exact_keys(j["facts"],map(str,QUESTS)).items()}
+    if data["schema"] < 5:
+        old_stages={str(s) for s in QUESTS if s<=20}
+        facts=exact_keys(j["facts"],old_stages)
+        journal.facts.update({int(s):subset(v,allowed) for s,v in facts.items()})
+    else:
+        journal.facts={int(s):subset(v,allowed) for s,v in exact_keys(j["facts"],map(str,QUESTS)).items()}
     for s in journal.completed:
         if not all(event in journal.facts[s] for event,_ in QUESTS[s].objectives):
             raise ValueError("Missão concluída sem objetivos.")
@@ -126,6 +131,9 @@ def restore(data):
         for key in ("legacy","acknowledged"):
             if type(stats[key]) is not bool:raise ValueError("Jornada inválida.")
             setattr(c.journey,key,stats[key])
+        if data["schema"] < 5 and c.journey.acknowledged:
+            if "forte_ponta" not in c.records:raise ValueError("Jornada inconsistente.")
+            c.journey.acknowledged=False
         if c.journey.defeats > c.journey.attempts or (c.journey.acknowledged and not c.finished):
             raise ValueError("Jornada inconsistente.")
     if data["schema"] >= 4:
@@ -135,6 +143,8 @@ def restore(data):
         c.legacy_stages.update(s for s,e in inv._claimed if e.startswith(("pickup:","tunnel:","enemy:","chest:")))
         c.legacy_stages.update(s for entries in c.progress._claimed.values() for s,e in entries if e.startswith(("pickup:","tunnel:","enemy:")))
         c.legacy_stages.update(s for s,facts in journal.facts.items() if facts)
+    if data["schema"]<5 and "forte_ponta" in c.records and c.focus=="forte_ponta":
+        c.focus="partida"
     settings=exact_keys(data["settings"],("low_effects","muted"))
     if any(type(v) is not bool for v in settings.values()):
         raise ValueError("Preferências inválidas.")

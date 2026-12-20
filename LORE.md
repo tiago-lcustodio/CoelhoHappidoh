@@ -47,3 +47,13 @@ pertinente, portanto não se acrescentam biografias ou datas não verificadas.
 As jornadas pessoais, objetos, diálogos e nomes dos equipamentos são
 ficção de gameplay inspirada nas funções de Happidoh, Forty e Form e nos
 temas da crise. Não são fatos genealógicos ou eventos canônicos.
+
+A v0.41 abre a travessia de 786 como um segundo arco provisório: partida,
+estreito, bloqueio naval, desembarque e posto costeiro de Nogard. Esses
+cinco rótulos e o comandante são criações de gameplay, não novos locais ou
+figuras históricas confirmados. O objetivo é reconhecer passagens e reunir
+relatos sobre retenções, preservando a circulação civil. A vitória sobre a
+guarnição não representa conquista da ilha nem resolução automática da
+tensão diplomática. Mantêm-se os limites já documentados do material de
+referência; nenhuma nova fonte canônica integral foi consultada nesta
+entrega.

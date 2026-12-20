@@ -66,7 +66,7 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(self.g.state,"STAGE_CLEAR")
         self.press(pygame.K_RETURN)
         scene = self.drain_dialogue()
-        if scene == "ending":
+        if scene == "finale":
             self.assertEqual(self.g.state,"SUMMARY")
             self.g.journey_view.draw(self.g.screen,self.g.campaign)
             self.press(pygame.K_RETURN)
@@ -122,8 +122,12 @@ class CampaignIntegration(unittest.TestCase):
             self.select(g.campaign.node_for_stage(stage),"form")
             scene=self.finish()
             self.assertEqual(scene,{10:"forte10",15:"forte15",20:"ending"}.get(stage))
+        self.assertFalse(g.campaign.finished)
+        for stage in range(21,26):
+            self.select(g.campaign.node_for_stage(stage),"form")
+            self.assertEqual(self.finish(),"finale" if stage==25 else None)
         self.assertTrue(g.campaign.finished)
-        self.assertEqual(len(g.campaign.completed),17)
+        self.assertEqual(len(g.campaign.completed),22)
 
     def test_cancel_attempt_and_reset(self):
         g=self.g

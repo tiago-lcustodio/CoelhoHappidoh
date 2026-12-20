@@ -1,12 +1,13 @@
 """Seleção de partitura e tensão em função do estado, sem efeitos colaterais."""
 
-BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip"}
+BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip",25:"battle_strait"}
+STAGE_TRACKS={22:"strait",23:"blockade"}
 
 
 def context(game,dt):
     state=game.state
     quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE","CAMP")
-    if state=="DIALOGUE" and game.dialogue and game.dialogue.id=="ending":
+    if state=="DIALOGUE" and game.dialogue and game.dialogue.id in ("ending","finale"):
         return "ending",True,0.
     if state=="JOURNAL":
         quiet=True
@@ -17,7 +18,8 @@ def context(game,dt):
     if not stage:return "hub",quiet,0.
     if game.room_return is not None:return "secret",quiet,0.
     from constants import STAGE_INFO
-    theme=STAGE_INFO[game.stage_idx]["theme"]
+    meta=STAGE_INFO[game.stage_idx]
+    theme=STAGE_TRACKS.get(meta["id"],meta["theme"])
     if state=="CAMP":return theme,True,0.
     if state in ("CELEBRATE","STAGE_CLEAR","GAME_OVER"):return theme,quiet,0.
     player=game.player

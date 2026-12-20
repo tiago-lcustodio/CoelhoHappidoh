@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.40.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.41.0)
+
+## v0.41.0 — As águas do estreito
+- **Cinco fases novas:** 21 Partida de Oleakia, 22 Estreito de Nogard, 23 Bloqueio naval, 24 Desembarque em Nogard e 25 Fortaleza costeira. A fase 20 desbloqueia a travessia; as quatro rotas alternativas antigas continuam opcionais. Conclusão mínima: 21 de 25 fases; exploração integral: 25/25.
+- **Mar aberto:** conveses, mastros, velas, porões, cordas, guinchos e vãos sobre a água, com dimensões sorteadas por semente. Os conveses mantêm diferenças de altura pequenas e colisões estáveis, sem controle de navio nem balanço físico; ondas, velas e bandeiras têm animação visual. Usam os controles existentes e são acessíveis aos três heróis.
+- **Combate:** invasor de convés (variante rápida do lanceiro) e marinheiro de patrulha (variante de ataque à distância), com braçadeiras, atributos e cadências próprias. Comandante do Estreito na fase 25, com equipamento vetorial próprio, rajadas, investidas, varreduras e segunda fase. Sem cavalaria sobre embarcações.
+- **RPG:** cinco missões opcionais e dez registros adicionais, três diálogos de arco, crônica com cinco setores e cinco fortalezas. Duas partituras marítimas originais e uma de chefe, com stems adaptativos e preparação no carregamento.
+- **Save schema 5:** migra os esquemas 1–4, preserva as vinte fases, sementes, equipamentos, missões pessoais e recompensas. A conclusão anterior da fase 20 permanece registrada; a nova conclusão é na fase 25. A crônica final volta a ser apresentada após o novo desfecho. Não é preciso reiniciar o jogo; versões anteriores não leem o novo esquema.
+- Nomes e acontecimentos novos são adaptações de gameplay em 786, não declarações canônicas. Balanceamento, áudio e desempenho em hardware real aguardam homologação jogada.
 
 ## v0.40.0 — Caminhos de Oleakia (0.38 + 0.39 + 0.40)
 - **0.38 — Equipamentos:** armas e trajes identificados por herói: adaga/gibão de Happidoh, escudo/brunea de Forty, dardos/casaco de Form. IDs e bônus anteriores mantidos; arma magistral (+9 ataque) no entreposto da Ponta. Equipamento melhor substitui automaticamente o anterior, sem destruir melhorias superiores. P mostra as quatro posições; TAB em vilarejos muda o herói presente.

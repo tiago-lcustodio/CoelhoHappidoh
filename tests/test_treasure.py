@@ -70,6 +70,7 @@ class TreasureTests(unittest.TestCase):
         c.inventory.collect(1,"legacy:coin","coin",13)
         old=snapshot(c,"happidoh")
         old["schema"]=2
+        old["journal"]["facts"]={k:v for k,v in old["journal"]["facts"].items() if int(k)<=20}
         old["inventory"].pop("goods")
         migrated=restore(old)[0]
         self.assertEqual(migrated.inventory.scrolls,5)

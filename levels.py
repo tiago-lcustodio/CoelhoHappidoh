@@ -257,7 +257,7 @@ def build_level(stage_id, seed=None, legacy=False):
     level = {
         "stage_id":stage_id, "width":width, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
-        "legacy_layout":legacy, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
+        "maritime":stage_id in (22,23), "legacy_layout":legacy, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
         "transition_steps":transition_steps,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
@@ -274,6 +274,10 @@ def build_level(stage_id, seed=None, legacy=False):
 
 
 def draw_background(surf, theme, cam_x, width, height, level_w, time_s,stage_id=1):
+    if stage_id in (22,23):
+        from maritime_art import draw_sea
+        draw_sea(surf,cam_x,time_s,stage_id)
+        return
     if world_art.draw_background(surf,theme,cam_x,time_s,stage_id):
         _draw_birds(surf,width,time_s,cam_x,(58,67,75),135)
         return

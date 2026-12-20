@@ -69,9 +69,14 @@ _EXTRA = (
     (18,"tracker","Entre as falésias","Encontre a passagem baixa e a anotação do acesso costeiro.","Esboço das falésias","Trilha resguardada","gallery"),
     (19,"dockworker","Vigília dos cais","Reúna os últimos relatos de navegação antes da ponta.","Registro de saída","Retenções contestadas","record:0"),
     (20,"lookout","Antes do estreito","Afaste um infante pesado e recupere a nota final sobre a passagem.","Ordens da ponta","Relato para as assembleias","defeat:nogard_heavy"),
+    (21,"dockworker","Provisões para a travessia","Reúna os manifestos de provisões e reparos antes da partida.","Manifesto de bordo","Lista de reparos","record:0"),
+    (22,"fisher","Uma rota pelas águas","Explore um porão protegido e encontre o registro de navegação.","Sinais do estreito","Caderno de bordo","gallery"),
+    (23,"lookout","Ordens de bloqueio","Afaste um invasor de convés e recolha o registro das ordens.","Ordens de patrulha","Relatos de retenção","defeat:nogard_boarder"),
+    (24,"tracker","Passagens da ilha","Reúna os registros dos acessos sem hostilizar moradores.","Esboço da ilha","Relato de passagem","record:0"),
+    (25,"carrier","Relatos para a volta","Afaste um infante pesado e recupere o último relato.","Ordens costeiras","Testemunhos da travessia","defeat:nogard_heavy"),
 )
 _EVENT_LABELS={"gallery":"Explorar uma galeria","record:0":"Recuperar registro da passarela",
-               "defeat:nogard_lancer":"Derrotar um lanceiro","defeat:nogard_heavy":"Derrotar um infante pesado"}
+               "defeat:nogard_boarder":"Derrotar um invasor de convés","defeat:nogard_lancer":"Derrotar um lanceiro","defeat:nogard_heavy":"Derrotar um infante pesado"}
 for stage,npc,title,brief,r0,r1,event in _EXTRA:
     QUESTS[stage]=Quest(stage,npc,title,brief,
         ((event,_EVENT_LABELS[event]),("record:1","Recuperar registro da galeria")),

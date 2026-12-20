@@ -132,8 +132,8 @@ class NogardTests(unittest.TestCase):
             self.assertEqual(len(self.shots),1 if phase==1 else 3)
 
 
-    def test_four_commander_patterns(self):
-        self.assertEqual(len({spec.name for spec in BOSSES.values()}),4)
+    def test_five_commander_patterns(self):
+        self.assertEqual(len({spec.name for spec in BOSSES.values()}),5)
         for stage,spec in BOSSES.items():
             boss=next(e for e in build_level(stage,786)["enemies"] if e.kind=="nogard_boss")
             self.assertEqual(boss.boss_name,spec.name)

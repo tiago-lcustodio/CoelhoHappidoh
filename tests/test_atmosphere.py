@@ -34,7 +34,7 @@ class AtmosphereTests(unittest.TestCase):
                 self.assertEqual(pygame.image.tobytes(l,"RGBA"),pygame.image.tobytes(pygame.transform.flip(r,True,False),"RGBA"))
                 self.assertGreater(r.get_bounding_rect().height,60)
             sprites.append(pygame.image.tobytes(a.boss(stage,1,"idle",0),"RGBA"))
-        self.assertEqual(len(set(sprites)),4)
+        self.assertEqual(len(set(sprites)),5)
 
     def test_biome_parallax_and_clipped_geometry(self):
         s=pygame.Surface((1280,720),pygame.SRCALPHA)

@@ -1,7 +1,7 @@
 """Planta determinística de trechos; sem dependência de Pygame."""
 from dataclasses import dataclass, replace
 import random
-from stage_catalog import CAVALRY_STAGES
+from stage_catalog import CAVALRY_STAGES, MARITIME_STAGES
 
 LEVEL_WIDTH = 15600
 LEGACY_WIDTH = 10400
@@ -127,6 +127,7 @@ PROFILES = (
     (1,1,1,-1,-1,-1), (1,-1,1,1,-1), (-1,-1,1,-1,-1,1),
     (1,1,-1,-1,-1), (-1,1,1,1,-1,-1), (1,-1,1,-1,1),
     (-1,-1,-1,1,1,1), (1,1,-1,1,-1,-1), (-1,-1,1,-1,1,-1),
+    (1,-1,1,-1), (1,-1,1,-1), (-1,1,-1,1), (-1,-1,1,-1,1), (1,-1,-1,1,-1),
 )
 
 
@@ -184,6 +185,16 @@ def base_layout(stage_id, theme, seed):
 def make_layout(stage_id, theme, seed, legacy=False):
     if legacy:return legacy_make_layout(stage_id,theme,seed)
     layout=base_layout(stage_id,theme,seed)
+    if stage_id in MARITIME_STAGES:
+        # Conveses quase nivelados, sem escarpas sólidas no mar aberto.
+        rng=random.Random(seed ^ 0xB047)
+        result=[layout[0]]
+        for seg in layout[1:]:
+            prev=result[-1]
+            y=max(510,min(590,prev.y+rng.randint(-12,12) if "tunnel" in (prev.kind,seg.kind)
+                         else GROUND_Y+rng.randint(-35,35)))
+            result.append(replace(seg,y=y))
+        return tuple(result)
     rng=random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
     profile=PROFILES[stage_id-1]
     limit=min(74,20+4*stage_id,52 if theme=="desert" else 74)

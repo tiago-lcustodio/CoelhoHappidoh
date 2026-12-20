@@ -18,10 +18,10 @@ from test_savegame import populated, TestSounds
 def finished_campaign():
     c = Campaign(seed=786)
     c.story.finish(INTRO)
-    for stage in (1,2,4,5,6,7,9,10,11,12,14,15,16,17,19,20):
+    for stage in (1,2,4,5,6,7,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25):
         c.complete(c.node_for_stage(stage),stage*100)
         scene=c.story.clear_scene(stage)
-        if scene and stage!=20:c.story.finish(scene)
+        if scene and stage!=25:c.story.finish(scene)
         if stage==4:c.story.finish(FORM)
     return c
 
@@ -33,6 +33,7 @@ class JourneyTests(unittest.TestCase):
         c.inventory.collect(1,"tunnel:0","coin",8)
         data=snapshot(c,"form",True,True)
         data.pop("journey");data["schema"]=1
+        data["journal"]["facts"]={k:v for k,v in data["journal"]["facts"].items() if int(k)<=20}
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"campaign.json"
             path.write_bytes(encode(data))
@@ -59,11 +60,11 @@ class JourneyTests(unittest.TestCase):
     def test_optional_routes(self):
         c=finished_campaign()
         self.assertTrue(c.finished)
-        self.assertEqual(totals(c)["stages"],16)
-        self.assertEqual(totals(c)["fortresses"],4)
+        self.assertEqual(totals(c)["stages"],21)
+        self.assertEqual(totals(c)["fortresses"],5)
         for stage in (3,8,13,18):
             c.complete(c.node_for_stage(stage),100)
-        self.assertEqual(totals(c)["stages"],20)
+        self.assertEqual(totals(c)["stages"],25)
 
 
 class JourneyIntegration(unittest.TestCase):
@@ -89,7 +90,7 @@ class JourneyIntegration(unittest.TestCase):
         c=finished_campaign()
         SaveStore(self.path).write(snapshot(c,"form"))
         g=self.game();g.continue_campaign()
-        self.assertEqual(g.dialogue.id,"ending")
+        self.assertEqual(g.dialogue.id,"finale")
         while g.state=="DIALOGUE":g.advance_dialogue()
         self.assertEqual(g.state,"SUMMARY")
         self.assertFalse(g.campaign.journey.acknowledged)

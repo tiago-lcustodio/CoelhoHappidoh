@@ -65,7 +65,23 @@ ENDING = Scene("ending", "O primeiro arco", "Fortaleza da Ponta", (
     Line("form", "Reunimos relatos sobre retenções, cobranças e acessos. São testemunhos que as assembleias precisam ouvir."),
     Line("happidoh", "Comecei sozinho no bosque. Agora somos três, e temos muito mais motivos para continuar."),
     Line("forty", "Para além da água está Nogard. A crise não acabou; ainda não atravessamos o estreito."),
-    Line("happidoh", "Por hoje, voltaremos às comunidades. Há caminhos que ainda podemos descobrir. A travessia fica para outra jornada."),
+    Line("happidoh", "Por hoje, voltaremos às comunidades. Há caminhos que ainda podemos descobrir. Depois, seguiremos para o estreito."),
+))
+
+DEPARTURE = Scene("departure", "Depois da ponta", "Partida de Oleakia", (
+    Line("form", "Os relatos seguem para as assembleias. Precisamos verificar as passagens do outro lado."),
+    Line("forty", "Protejam os barcos civis. Atravessemos sem confundir marinheiros e moradores com tropas."),
+    Line("happidoh", "Seguiremos pelos conveses e passadiços. Cuidado com os vãos sobre a água."),
+))
+LANDING = Scene("landing", "À vista de Nogard", "Ilha de Nogard", (
+    Line("form", "Chegamos à ilha. Há moradores que também dependem da circulação pelo estreito."),
+    Line("forty", "O posto de comando costeiro está adiante. Nossa missão é garantir a passagem, não tomar a ilha."),
+))
+FINALE = Scene("finale", "As águas do estreito", "Fortaleza costeira", (
+    Line("happidoh", "A guarnição recuou. Agora conhecemos os acessos das duas margens."),
+    Line("form", "Levaremos os registros às comunidades. A passagem segura ainda depende de negociações."),
+    Line("forty", "Não se trata de conquistar Nogard. As famílias devem poder navegar sem medo."),
+    Line("happidoh", "Do bosque ao estreito, conseguimos juntos. Há muito que ainda podemos descobrir."),
 ))
 
 
@@ -84,14 +100,14 @@ class StoryProgress:
         return tuple(self._party)
 
     def entry_scene(self, stage_id):
-        scene = {1: INTRO, 5: FORM}.get(stage_id)
+        scene = {1: INTRO, 5: FORM, 21: DEPARTURE, 24: LANDING}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 
     def clear_scene(self, stage_id):
         if stage_id in (2, 3):
             scene = forty_scene(stage_id)
         else:
-            scene = {1: ROUTES, 5: FORT_5, 10: FORT_10, 15: FORT_15, 20: ENDING}.get(stage_id)
+            scene = {1: ROUTES, 5: FORT_5, 10: FORT_10, 15: FORT_15, 20: ENDING, 25: FINALE}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 
     def finish(self, scene):

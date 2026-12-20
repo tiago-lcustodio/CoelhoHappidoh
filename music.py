@@ -58,6 +58,9 @@ TRACKS={
     "battle_tip":Score(144,((45,"m"),(41,"M"),(38,"m"),(40,"M"),(45,"m"),(43,"m"),(40,"M"),(45,"m")),(8,9,6,13,9,8,13,7),"horn","strings","cello","battle"),
     "village":Score(100,((48,"M"),(53,"M"),(55,"M"),(48,"M")),(2,0,1,7),"accordion","harp","cello","gentle"),
     "secret":Score(76,((50,"m"),(46,"M"),(43,"m"),(50,"m")),(12,10,11,7),"bell","harp","strings","sparse"),
+    "strait":Score(96,((43,"m"),(46,"M"),(48,"m"),(50,"M"),(43,"m"),(41,"m"),(50,"M"),(43,"m")),(10,4,11,3,2,5,13,7),"accordion","harp","cello","gentle"),
+    "blockade":Score(124,((45,"m"),(43,"M"),(41,"M"),(40,"M"),(45,"m"),(50,"m"),(40,"M"),(45,"m")),(8,6,11,3,9,4,13,7),"reed","lute","cello","march"),
+    "battle_strait":Score(140,((43,"m"),(48,"m"),(46,"M"),(50,"M"),(43,"m"),(41,"m"),(50,"M"),(43,"m")),(9,6,8,13,4,9,13,7),"horn","strings","cello","battle"),
     "ending":Score(88,((48,"M"),(45,"m"),(53,"M"),(55,"M"),(48,"M"),(53,"M"),(55,"M"),(48,"M")),(2,10,4,3,0,6,13,7),"flute","strings","cello","gentle"),
 }
 # Motivos curtos reutilizados em recrutamento, início de fase e descobertas.

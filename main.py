@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.40.0 — Caminhos de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.41.0 — As águas do estreito)."""
 
 import sys
 from copy import deepcopy
@@ -12,7 +12,7 @@ from constants import (
     CHARACTERS, CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
-from music_context import BOSS_TRACKS, context as music_context
+from music_context import STAGE_TRACKS, BOSS_TRACKS, context as music_context
 from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
@@ -250,10 +250,10 @@ class Game:
             label=self.f_sub.render("Preparando a fase...",True,GOLD)
             self.screen.blit(label,label.get_rect(center=(WIDTH//2,HEIGHT//2)))
             pygame.display.flip()
-            prepare(stage_meta["theme"])
+            prepare(STAGE_TRACKS.get(stage_meta["id"],stage_meta["theme"]))
             if any(e.kind=="nogard_boss" for e in self.level["enemies"]):
                 prepare(BOSS_TRACKS.get(stage_meta["id"],"battle"))
-            if stage_meta["id"]==20:prepare("ending")
+            if stage_meta["id"] in (20,25):prepare("ending")
             draw_background(self.screen,stage_meta["theme"],self.cam_x,WIDTH,HEIGHT,self.level["width"],self.time_s,stage_meta["id"])
         self.campaign.journey.attempts += 1
         self.state = "PLAY"
@@ -302,7 +302,7 @@ class Game:
         self.dialogue_return = continuation if scene else None
         self.state = "DIALOGUE" if scene else continuation
         if scene:
-            if scene.id=="ending":
+            if scene.id in ("ending","finale"):
                 prepare=getattr(self.sounds,"prepare_music",None)
                 if prepare:prepare("ending")
             elif scene.recruit:self.play_motif(scene.recruit)
@@ -330,7 +330,7 @@ class Game:
         else:
             self.campaign.story.finish(scene)
             self.campaign.progress.catch_up(self.campaign.story.party)
-        self.state = "SUMMARY" if scene.id == "ending" and self.campaign.finished else self.dialogue_return
+        self.state = "SUMMARY" if scene.id == "finale" and self.campaign.finished else self.dialogue_return
         self.dialogue = None
         self.dialogue_return = None
         self.dialogue_index = 0
@@ -1522,11 +1522,19 @@ class Game:
             draw_room_background(self.screen, cam_y, st["theme"])
         else:
             draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
+        sea_decks=set()
+        if self.room_return is None and self.level.get("maritime"):
+            from maritime_art import draw_ship
+            sea_decks={id(r) for r in self.level["ground"]}
+            poroes={id(t["deck"]) for t in self.level["tunnels"]}
+            for deck in self.level["ground"]:
+                draw_ship(self.screen,deck,shake_cam,cam_y,self.time_s,st["id"],id(deck) in poroes)
         sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s,cam_y)
         draw_structures(self.screen,self.level,st["theme"],shake_cam,cam_y)
         tints = tunnel_platform_tints(self.level)
         for p in self.level["platforms"]:
-            draw_platform(self.screen, p, st["theme"], shake_cam, tint="lower" if self.room_return is not None else tints.get(id(p)),cam_y=cam_y)
+            display_rect=pygame.Rect(p.x,p.y,p.w,min(22,p.h)) if id(p) in sea_decks else p
+            draw_platform(self.screen, display_rect, st["theme"], shake_cam, tint="lower" if self.room_return is not None else tints.get(id(p)),cam_y=cam_y)
         for mp in self.level["moving_plats"]:
             draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving",cam_y=cam_y)
         for cp in self.level["crumble_plats"]:

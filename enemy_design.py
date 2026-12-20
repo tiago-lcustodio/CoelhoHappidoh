@@ -22,9 +22,11 @@ PROFILES = {
     "nogard_lancer": EnemyProfile(46,68,88,1.7,23,360),
     "nogard_heavy": EnemyProfile(56,76,150,1.15,32,470),
     "nogard_cavalry": EnemyProfile(108,100,125,2.4,30,520),
+    "nogard_boarder": EnemyProfile(46,68,82,2.1,22,390),
+    "nogard_mariner": EnemyProfile(44,64,70,1.8,17,340),
     "nogard_boss": EnemyProfile(68,90,460,2.3,28,2500),
 }
-ADVANCED = {"nogard_lancer","nogard_heavy","nogard_cavalry","nogard_boss"}
+ADVANCED = {"nogard_boarder","nogard_lancer","nogard_heavy","nogard_cavalry","nogard_boss"}
 
 
 @dataclass(frozen=True)
@@ -44,11 +46,14 @@ BOSSES = {
     10: BossSpec("Marechal dos Ancoradouros",("volley","sweep","volley"),("volley","charge","volley"),1.22,1.0,3,7.0,(112,179,211)),
     15: BossSpec("Comandante Meridional",("charge","sweep","charge"),("charge","charge","volley"),1.26,.95,3,8.0,(219,152,92)),
     20: BossSpec("Guardião da Ponta",("sweep","volley","charge"),("volley","charge","sweep","charge"),1.34,.90,4,8.4,(197,141,209)),
+    25: BossSpec("Comandante do Estreito",("volley","charge","sweep"),("sweep","volley","charge","volley"),1.37,.93,4,8.6,(108,205,189)),
 }
 
 
 def roster(stage, progress):
     theme=STAGE_BY_ID[stage].theme
+    if stage in (21,22,23,24,25):
+        return ("nogard_boarder","nogard_mariner","nogard_guard","nogard_lancer","nogard_heavy")
     fauna="scorpion" if theme=="desert" else "wolf"
     if stage == 1:
         return ("wolf","wolf","nogard_scout") if progress < .5 else ("wolf","nogard_scout","nogard_guard")
@@ -68,6 +73,10 @@ def roster(stage, progress):
 def forced_unit(stage, index, cavalry_index):
     if stage in CAVALRY_STAGES and index == cavalry_index:
         return "nogard_cavalry"
+    if stage >= 21 and index == 3:
+        return "nogard_boarder"
+    if stage >= 21 and index == 6:
+        return "nogard_mariner"
     if stage >= 2 and index == 5:
         return "nogard_lancer"
     if stage >= 4 and index == 4:

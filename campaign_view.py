@@ -88,7 +88,7 @@ class CampaignView:
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
         self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
         pygame.draw.rect(screen,(44,54,63),self.summary_rect,border_radius=5)
-        self._text(screen,"C: Jornada" + (" • Arco concluído" if campaign.finished else ""), (944,14),self.small,GOLD)
+        self._text(screen,"C: Jornada" + (" • Jornada concluída" if campaign.finished else ""), (944,14),self.small,GOLD)
         pygame.draw.rect(screen,(44,54,63),self.journal_rect,border_radius=5)
         self._text(screen,f"J: Diário • {len(campaign.journal.completed)} missões",(687,14),self.small,GOLD)
         pygame.draw.rect(screen,(58,48,33),self.shop_rect,border_radius=5)

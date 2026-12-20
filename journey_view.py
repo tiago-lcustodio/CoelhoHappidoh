@@ -24,11 +24,11 @@ class JourneyView:
     def draw(self, screen, c, time_s=0):
         screen.fill((15, 24, 32))
         t = totals(c)
-        self.text(screen, "Oleakia — Primeiro arco concluído" if c.finished else "Crônica da jornada", 40, 25, self.title, GOLD)
-        self.text(screen, "A crise naval continua além do estreito." if c.finished else "III Era, ano 786 • Acompanhe o progresso pela península.", 42, 80)
+        self.text(screen, "Oleakia e Nogard — Jornada concluída" if c.finished else "Crônica da jornada", 40, 25, self.title, GOLD)
+        self.text(screen, "As passagens foram reconhecidas; a crise ainda exige negociação." if c.finished else "III Era, ano 786 • Acompanhe o progresso pela península e pelo estreito.", 42, 80)
         for i, (label, value) in enumerate((
             ("Fases concluídas", f"{t['stages']}/{len(c.nodes)}"),
-            ("Fortalezas", f"{t['fortresses']}/4"),
+            ("Fortalezas", f"{t['fortresses']}/{sum(n.fortress for n in c.nodes.values())}"),
             ("Pontuação (recordes)", t["score"]),
             ("Missões secundárias", f"{t['quests']}/{len(QUESTS)}"),
             ("Relatos recuperados", f"{t['records']}/{sum(len(q.records) for q in QUESTS.values())}"),
@@ -38,10 +38,10 @@ class JourneyView:
             self.text(screen, label, x+12, 131, self.small)
             self.text(screen, value, x+12, 157, self.heading, GOLD)
         self.panel(screen, (40, 222, 620, 360))
-        self.text(screen, "Caminhos de Oleakia", 58, 236, self.heading, GOLD)
-        for i, label in enumerate(("Bosque de Aurenval", "Costa oriental", "Sul da península", "Ponta de Oleakia")):
+        self.text(screen, "Caminhos de Oleakia e Nogard", 58, 236, self.heading, GOLD)
+        for i, label in enumerate(("Bosque de Aurenval", "Costa oriental", "Sul da península", "Ponta de Oleakia", "Estreito e Nogard")):
             nodes = [n for n in c.nodes.values() if i*5 < n.stage_id <= (i+1)*5]
-            y = 283+i*70
+            y = 275+i*57
             self.text(screen, label, 58, y)
             self.text(screen, f"{sum(n.id in c.completed for n in nodes)}/{len(nodes)}", 590, y)
             for j, node in enumerate(sorted(nodes,key=lambda n:n.stage_id)):
@@ -71,7 +71,7 @@ class JourneyView:
         self.text(screen,f"Conversas no acampamento: {t['camp_conversations']}  •  Pessoais: {t['personal_quests']}/6",698,601,self.small)
         if c.journey.legacy:
             self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,595,self.small,GOLD)
-        msg = ("Todas as 20 fases exploradas." if t["stages"]==len(c.nodes) else
+        msg = (f"Todas as {len(c.nodes)} fases exploradas." if t["stages"]==len(c.nodes) else
                "Você ainda pode revisitar fases e descobrir as rotas alternativas.")
         self.text(screen,msg,42,624,self.small)
         self.text(screen,"ENTER / ESC / C — voltar ao mapa",42,666,self.small)

@@ -1044,8 +1044,8 @@ class Enemy:
             return
 
         if dy < (100 if kind=="nogard_boss" else 78):
-            if kind == "nogard_lancer" and dist < 120:
-                self._prepare("thrust",direction,.50)
+            if kind in ("nogard_lancer","nogard_boarder") and dist < 120:
+                self._prepare("thrust",direction,.42 if kind=="nogard_boarder" else .50)
                 return
             if kind == "nogard_heavy" and dist < 125:
                 self.facing = direction
@@ -1092,14 +1092,14 @@ class Enemy:
 
         if self.kind in ADVANCED:
             self._update_advanced(dt, player, projectiles, sounds, dist, dy, dir_to_player)
-        elif self.kind == "nogard_archer":
+        elif self.kind in ("nogard_archer","nogard_mariner"):
             self.shoot_cd = max(0.0,self.shoot_cd-dt)
             self.ai_timer -= dt
             if self.ai_state == "windup":
                 if self.ai_timer <= 0:
                     self._set_state("attack",.25)
                     self.visual_attack_t = .25
-                    self.shoot_cd = 1.55*self.windup_mult
+                    self.shoot_cd = (1.2 if self.kind=="nogard_mariner" else 1.55)*self.windup_mult
                     projectiles.append(Projectile(self.rect.centerx+self.facing*16,self.rect.centery-8,self.facing*7.8,0,self.dmg,False,(242,198,72),1.6,5))
                     sounds.play("dart")
             elif self.ai_state == "attack":
@@ -1152,7 +1152,7 @@ class Enemy:
         if self.rect.left <= self.patrol_left:
             self.rect.left = self.patrol_left
             self.pos_x = float(self.rect.x)
-            if (self.kind in ADVANCED or self.kind=="nogard_archer") and self.ai_state in ("windup","attack","recover"):
+            if (self.kind in ADVANCED or self.kind in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
                 if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
             else:
                 self.facing = 1
@@ -1160,7 +1160,7 @@ class Enemy:
         elif self.rect.right >= self.patrol_right:
             self.rect.right = self.patrol_right
             self.pos_x = float(self.rect.x)
-            if (self.kind in ADVANCED or self.kind=="nogard_archer") and self.ai_state in ("windup","attack","recover"):
+            if (self.kind in ADVANCED or self.kind in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
                 if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
             else:
                 self.facing = -1
@@ -1169,7 +1169,7 @@ class Enemy:
 
     @property
     def deals_contact_damage(self):
-        return self.ai_state == "attack" and self.kind != "nogard_archer" and self.attack_pattern != "volley"
+        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern != "volley"
 
     @property
     def attack_rect(self):
@@ -1215,13 +1215,14 @@ class Enemy:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
+        visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer"}.get(self.kind,self.kind)
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage
-               else make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
+               else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
             spr = flash
-        ground_y = get_assets().enemy_ground_y(self.kind)
+        ground_y = get_assets().enemy_ground_y(visual_kind)
         if ground_y is not None:
             # Cada silhueta tem uma âncora de pés/patas; hitbox não muda.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
@@ -1231,6 +1232,10 @@ class Enemy:
             y = self.rect.y - 6-round(cam_y)
         surf.blit(spr, (x, y))
 
+        if self.kind in ("nogard_boarder","nogard_mariner"):
+            cx=self.rect.centerx-round(cam_x); cy=self.rect.top-round(cam_y)+25
+            pygame.draw.line(surf,(54,45,38),(cx-13,cy-6),(cx+13,cy+3),5)
+            pygame.draw.line(surf,(87,201,181) if self.kind=="nogard_boarder" else (223,179,88),(cx-13,cy-6),(cx+13,cy+3),3)
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))
             pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16-round(cam_y)),6)

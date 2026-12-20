@@ -38,12 +38,18 @@ STAGES = (
     Stage(18,"falésias","Falésias da Ponta","Acessos entre dunas e rochas","desert",(475,548),"Costa da ponta"),
     Stage(19,"vigilia","Vigília da Costa","Últimos ancoradouros continentais","ships",(540,525),"Ponta de Oleakia"),
     Stage(20,"forte_ponta","Fortaleza da Ponta","Última guarnição antes do estreito","dark_castle",(575,490),"Ponta de Oleakia"),
+    Stage(21,"partida","Partida de Oleakia","Cargas e passadiços rumo ao mar","ships",(608,521),"Ancoradouros da ponta"),
+    Stage(22,"estreito","Estreito de Nogard","Conveses, porões e mar aberto","ships",(635,500),"Estreito de Nogard"),
+    Stage(23,"bloqueio","Bloqueio naval","Travessia entre embarcações de patrulha","ships",(628,456),"Estreito de Nogard"),
+    Stage(24,"desembarque","Desembarque em Nogard","Falésias e acessos da ilha","desert",(675,461),"Ilha de Nogard"),
+    Stage(25,"forte_nogard","Fortaleza costeira","Posto de comando junto à passagem","dark_castle",(716,485),"Ilha de Nogard"),
 )
+MARITIME_STAGES = (22, 23)
 STAGE_BY_ID = {s.id:s for s in STAGES}
 # Dois caminhos alternativos por região, convergência antes do forte.
 ROUTE_IDS = tuple(edge for start in (1,6,11,16) for edge in (
     (start,start+1),(start,start+2),(start+1,start+3),(start+2,start+3),(start+3,start+4)
-)) + ((5,6),(10,11),(15,16))
+)) + ((5,6),(10,11),(15,16),(20,21),(21,22),(22,23),(23,24),(24,25))
 FORTRESSES = tuple(s.id for s in STAGES if s.id%5==0)
 # Cavalaria apenas onde há solo firme (nunca cais, brejos ou galerias).
 CAVALRY_STAGES = (5,9,10,12,14,15,18,20)

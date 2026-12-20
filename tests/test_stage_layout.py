@@ -51,7 +51,7 @@ class LayoutTests(unittest.TestCase):
                 self.assertTrue(any(r.y>l.y for l,r in zip(a,a[1:])))
                 self.assertTrue(any(r.y<l.y for l,r in zip(a,a[1:])))
         early=[make_layout(s.id,s.theme,786) for s in STAGES[:5]]
-        late=[make_layout(s.id,s.theme,786) for s in STAGES[-5:]]
+        late=[make_layout(s.id,s.theme,786) for s in STAGES[15:20]]
         relief=lambda a:max(r.y for r in a)-min(r.y for r in a)
         self.assertGreater(sum(map(relief,late)),sum(map(relief,early))*1.5)
 
