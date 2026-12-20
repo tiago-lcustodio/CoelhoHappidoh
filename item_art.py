@@ -12,7 +12,14 @@ def item_symbol(kind, size=32):
     d = pygame.draw
     ink = (53,43,35)
     gold = (228,184,83)
-    if kind == "coin":
+    if kind in ("armor_coastal","charm_deep","weapon_fine"):
+        base={"armor_coastal":"armor","charm_deep":"charm","weapon_fine":"weapon"}[kind]
+        s.blit(item_symbol(base,48),(0,0))
+        d.circle(s,(58,45,31),(39,8),8)
+        d.circle(s,gold,(39,8),6)
+        d.line(s,ink,(36,8),(42,8),2)
+        d.line(s,ink,(39,5),(39,11),2)
+    elif kind == "coin":
         d.ellipse(s,ink,(5,14,38,29))
         d.ellipse(s,(128,83,32),(7,11,34,29))
         d.ellipse(s,gold,(7,8,34,29))

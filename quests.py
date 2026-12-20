@@ -17,6 +17,9 @@ class Quest:
 NPC_NAMES = {"rima":"Rima Vel", "tima":"Tima Oren", "fisher":"Pescador da costa",
              "lookout":"Vigia costeiro", "refuge":"Refugiado oleake"}
 
+NPC_NAMES.update({"merchant_forest":"Mercadora de Aurenval", "merchant_east":"Comerciante dos Cais",
+                  "merchant_south":"Mercadora Meridional", "merchant_tip":"Comerciante dos Estaleiros"})
+
 # Cada registro contém título e anotação original de gameplay, não uma citação
 # literal de documentos históricos. Ver LORE.md para as referências.
 QUESTS = {

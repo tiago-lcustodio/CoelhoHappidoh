@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.23.0 — Tesouros de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.25.0 — Comunidades de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -17,6 +17,10 @@ from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
 from treasure import Chest
+from settlements import SITES, SITE_BY_ID, nearest_market
+from settlement_view import Street, SettlementView
+from campaign import project
+import math
 from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
@@ -58,6 +62,10 @@ class Game:
         self.total_score = 0
         self.campaign = Campaign()
         self.map_view = CampaignView()
+        self.site_focus = None
+        self.street = None
+        self.settlement_view = SettlementView()
+        self.settlement_resident = None
         self.inventory_view = InventoryView()
         self.journal_view = JournalView()
         self.journey_view = JourneyView()
@@ -156,6 +164,8 @@ class Game:
 
     def start_stage(self, from_checkpoint=False):
         self.room_return = None
+        self.site_focus = None
+        self.street = None
         stage_meta = STAGE_INFO[self.stage_idx]
         self.ensure_selected_hero()
         char_id = CHAR_ORDER[self.selected_char_idx]
@@ -214,6 +224,8 @@ class Game:
         self.state = "PLAY"
 
     def enter_map_node(self):
+        if self.site_focus is not None:
+            return self.enter_settlement(self.site_focus)
         key = self.campaign.focus
         if not self.campaign.available(key):
             return False
@@ -255,7 +267,7 @@ class Game:
         self.state = "DIALOGUE" if scene else continuation
 
     def advance_dialogue(self):
-        if self.state not in ("DIALOGUE", "FIELD_DIALOGUE") or self.dialogue is None:
+        if self.state not in ("DIALOGUE", "FIELD_DIALOGUE", "SETTLEMENT_DIALOGUE") or self.dialogue is None:
             return
         self.sounds.play("select")
         if self.dialogue_index + 1 < len(self.dialogue.lines):
@@ -266,6 +278,10 @@ class Game:
             stage = self.level["stage_id"]
             self.campaign.journal.accept(stage)
             self.check_quest()
+        elif self.state == "SETTLEMENT_DIALOGUE":
+            site=self.street.site
+            self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
+            self.settlement_resident=None
         else:
             self.campaign.story.finish(scene)
             self.campaign.progress.catch_up(self.campaign.story.party)
@@ -281,6 +297,7 @@ class Game:
         self.stage_idx = self.selected_char_idx = 0
         self.checkpoint_snapshot = None
         self.room_return = None
+        self.site_focus = self.street = self.settlement_resident = None
         self.level=self.player=None
         self.load_notice=""
         self.open_dialogue(None, "MAP")
@@ -468,22 +485,110 @@ class Game:
             p._notice("Sem provisão ou recurso já cheio")
         return bool(amount)
 
-    def open_shop(self):
+    def map_targets(self):
+        targets={key:node.position for key,node in self.campaign.nodes.items()}
+        targets.update({site.id:project(site.position) for site in SITES
+                        if any(n.stage_id==site.anchor for n in self.campaign.nodes.values())})
+        return targets
+
+    def select_map_target(self,key):
+        if key in self.campaign.nodes:
+            self.site_focus=None
+            self.campaign.focus=key
+        elif key in SITE_BY_ID:
+            self.site_focus=key
+
+    def cycle_map_target(self,step):
+        keys=list(self.map_targets())
+        focus=self.site_focus or self.campaign.focus
+        self.select_map_target(keys[(keys.index(focus)+step)%len(keys)])
+
+    def move_map_target(self,dx,dy):
+        targets=self.map_targets()
+        current=self.site_focus or self.campaign.focus
+        x,y=targets[current]
+        candidates=[]
+        for key,(px,py) in targets.items():
+            ax,ay=px-x,py-y
+            forward=ax*dx+ay*dy
+            if forward>0:
+                distance=math.hypot(ax,ay)
+                candidates.append((distance/(forward/distance)**2,key))
+        if candidates:self.select_map_target(min(candidates)[1])
+
+    def enter_settlement(self,key):
+        site=SITE_BY_ID.get(key)
+        if not site or not site.available(self.campaign):
+            return False
+        self.ensure_selected_hero()
+        self.site_focus=key
+        self.street=Street(site)
+        self.campaign.inventory.mark(site.anchor,f"site:{site.id}:visit")
+        self.sounds.set_rain_volume(0.0)
+        self.sounds.play("select")
+        self.state="SETTLEMENT"
+        self.save_campaign()
+        return True
+
+    def leave_settlement(self):
+        self.street=None
+        self.settlement_resident=None
+        self.dialogue=None
+        self.dialogue_return=None
+        self.state="MAP"
+        self.save_campaign()
+
+    def interact_settlement(self):
+        if self.state!="SETTLEMENT" or self.street is None:return False
+        resident=self.street.nearby()
+        if resident is None:
+            if self.street.x<145:self.leave_settlement();return True
+            return False
+        site=self.street.site
+        if resident.key==site.merchant:
+            self.open_shop(site)
+            self.campaign.inventory.mark(site.anchor,site.talk_event(resident))
+            self.save_campaign()
+        else:
+            self.settlement_resident=resident
+            self.dialogue=site.scene(self.campaign,resident,CHAR_ORDER[self.selected_char_idx])
+            self.dialogue_index=0
+            self.dialogue_return="SETTLEMENT"
+            self.state="SETTLEMENT_DIALOGUE"
+        self.sounds.play("select")
+        return True
+
+    def open_shop(self, site=None):
+        if site is None:
+            focus=self.campaign.nodes[self.campaign.focus].stage_id
+            if self.state=="SELECT":focus=STAGE_INFO[self.stage_idx]["id"]
+            chosen=SITE_BY_ID.get(self.site_focus)
+            if chosen and chosen.available(self.campaign):focus=chosen.anchor
+            site=chosen if chosen and chosen.market and chosen.available(self.campaign) else nearest_market(self.campaign,focus)
+        if site is None or not site.market or not site.available(self.campaign):
+            return False
         self.shop_return = self.state
         self.shop_focus = 0
         self.shop_message = ""
+        self.inventory_view.set_market(site)
         self.ensure_selected_hero()
+        self.inventory_view.greeting=site.scene(self.campaign,site.residents[0],CHAR_ORDER[self.selected_char_idx]).lines[0].text
         self.state = "SHOP"
+        return True
 
     def shop_action(self):
         kind = self.inventory_view.rows[self.shop_focus]
         inv = self.campaign.inventory
+        site=self.inventory_view.site
+        if site is None or not site.available(self.campaign):return
+        price=site.market.price(kind)
+        if price is None:return
         if kind == "trade":
-            ok, self.shop_message = inv.trade_scroll()
+            ok, self.shop_message = inv.trade_scroll(price)
         elif kind.startswith("sell:"):
-            ok, self.shop_message = inv.sell_good(kind[5:])
+            ok, self.shop_message = inv.sell_good(kind[5:],price)
         else:
-            ok, self.shop_message = inv.buy(kind, CHAR_ORDER[self.selected_char_idx], self.campaign.story.party)
+            ok, self.shop_message = inv.buy(kind, CHAR_ORDER[self.selected_char_idx], self.campaign.story.party,price)
         if ok:
             self.sounds.play("pickup")
             self.save_campaign()
@@ -562,10 +667,10 @@ class Game:
                         pygame.K_DOWN: (0,1), pygame.K_s: (0,1),
                     }
                     if ev.key in directions:
-                        self.campaign.move(*directions[ev.key])
+                        self.move_map_target(*directions[ev.key])
                         self.sounds.play("select")
                     elif ev.key == pygame.K_TAB:
-                        self.campaign.cycle(-1 if ev.mod & pygame.KMOD_SHIFT else 1)
+                        self.cycle_map_target(-1 if ev.mod & pygame.KMOD_SHIFT else 1)
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.enter_map_node()
                     elif ev.key == pygame.K_p:
@@ -607,9 +712,17 @@ class Game:
                         self.open_shop()
                     elif ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
                         self.state = "MAP"
-                elif self.state in ("DIALOGUE","FIELD_DIALOGUE"):
+                elif self.state == "SETTLEMENT":
+                    if ev.key==pygame.K_r:self.interact_settlement()
+                    elif ev.key==pygame.K_ESCAPE:self.leave_settlement()
+                elif self.state in ("DIALOGUE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE"):
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.advance_dialogue()
+                    elif self.state=="SETTLEMENT_DIALOGUE" and ev.key==pygame.K_ESCAPE:
+                        self.state="SETTLEMENT"
+                        self.dialogue=None
+                        self.dialogue_return=None
+                        self.settlement_resident=None
                     elif self.state=="FIELD_DIALOGUE" and ev.key==pygame.K_ESCAPE:
                         self.state="PLAY"
                         self.dialogue=None
@@ -683,7 +796,7 @@ class Game:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
-            if ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("DIALOGUE","FIELD_DIALOGUE") and ev.button == 1:
+            if ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("DIALOGUE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE") and ev.button == 1:
                 if self.dialogue_view.next_rect.collidepoint(ev.pos):
                     self.advance_dialogue()
                 continue
@@ -719,10 +832,16 @@ class Game:
                         self.selected_char_idx = i
                         self.sounds.play("select")
                         break
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SETTLEMENT" and ev.button==1:
+                if self.settlement_view.exit_rect.collidepoint(ev.pos):self.leave_settlement()
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "MAP" and ev.button == 1:
+                site=self.map_view.hit_site(self.campaign,ev.pos)
                 node = self.map_view.hit_node(self.campaign, ev.pos)
-                if node is not None:
-                    self.campaign.focus = node
+                if site is not None:
+                    self.select_map_target(site)
+                    self.sounds.play("select")
+                elif node is not None:
+                    self.select_map_target(node)
                     self.sounds.play("select")
                 elif self.map_view.summary_rect.collidepoint(ev.pos):
                     self.state = "SUMMARY"
@@ -812,7 +931,7 @@ class Game:
 
     def update(self, dt):
         self.time_s += dt
-        if self.state == "PLAY":
+        if self.state in ("PLAY","SETTLEMENT"):
             self.campaign.journey.ticks += 1
         self.save_notice_timer=max(0,self.save_notice_timer-dt)
         if self.save_store and self.state not in ("TITLE","CONFIRM_NEW"):
@@ -826,16 +945,22 @@ class Game:
             scene = STAGE_INFO[self.stage_idx]["theme"]
             if self.state == "PLAY" and any(e.kind=="nogard_boss" and abs(e.rect.centerx-self.player.rect.centerx)<850 for e in self.level["enemies"]):
                 scene = "battle"
-        self.sounds.set_music(scene,quiet=self.state in ("PAUSE","FIELD_DIALOGUE","GAME_OVER"))
+        self.sounds.set_music(scene,quiet=self.state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER"))
         ambient = None
         if in_stage and self.state == "PLAY" and self.room_return is None:
             theme=STAGE_INFO[self.stage_idx]["theme"]
             if theme in ("ships","desert","wetland"):
                 ambient="surf" if theme in ("ships","wetland") else "wind"
+        if self.state=="SETTLEMENT" and self.street:
+            if self.street.site.theme in ("ships","wetland"):ambient="surf"
+            elif self.street.site.theme=="desert":ambient="wind"
         self.sounds.set_ambient(ambient)
         if self.fade_alpha > 0:
             self.fade_alpha = max(0.0, self.fade_alpha - 420.0 * dt)
 
+        if self.state == "SETTLEMENT":
+            self.street.update(dt,pygame.key.get_pressed())
+            return
         if self.state == "CELEBRATE":
             self.update_celebration(dt)
             return
@@ -1407,12 +1532,16 @@ class Game:
                 self.draw_title()
                 self.draw_overlay("NOVA CAMPANHA?", "O progresso do espaço atual será substituído.", "ENTER confirmar • ESC cancelar")
             elif self.state == "MAP":
-                self.map_view.draw(self.screen, self.campaign)
+                self.map_view.draw(self.screen, self.campaign,self.site_focus)
             elif self.state == "SUMMARY":
                 self.journey_view.draw(self.screen,self.campaign,self.time_s)
             elif self.state == "DIALOGUE":
-                self.map_view.draw(self.screen, self.campaign)
+                self.map_view.draw(self.screen, self.campaign,self.site_focus)
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
+            elif self.state in ("SETTLEMENT","SETTLEMENT_DIALOGUE"):
+                self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
+                if self.state=="SETTLEMENT_DIALOGUE":
+                    self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
             elif self.state == "FIELD_DIALOGUE":
                 self.draw_play()
                 self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)

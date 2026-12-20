@@ -18,6 +18,9 @@ CATALOG = {
     "weapon": Article("Aprimoramento de arma", "+3 ataque", 85, "attack_dmg", 3),
     "armor": Article("Colete reforçado", "+12 vida máxima", 75, "hp", 12),
     "charm": Article("Amuleto de vigor", "+10 stamina máxima", 65, "stamina", 10),
+    "armor_coastal": Article("Couraça dos ancoradouros", "+24 vida máxima", 142, "hp", 24),
+    "charm_deep": Article("Amuleto meridional", "+20 stamina máxima", 135, "stamina", 20),
+    "weapon_fine": Article("Arma dos estaleiros", "+6 ataque", 150, "attack_dmg", 6),
 }
 CONSUMABLES = {"bandage": ("hp", 45), "tonic": ("stamina", 50)}
 EQUIPMENT = tuple(k for k, item in CATALOG.items() if item.stat)
@@ -67,32 +70,39 @@ class Inventory:
         self._claimed.add((stage, event))
         return amount
 
-    def buy(self, kind, hero, party):
+    def buy(self, kind, hero, party, price=None):
         item = CATALOG.get(kind)
         if item is None or hero not in party or hero not in self.equipment:
             return False, "Artigo ou herói indisponível."
-        if item.stat and kind in self.equipment[hero]:
-            return False, "Este herói já possui o equipamento."
-        if self.coins < item.price:
+        previous = self.equipped_for(hero,item.stat) if item.stat else None
+        if previous and CATALOG[previous].bonus >= item.bonus:
+            return False, "Este herói já possui equipamento equivalente ou superior."
+        price = item.price if price is None else price
+        if type(price) is not int or price <= 0:
+            return False, "Preço indisponível."
+        if self.coins < price:
             return False, "Moedas insuficientes."
-        self.coins -= item.price
+        self.coins -= price
         if item.stat:
+            if previous:self.equipment[hero].remove(previous)
             self.equipment[hero].add(kind)
         else:
             self.supplies[kind] += 1
         return True, "Equipado!" if item.stat else "Guardado na bolsa."
 
-    def trade_scroll(self):
+    def trade_scroll(self, price=REPORT_PRICE):
+        if type(price) is not int or price<=0:return False,"Preço indisponível."
         if self.scrolls <= 0:
             return False, "Não há pergaminhos para negociar."
         self.scrolls -= 1
-        self.coins += REPORT_PRICE
-        return True, f"Relato entregue • +{REPORT_PRICE} moedas."
+        self.coins += price
+        return True, f"Relato entregue • +{price} moedas."
 
-    def sell_good(self, kind):
+    def sell_good(self, kind, price=None):
         if kind not in TRADE_GOODS or not self.goods[kind]:
             return False, "Não há unidades desse artigo na bolsa."
-        price = TRADE_GOODS[kind].price
+        price = TRADE_GOODS[kind].price if price is None else price
+        if type(price) is not int or price<=0:return False,"Preço indisponível."
         self.goods[kind] -= 1
         self.coins += price
         return True, f"Mercadoria entregue • +{price} moedas."
@@ -121,6 +131,13 @@ class Inventory:
             self.collect(stage,chest.id+":"+kind,kind,amount)
         self._claimed.add((stage,chest.id))
         return True, "Baú aberto!"
+
+    def mark(self, stage, event):
+        self._claimed.add((stage,event))
+
+    def equipped_for(self, hero, stat):
+        return max((k for k in self.equipment[hero] if CATALOG[k].stat==stat),
+                   key=lambda k:CATALOG[k].bonus,default=None)
 
     def stat_bonuses(self, hero):
         return {CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}

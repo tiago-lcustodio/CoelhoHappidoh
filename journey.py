@@ -31,6 +31,8 @@ def totals(campaign):
                        for _, event in campaign.inventory._claimed),
         "chests": sum(event in ("chest:upper","chest:surface","chest:gallery")
                       for _,event in campaign.inventory._claimed),
+        "settlements": sum(event.startswith("site:") and event.endswith(":visit") for _,event in campaign.inventory._claimed),
+        "conversations": sum(event.startswith("site:") and ":talk:" in event for _,event in campaign.inventory._claimed),
         "enemies": sum(event.startswith("enemy:") for _, event in claims),
         "score": campaign.total_score,
     }

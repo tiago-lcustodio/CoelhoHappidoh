@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.23.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.25.0)
+
+## v0.25.0 — Comunidades de Oleakia (entrega conjunta 0.24 + 0.25)
+
+- Quatro entrepostos e quatro vilarejos opcionais, marcados com ícones próprios no mapa. Desbloqueiam conforme as fases de referência ficam acessíveis; não alteram o grafo, a contagem das 20 fases, os recordes ou o recrutamento. Todos permanecem na península, em locais de gameplay provisórios.
+- Entrepostos físicos com ruas laterais, fachadas, bancas, caixotes, NPCs animados e cenários coerentes com interior, costa, sul e ponta. **A/D** ou setas para caminhar, **R** próximo de um NPC para conversar ou negociar, **ESC** para voltar ao mapa. Não há combate, dano ou obrigação de completar esses locais.
+- Quatro comerciantes com inventários diferentes e preços regionais: Aurenval mantém o catálogo básico; Ancoradouros pagam melhor por ordens militares e vendem couraça (+24 vida); Meridional paga mais por âmbar/relíquias e vende amuleto (+20 stamina); Ponta oferece arma dos estaleiros (+6 ataque) e equipamento avançado. Os equipamentos substituem os anteriores do mesmo atributo (preço integral, sem acúmulo nem revenda); provisões e mercadorias continuam compartilhadas.
+- **I** permanece como atalho de comércio para o entreposto disponível do setor da fase selecionada (ou setor desbloqueado mais próximo), ou o entreposto selecionado no mapa. Compras e vendas usam os preços/mercadorias daquele local; entrar fisicamente permite conversar com seus moradores.
+- Dezesseis posições de moradores e comerciantes (alguns personagens reaparecem em locais diferentes), com informações sobre a crise, exploração, reservas, pesca e abastecimento. Diálogos mudam após a primeira conversa e a vitória sobre a fortaleza do setor. Rima Vel e Tima Oren reaparecem como adaptações de gameplay; os demais são papéis genéricos, sem novos topônimos canônicos.
+- Visitas e contatos são contados na crônica e persistem em saves antigos, sem alterar a forma de retomar pelo mapa. Sem pontos/XP por repetir conversas. As portas narrativas, requisitos entre fases e caminhos próprios de heróis ficam para 0.26–0.27. Valores e cenas são provisórios para homologação.
 
 ## v0.23.0 — Tesouros de Oleakia
 

@@ -10,7 +10,7 @@ from pathlib import Path
 import tempfile
 from campaign import Campaign
 from constants import CHARACTERS, FPS
-from inventory import CONSUMABLES, EQUIPMENT, TRADE_GOODS
+from inventory import CONSUMABLES, EQUIPMENT, TRADE_GOODS, CATALOG
 from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
@@ -104,6 +104,8 @@ def restore(data):
     inv.coins=integer(i["coins"]);inv.scrolls=integer(i["scrolls"])
     inv.supplies={k:integer(v) for k,v in exact_keys(i["supplies"],CONSUMABLES).items()}
     inv.equipment={h:subset(v,EQUIPMENT) for h,v in exact_keys(i["equipment"],CHARACTERS).items()}
+    if any(len({CATALOG[k].stat for k in gear})!=len(gear) for gear in inv.equipment.values()):
+        raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
     if data["schema"] >= 3:
         inv.goods={k:integer(v) for k,v in exact_keys(i["goods"],TRADE_GOODS).items()}

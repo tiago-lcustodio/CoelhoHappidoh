@@ -64,6 +64,7 @@ class JourneyView:
         self.text(screen,f"Tentativas: {c.journey.attempts}  •  Derrotas: {c.journey.defeats}",698,488)
         self.text(screen,f"Adversários distintos: {t['enemies']}  •  Galerias: {t['galleries']}",698,518,self.small)
         self.text(screen,f"Moedas na bolsa: {c.inventory.coins}  •  Câmaras: {t['secrets']}  •  Baús: {t['chests']}",698,545,self.small)
+        self.text(screen,f"Locais visitados: {t['settlements']}/8  •  Contatos: {t['conversations']}",698,562,self.small)
         if c.journey.legacy:
             self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,595,self.small,GOLD)
         msg = ("Todas as 20 fases exploradas." if t["stages"]==len(c.nodes) else

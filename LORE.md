@@ -30,3 +30,10 @@ ser acessada nas buscas realizadas. O registro confirma:
 - O contador de moedas é uma abstração de troca, não moeda soberana oleake.
 
 O material de referência privado não foi copiado para o repositório.
+
+A v0.25 acrescenta oito pontos pacíficos opcionais (quatro entrepostos e
+quatro vilarejos). São rótulos de gameplay situados na península, não localidades
+canônicas confirmadas. Rima e Tima retornam como interlocutoras provisórias;
+mercadores e demais moradores têm papéis genéricos. As falas são originais e
+refletem reservas comunitárias, passagens, pesca e abastecimento; não são citações
+do Registro Geral.

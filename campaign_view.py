@@ -2,6 +2,8 @@
 from pathlib import Path
 import pygame
 from constants import GOLD, WHITE, UI_BORDER, STAGE_INFO, CHARACTERS
+from settlements import SITES, SITE_BY_ID
+from campaign import project
 
 
 class CampaignView:
@@ -30,6 +32,36 @@ class CampaignView:
                 return key
         return None
 
+    def hit_site(self,campaign,pos):
+        for site in SITES:
+            if any(n.stage_id==site.anchor for n in campaign.nodes.values()) and pygame.Vector2(pos).distance_to(self.point(project(site.position)))<=15:
+                return site.id
+        return None
+
+    def site_markers(self,screen,campaign,selected):
+        d=pygame.draw
+        for site in SITES:
+            anchor=next((n for n in campaign.nodes.values() if n.stage_id==site.anchor),None)
+            if anchor is None:continue
+            x,y=self.point(project(site.position))
+            a=self.point(anchor.position)
+            unlocked=site.available(campaign)
+            col=(213,171,83) if site.market else (121,190,172)
+            if not unlocked:col=(131,126,114)
+            d.line(screen,(78,67,51),(x,y),a,3)
+            d.line(screen,col,(x,y),a,1)
+            if selected==site.id:d.circle(screen,(255,242,173),(x,y),18,3)
+            d.circle(screen,(65,46,34),(x,y),13)
+            d.circle(screen,col,(x,y),11)
+            if site.market:
+                d.rect(screen,(61,48,32),(x-6,y-2,12,8),border_radius=1)
+                d.polygon(screen,(61,48,32),[(x-8,y-3),(x-5,y-8),(x+5,y-8),(x+8,y-3)])
+                d.line(screen,col,(x-3,y-7),(x-4,y-3),2)
+                d.line(screen,col,(x+3,y-7),(x+4,y-3),2)
+            else:
+                d.polygon(screen,(50,65,54),[(x-8,y-1),(x,y-8),(x+8,y-1),(x+5,y-1),(x+5,y+7),(x-5,y+7),(x-5,y-1)])
+                d.rect(screen,col,(x-2,y+2,4,5))
+
     def _text(self, screen, value, pos, font=None, color=WHITE):
         screen.blit((font or self.body).render(value, True, color), pos)
 
@@ -49,7 +81,7 @@ class CampaignView:
             y += font.get_linesize() + 3
         return y
 
-    def draw(self, screen, campaign):
+    def draw(self, screen, campaign, site_focus=None):
         screen.fill((20, 26, 34))
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
         self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
@@ -58,7 +90,7 @@ class CampaignView:
         pygame.draw.rect(screen,(44,54,63),self.journal_rect,border_radius=5)
         self._text(screen,f"J: Diário • {len(campaign.journal.completed)} missões",(687,14),self.small,GOLD)
         pygame.draw.rect(screen,(58,48,33),self.shop_rect,border_radius=5)
-        self._text(screen,f"I: Provisões • {campaign.inventory.coins} moedas",(687,48),self.small,GOLD)
+        self._text(screen,f"I: Comércio • {campaign.inventory.coins} moedas",(687,48),self.small,GOLD)
         party = " • ".join(f"{CHARACTERS[hero]['name']} {campaign.progress.level(hero)}" for hero in campaign.story.party)
         pygame.draw.rect(screen, (38, 55, 58), self.party_rect, border_radius=5)
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))
@@ -74,7 +106,7 @@ class CampaignView:
             x, y = self.point(node.position)
             status = campaign.status(key)
             col = {"locked": (115, 110, 103), "open": (238, 190, 83), "complete": (82, 155, 123)}[status]
-            if key == campaign.focus:
+            if key == campaign.focus and site_focus is None:
                 pygame.draw.circle(screen, (255, 242, 173), (x, y), 20, 3)
             pygame.draw.circle(screen, (65, 46, 34), (x, y), 15)
             if node.fortress:
@@ -84,8 +116,9 @@ class CampaignView:
             pygame.draw.circle(screen, col, (x, y), 12)
             num = self.marker.render(str(node.stage_id), True, (32, 32, 33))
             screen.blit(num, num.get_rect(center=(x,y)))
+        self.site_markers(screen,campaign,site_focus)
         # Números mantêm o mapa legível; nomes e detalhes ficam no painel.
-        legend = self.small.render("Oleakia • rotas terrestres e cais locais • 786",True,(56,44,32))
+        legend = self.small.render("Oleakia • 786   |   Ouro: entreposto   •   Verde-azul: vilarejo",True,(56,44,32))
         pygame.draw.rect(screen,(232,211,168),(34,648,legend.get_width()+16,27),border_radius=5)
         screen.blit(legend,(42,653))
         panel = pygame.Rect(936, 84, 336, 600)
@@ -95,6 +128,23 @@ class CampaignView:
         self._text(screen, f"Exploradas: {len(campaign.completed)}/{len(campaign.nodes)}", (x, 99), self.small, GOLD)
         self._text(screen, f"Pontuação: {campaign.total_score}", (x, 121), self.small)
         pygame.draw.line(screen, UI_BORDER, (x, 150), (1256, 150))
+        if site_focus in SITE_BY_ID:
+            site=SITE_BY_ID[site_focus]
+            available=site.available(campaign)
+            y=self._wrap(screen,site.name,x,164,304,self.heading,GOLD)
+            y=self._wrap(screen,"Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
+            y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else "Bloqueado",x,y+10,304,self.body,GOLD if available else (193,184,168))
+            y=self._wrap(screen,site.description,x,y+10,304)
+            if not available:
+                self._wrap(screen,f"Avance até desbloquear a fase {site.anchor}.",x,y+12,304,self.small,GOLD)
+            elif site.market:
+                self._wrap(screen,"Caminhe até o comerciante para negociar. I é o atalho de comércio.",x,y+12,304,self.small)
+            else:
+                self._wrap(screen,"Caminhe e converse com os moradores. Sem combate ou pontos de fase.",x,y+12,304,self.small)
+            pygame.draw.rect(screen,(156,111,43) if available else (90,76,43),self.start_rect,border_radius=6)
+            btn=self.body.render("Entrar no local" if available else "Bloqueado",True,WHITE)
+            screen.blit(btn,btn.get_rect(center=self.start_rect.center))
+            return
         node = campaign.nodes[campaign.focus]
         status = campaign.status(node.id)
         stage = self.stage_info.get(node.stage_id, {})
