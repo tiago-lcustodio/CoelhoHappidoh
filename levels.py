@@ -59,67 +59,87 @@ def _draw_birds(surf, width, time_s, cam_x, color, y_base=110):
         pygame.draw.line(surf, color, (bx, by), (bx + 8, by - wing), 2)
 
 
-def build_level(stage_id):
-    rng = random.Random(stage_id * 786)
-    diff = STAGE_INFO[stage_id - 1]["diff"]
+# Clearances are based on the standing 72 px hitbox and the weakest single jump.
+RUNWAY = 150
+MIN_HEADROOM = 88
+MAX_STEP = 18
+MAX_GAP = 116
+CONTEXT = {
+    "deep_forest": ("galhos", "passarela de madeira", "elevador de cordas"),
+    "meadow": ("terraços", "ponte de tábuas", "guincho de madeira"),
+    "desert": ("arenito costeiro", "passarela de ruínas", "guincho costeiro"),
+    "ships": ("conveses", "passarela de navio", "guincho naval"),
+    "dark_castle": ("muralhas", "passadiço de madeira", "guincho da fortaleza"),
+}
+
+
+def build_level(stage_id, seed=None):
+    meta = STAGE_INFO[stage_id - 1]
+    theme = meta["theme"]
+    rng = random.Random(stage_id * 786 if seed is None else seed)
+    diff = meta["diff"]
     ground_y = 600
     level_w = 10400
 
-    platforms = []
-    moving_plats = []
-    crumble_plats = []
-    hazards = []
-    enemies = []
-    pickups = []
-    props = []
+    platforms, ground, ledges = [], [], []
+    moving_plats, crumble_plats, hazards = [], [], []
+    enemies, pickups, props = [], [], []
     checkpoint = None
-
     x = 0
-    while x < level_w - 1100:
-        seg_w = rng.randint(480, 820)
-        dy = rng.choice([0, 0, -15, -30, 10]) if x > 500 else 0
-        gy = max(540, min(615, ground_y + dy))
-        platforms.append(pygame.Rect(x, gy, seg_w, 180))
+    gy = ground_y
+    segment = 0
 
-        # Checkpoint por volta da metade da fase
-        if checkpoint is None and x >= level_w * 0.46:
-            checkpoint = pygame.Rect(x + 90, gy - 72, 28, 72)
+    def stable(rect, base_y):
+        platforms.append(rect)
+        ledges.append((rect, base_y, CONTEXT[theme][0]))
+        return rect
+
+    def loot(rect, kind=None):
+        kind = kind or ("scroll" if rng.random() < .65 else "berry")
+        pickups.append(Pickup(rect.centerx - 11, rect.top - 35, kind))
+
+    while x < level_w - 1900:
+        seg_w = rng.randint(680 if segment % 3 == 1 else 590,820)
+        gy = max(570, min(615, gy + rng.choice([-12, 0, 0, 12]))) if x else ground_y
+        base = pygame.Rect(x, gy, seg_w, 180)
+        platforms.append(base)
+        ground.append(base)
+        if checkpoint is None and x >= level_w * .43:
+            checkpoint = pygame.Rect(x + 55, gy - 72, 28, 72)
 
         for _ in range(max(2, seg_w // 125)):
             px = rng.randint(x + 28, x + seg_w - 28)
-            props.append((rng.choice(["bush", "rock", "tuft", "mushroom", "flower"]), px, gy, rng.randint(0, 999)))
+            props.append((rng.choice(["bush","rock","tuft","mushroom","flower"]), px, gy, rng.randint(0,999)))
 
-        # Múltiplos níveis de plataforma (nível 1, nível 2, nível 3)
-        if seg_w >= 500:
-            p1_x = x + rng.randint(60, 150)
-            p1_w = rng.randint(145, 220)
-            p1_y = gy - rng.randint(92, 122)
-            if rng.random() < 0.25 and x > 600:
-                crumble_plats.append(CrumblePlatform(p1_x, p1_y, p1_w, 22))
-            else:
-                platforms.append(pygame.Rect(p1_x, p1_y, p1_w, 24))
-            pickups.append(Pickup(p1_x + p1_w // 2 - 11, p1_y - 36, "scroll" if rng.random() < 0.72 else "berry"))
-
-            if rng.random() < 0.72:
-                p2_x = p1_x + rng.randint(140, 250)
-                if p2_x + 150 < x + seg_w:
-                    p2_y = p1_y - rng.randint(78, 105)
-                    if rng.random() < 0.35:
-                        moving_plats.append(MovingPlatform(p2_x, p2_y, 150, 22, dx=55, dy=0, speed=1.35))
-                    else:
-                        platforms.append(pygame.Rect(p2_x, p2_y, 150, 24))
-                    pickups.append(Pickup(p2_x + 64, p2_y - 36, "berry" if rng.random() < 0.45 else "scroll"))
-
-                    if rng.random() < 0.42:
-                        p3_y = p2_y - rng.randint(72, 92)
-                        if p3_y > 180:
-                            platforms.append(pygame.Rect(p2_x - 30, p3_y, 130, 22))
-                            pickups.append(Pickup(p2_x + 24, p3_y - 36, "scroll"))
-
-        # Rocha/carga que cai do alto em trechos estratégicos
-        if x > 700 and rng.random() < (0.28 + stage_id * 0.06):
-            hx = x + seg_w // 2
-            hazards.append(FallingHazard(hx, 85, int(14 * diff["dmg"])))
+        # No overhead collision in the approach or landing runway. The lower
+        # path is always open; elevated routes are optional and use stable entry.
+        if segment % 5 == 0:
+            # Breathing space and a ground-level healing reward.
+            loot(pygame.Rect(x+seg_w//2-15,gy,30,20),"berry")
+        elif seg_w >= 660 and segment % 3 == 1:
+            # Fragile bridge joins two solid ledges at the same height.
+            y = gy - 116
+            left = stable(pygame.Rect(x+RUNWAY,y,110,22),gy)
+            cp = CrumblePlatform(left.right,y,96,22)
+            cp.context = CONTEXT[theme][1]
+            cp.anchors = (left.right, cp.rect.right)
+            crumble_plats.append(cp)
+            right = stable(pygame.Rect(cp.rect.right,y,110,22),gy)
+            loot(left,"scroll")
+            loot(right)
+        else:
+            # First ledge within a single jump; enough standing clearance below.
+            p1 = stable(pygame.Rect(x+RUNWAY,gy-116,142,22),gy)
+            loot(p1)
+            # Upper optional ledge starts beyond the first one; no stacked ceiling.
+            p2_x = p1.right + 38
+            if p2_x+120 <= base.right-RUNWAY and segment % 3 != 0:
+                p2 = stable(pygame.Rect(p2_x,p1.top-96,120,22),gy)
+                loot(p2,"scroll")
+                if stage_id >= 2 and segment % 4 == 2:
+                    hz = FallingHazard(p2.centerx-14,p2.bottom-2,int(14*diff["dmg"]))
+                    hz.context = "carga" if theme in ("ships","dark_castle") else "rocha"
+                    hazards.append(hz)
 
         if x > 320:
             progress = x / level_w
@@ -141,41 +161,45 @@ def build_level(stage_id):
                 ex = rng.randint(x + 60, x + seg_w - 80)
                 enemies.append(Enemy(kind, ex, gy - eh, x + 20, x + seg_w - 20, diff=diff))
 
-        gap = rng.randint(78, 128) if stage_id != 4 else rng.randint(105, 165)
-        if gap >= 120:
-            # Plataforma móvel sobre o abismo
-            moving_plats.append(MovingPlatform(x + seg_w + 18, gy - 30, 96, 20, dx=0, dy=36, speed=1.5))
-        x += seg_w + gap
 
-    platforms.append(pygame.Rect(x, ground_y, level_w - x, 180))
+        # The gap is always crossable without special abilities or the lift.
+        # Optional suspended rescue deck never rises above either bank.
+        gap = rng.randint(85,MAX_GAP) if theme == "ships" else rng.randint(64,96 if theme == "desert" else MAX_GAP)
+        if segment % 4 == 2:
+            gap = 96 if theme == "desert" else 108
+        if gap >= (90 if theme == "desert" else 100) and segment % 3 != 0:
+            mp = MovingPlatform(base.right+8,gy+42,gap-16,20,dx=0,dy=20,speed=1.4)
+            mp.context = CONTEXT[theme][2]
+            mp.anchors = (base.right-14,base.right+gap+14,gy-100)
+            mp.phase = rng.random()*math.tau
+            mp.rect.y = round(mp.start_y+math.sin(mp.phase)*mp.dy)
+            moving_plats.append(mp)
+        x += seg_w + gap
+        segment += 1
+
+    # Open, level destination / boss arena; last step never exceeds the rest.
+    final_y = ground_y if abs(gy-ground_y)<=MAX_STEP else gy
+    last = pygame.Rect(x,final_y,level_w-x,180)
+    ground.append(last)
+    platforms.append(last)
     if checkpoint is None:
-        checkpoint = pygame.Rect(level_w // 2, ground_y - 72, 28, 72)
+        checkpoint = pygame.Rect(last.x+55,last.top-72,28,72)
 
     if stage_id == 5:
-        platforms.append(pygame.Rect(x + 140, 460, 180, 24))
-        platforms.append(pygame.Rect(x + 560, 460, 180, 24))
-        platforms.append(pygame.Rect(x + 350, 365, 180, 24))
-        pickups.append(Pickup(x + 220, 424, "berry"))
-        pickups.append(Pickup(x + 640, 424, "berry"))
-        enemies.append(Enemy("nogard_boss", x + 520, ground_y - 90, x + 120, level_w - 140, diff=diff))
+        for ox,dy in ((180,116),(590,116),(390,210)):
+            stable(pygame.Rect(x+ox,final_y-dy,150,22),final_y)
+        loot(pygame.Rect(x+220,final_y-116,22,22),"berry")
+        loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
+        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,level_w-240,diff=diff))
 
-    goal = pygame.Rect(level_w - 120, ground_y - 104, 56, 104)
-
+    goal = pygame.Rect(level_w-120,final_y-104,56,104)
     return {
-        "stage_id": stage_id,
-        "width": level_w,
-        "ground_y": ground_y,
-        "platforms": platforms,
-        "moving_plats": moving_plats,
-        "crumble_plats": crumble_plats,
-        "hazards": hazards,
-        "props": props,
-        "enemies": enemies,
-        "pickups": pickups,
-        "checkpoint": checkpoint,
-        "checkpoint_active": False,
-        "goal": goal,
-        "spawn": (90, ground_y - 100),
+        "stage_id":stage_id, "width":level_w, "ground_y":ground_y,
+        "platforms":platforms, "ground":ground,"ledges":ledges,
+        "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
+        "props":props,"enemies":enemies,"pickups":pickups,
+        "checkpoint":checkpoint,"checkpoint_active":False,
+        "goal":goal,"spawn":(90,ground_y-72),
     }
 
 
@@ -231,9 +255,14 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
             tx = int((i * 290 - cam_x * 0.30) % (width + 320)) - 120
             _draw_organic_tree(surf, tx, 580, 220 + (i % 2) * 40, 22, (82, 56, 36), (44, 98, 46), (68, 134, 58), (112, 174, 78), i)
     elif theme == "desert":
-        surf.fill(_lerp_color((234, 186, 116), (186, 98, 76), progress))
-        pygame.draw.circle(surf, (255, 228, 148), (940, int(130 + progress * 190)), 62)
-        _draw_birds(surf, width, time_s, cam_x, (88, 56, 38), 160)
+        surf.fill(_lerp_color((164, 202, 208), (224, 173, 129), progress))
+        pygame.draw.circle(surf, (255, 228, 148), (940, int(130 + progress * 140)), 49)
+        _draw_birds(surf, width, time_s, cam_x, (88, 86, 73), 160)
+        # Costa meridional: horizonte marítimo atrás das dunas baixas.
+        pygame.draw.rect(surf,(78,142,153),(0,355,width,height-355))
+        for i in range(12):
+            wx=int((i*155-cam_x*.10+time_s*12)%(width+130))-65
+            pygame.draw.line(surf,(150,194,184),(wx,378+i%3*11),(wx+60,378+i%3*11),2)
         for i in range(-1, 8):
             dx = int((i * 280 - cam_x * 0.18) % (width + 340)) - 150
             pygame.draw.ellipse(surf, (206, 148, 86), (dx, 380, 390, 280))
@@ -274,9 +303,9 @@ def draw_props(surf, props, theme, cam_x):
             continue
         if theme == "desert":
             if kind in ("bush", "flower"):
-                pygame.draw.rect(surf, (72, 116, 62), (x - 4, py - 24, 8, 24), border_radius=3)
-                pygame.draw.rect(surf, (72, 116, 62), (x - 12, py - 18, 8, 5), border_radius=2)
-                pygame.draw.rect(surf, (72, 116, 62), (x + 4, py - 15, 8, 5), border_radius=2)
+                # Vegetação costeira baixa, não cactos de deserto continental.
+                for k in (-10,-5,0,5,10):
+                    pygame.draw.line(surf,(103,121,77),(x,py),(x+k,py-14-abs(k)//2),2)
             elif kind == "rock":
                 pygame.draw.ellipse(surf, (138, 102, 68), (x - 14, py - 10, 28, 12))
             continue
@@ -308,23 +337,81 @@ def draw_props(surf, props, theme, cam_x):
             pygame.draw.polygon(surf, gcol, [(x, py), (x + 3, py - 11), (x + 6, py)])
 
 
+def draw_structures(surf, level, theme, cam_x):
+    """Apoios de fundo sem colisão; origem visível das plataformas especiais."""
+    cx = round(cam_x)
+    w = surf.get_width()
+    wood = (83,68,48) if theme != "dark_castle" else (73,68,65)
+    light = (146,119,78)
+    stone = (119,101,77) if theme == "desert" else (75,77,85)
+    for r,base_y,context in level.get("ledges",()):
+        lx,rx = r.left-cx,r.right-cx
+        if rx < -30 or lx > w+30:
+            continue
+        if theme == "deep_forest":
+            # O galho nasce de tronco enraizado atrás da pista, não flutua.
+            trunk=lx+14
+            pygame.draw.polygon(surf,(69,49,34),[(trunk-11,base_y),(trunk-6,r.y-36),(trunk+7,r.y-48),(trunk+11,base_y)])
+            pygame.draw.line(surf,wood,(trunk,r.bottom+32),(rx-8,r.bottom-3),9)
+            pygame.draw.line(surf,(111,83,53),(trunk,r.bottom+26),(rx-8,r.bottom-6),3)
+        elif theme in ("ships","meadow"):
+            for pos in (lx+12,rx-12):
+                pygame.draw.line(surf,wood,(pos,r.bottom),(pos,base_y),9)
+                pygame.draw.line(surf,light,(pos-2,r.bottom),(pos-2,base_y),2)
+            pygame.draw.line(surf,wood,(lx+12,base_y-8),(rx-12,r.bottom+3),5)
+        else:
+            # Muretas/contrafortes de ruínas por trás da área transitável.
+            for pos in (lx+12,rx-24):
+                pygame.draw.rect(surf,stone,(pos,r.bottom,14,max(0,base_y-r.bottom)))
+                for yy in range(r.bottom+8,base_y,20):
+                    pygame.draw.line(surf,(58,59,58),(pos,yy),(pos+14,yy),1)
+    for mp in level["moving_plats"]:
+        anchors=getattr(mp,"anchors",None)
+        if anchors is None:continue
+        a,b,y=anchors; a-=cx;b-=cx
+        if b < -30 or a > w+30:continue
+        gy = y+100
+        for x in (a,b):
+            pygame.draw.rect(surf,wood,(x-5,y,10,100),border_radius=2)
+            pygame.draw.line(surf,light,(x-2,y+4),(x-2,gy),2)
+        pygame.draw.line(surf,wood,(a-6,y),(b+6,y),9)
+        for x,edge in ((a,mp.rect.left-cx+5),(b,mp.rect.right-cx-5)):
+            pygame.draw.circle(surf,(51,46,42),(x,y+5),8)
+            pygame.draw.circle(surf,light,(x,y+5),5,2)
+            pygame.draw.line(surf,(174,144,98),(x,y+9),(edge,mp.rect.top+3),2)
+    for cp in level["crumble_plats"]:
+        anchors=getattr(cp,"anchors",None)
+        if anchors is None:continue
+        a,b=anchors;a-=cx;b-=cx; y=cp.home_y
+        if b < -30 or a > w+30:continue
+        for x in (a-4,b+4):
+            pygame.draw.rect(surf,wood,(x-4,y-25,8,29),border_radius=2)
+            pygame.draw.circle(surf,light,(x,y-17),3)
+        if cp.state in ("idle","shake"):
+            pygame.draw.lines(surf,(169,136,91),False,[(a-4,y-12),((a+b)//2,y-3),(b+4,y-12)],2)
+
+
 def draw_platform(surf, rect, theme, cam_x, tint=None):
     r = pygame.Rect(rect.x - int(round(cam_x)), rect.y, rect.width, rect.height)
     if r.right < -20 or r.left > 1300:
         return
     is_floating = rect.height <= 36
 
-    if tint == "moving":
-        pygame.draw.rect(surf, (78, 92, 112), r, border_radius=6)
-        pygame.draw.rect(surf, (132, 182, 212), (r.x + 2, r.y, r.width - 4, 7), border_radius=4)
-        pygame.draw.rect(surf, (24, 18, 16), r, 2, border_radius=6)
-        return
-    if tint == "crumble":
-        pygame.draw.rect(surf, (124, 78, 52), r, border_radius=5)
-        pygame.draw.rect(surf, (186, 128, 72), (r.x + 2, r.y, r.width - 4, 7), border_radius=3)
-        pygame.draw.line(surf, (42, 26, 18), (r.x + r.width // 3, r.y + 4), (r.x + r.width // 3 + 8, r.bottom - 3), 2)
-        pygame.draw.line(surf, (42, 26, 18), (r.x + 2 * r.width // 3, r.y + 3), (r.x + 2 * r.width // 3 - 6, r.bottom - 4), 2)
-        pygame.draw.rect(surf, (24, 18, 16), r, 2, border_radius=5)
+    if tint in ("moving","crumble"):
+        # Tábuas, ferragens, rebites e desgaste, coerentes com a sustentação.
+        base = (112,81,53) if tint == "moving" else (125,91,58)
+        pygame.draw.rect(surf,base,r,border_radius=3)
+        pygame.draw.rect(surf,(185,146,94),(r.x,r.y,r.width,5),border_radius=2)
+        for px in range(r.x+13,r.right-4,21):
+            pygame.draw.line(surf,(65,49,38),(px,r.y+5),(px,r.bottom-2),1)
+        if tint == "moving":
+            for px in (r.x+4,r.right-9):
+                pygame.draw.rect(surf,(65,73,75),(px,r.y+2,6,r.height-4),border_radius=2)
+                pygame.draw.circle(surf,(218,195,148),(px+3,r.y+7),2)
+        else:
+            for px in (r.x+r.width//3,r.x+2*r.width//3):
+                pygame.draw.lines(surf,(54,37,30),False,[(px,r.y+4),(px+5,r.y+10),(px-2,r.bottom-2)],2)
+        pygame.draw.rect(surf,(38,33,29),r,1,border_radius=3)
         return
 
     if theme == "deep_forest":

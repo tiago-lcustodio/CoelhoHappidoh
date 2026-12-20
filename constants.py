@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.09.1"
+VERSION = "0.09.2"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -125,7 +125,7 @@ STAGE_INFO = [
     {
         "id": 3,
         "name": "Dunas Meridionais",
-        "subtitle": "Deserto ao Sul da Península de Oleakia",
+        "subtitle": "Dunas litorâneas do sul da Península de Oleakia",
         "theme": "desert",
         "diff": {"hp": 1.30, "spd": 1.16, "dmg": 1.22, "windup": 0.85},
     },

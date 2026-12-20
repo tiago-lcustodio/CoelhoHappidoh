@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.1 — Identidade visual)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.2 — Travessias e celebração)."""
 
 import sys
 from copy import deepcopy
@@ -13,7 +13,7 @@ from constants import (
 from audio import SoundManager
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
-from levels import build_level, draw_background, draw_platform, draw_props
+from levels import build_level, draw_background, draw_platform, draw_props, draw_structures
 
 
 class Game:
@@ -55,6 +55,7 @@ class Game:
         self.pause_idx = 0
         self.respawn_pos = None
         self.checkpoint_snapshot = None
+        self.celebration_t = 0.0
 
     def start_stage(self, from_checkpoint=False):
         stage_meta = STAGE_INFO[self.stage_idx]
@@ -83,6 +84,7 @@ class Game:
         self.shake_timer = 0.0
         self.shake_mag = 0
         self.fade_alpha = 255.0
+        self.celebration_t = 0.0
         self.state = "PLAY"
 
     def capture_checkpoint(self):
@@ -195,11 +197,66 @@ class Game:
                 elif ev.button == 2:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
+    def begin_stage_clear(self):
+        if self.state != "PLAY":
+            return
+        p = self.player
+        self.total_score = p.score + 500
+        self.sounds.play("stage_clear")
+        self.sounds.set_rain_volume(0.0)
+        self.projectiles.clear()
+        self.hitstop_timer = self.shake_timer = 0.0
+        self.shake_mag = 0
+        self.celebration_t = 0.0
+        p.attack_timer = p.attack_active = p.dash_timer = p.invuln = p.guard_flash = 0.0
+        p.attack_buffered = p.blocking = p.crouching = False
+        p.melee_hitbox = None
+        p.combo_step = 0
+        p.rect.height = p.STAND_H
+        p.rect.bottom = self.level["goal"].bottom
+        p.pos_x = float(p.rect.x)
+        p.pos_y = float(p.rect.y)
+        p.facing = 1
+        p.state = "walk"
+        p.state_t = 0.0
+        p.vx = p.vy = 0.0
+        self.state = "CELEBRATE"
+
+    def update_celebration(self, dt):
+        p = self.player
+        self.celebration_t += dt
+        t = self.celebration_t
+        if t < .35:
+            target = self.level["goal"].centerx - p.rect.width/2
+            p.pos_x = min(max(p.pos_x,target), p.pos_x + 180*dt)
+            state = "walk"
+        elif t < 1.85:
+            state = "victory"
+        else:
+            state = "walk"
+            p.pos_x += 190 * dt
+        p.rect.x = round(p.pos_x)
+        p.anim_t += dt
+        p.state_t = p.state_t + dt if p.state == state else 0.0
+        p.state = state
+        for m in self.motes:
+            m.update(dt)
+        for pt in list(self.particles):
+            pt.update(dt)
+            if pt.life <= 0:
+                self.particles.remove(pt)
+        self.cam_x += (max(0.0,min(self.level["width"]-WIDTH,p.pos_x-WIDTH/3))-self.cam_x)*min(1,dt*10)
+        if t >= 1.85 and (p.rect.left > self.level["width"]+90 or t >= 4.2):
+            self.state = "STAGE_CLEAR"
+
     def update(self, dt):
         self.time_s += dt
         if self.fade_alpha > 0:
             self.fade_alpha = max(0.0, self.fade_alpha - 420.0 * dt)
 
+        if self.state == "CELEBRATE":
+            self.update_celebration(dt)
+            return
         if self.state != "PLAY":
             return
 
@@ -268,6 +325,9 @@ class Game:
             if not pk.collected:
                 pk.update(dt)
                 if self.player.rect.colliderect(pk.rect):
+                    # Guardar a maçã para voltar a ela se nenhum HP foi perdido.
+                    if pk.kind == "berry" and self.player.hp >= self.player.max_hp:
+                        continue
                     pk.collected = True
                     self.sounds.play("pickup")
                     if pk.kind == "scroll":
@@ -276,9 +336,10 @@ class Game:
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+100", GOLD))
                     else:
-                        self.player.hp = min(self.player.max_hp, self.player.hp + 30)
+                        healed = min(30,self.player.max_hp-self.player.hp)
+                        self.player.hp += healed
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GREEN, 8)
-                        self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+30 HP", GREEN))
+                        self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, f"Maçã +{healed} HP", GREEN))
 
         collision_platforms = self.collision_platforms()
         for pr in list(self.projectiles):
@@ -359,10 +420,7 @@ class Game:
 
         boss_alive = any(e.kind == "nogard_boss" for e in self.level["enemies"])
         if self.player.hp > 0 and self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
-            self.total_score = self.player.score + 500
-            self.sounds.play("stage_clear")
-            self.sounds.set_rain_volume(0.0)
-            self.state = "STAGE_CLEAR"
+            self.begin_stage_clear()
 
         if self.player.hp <= 0:
             self.sounds.set_rain_volume(0.0)
@@ -427,6 +485,7 @@ class Game:
         shake_cam = self.cam_x + shake_ox
 
         draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s)
+        draw_structures(self.screen,self.level,st["theme"],shake_cam)
         for p in self.level["platforms"]:
             draw_platform(self.screen, p, st["theme"], shake_cam)
         for mp in self.level["moving_plats"]:
@@ -469,8 +528,12 @@ class Game:
             m.draw(self.screen)
         if self.weather:
             self.weather.draw(self.screen)
-        for ft in self.floating_texts:
-            ft.draw(self.screen, self.f_pop, shake_cam)
+        if self.state != "CELEBRATE":
+            for ft in self.floating_texts:
+                ft.draw(self.screen, self.f_pop, shake_cam)
+        else:
+            # Sem HUD ou avisos sobrepostos à pequena cena de saída.
+            return
 
         # HUD: recursos e habilidades legíveis sem sobrepor o cenário.
         p = self.player
@@ -482,7 +545,7 @@ class Game:
         pygame.draw.rect(self.screen, GOLD, pbox, 1, border_radius=8)
         if self.portrait:
             self.screen.blit(self.portrait, (28, 31))
-        pct = int(100 * p.rect.centerx / self.level["width"])
+        pct = max(0,min(100,int(100 * p.rect.centerx / self.level["width"])))
         self.screen.blit(self.f_ui.render(f"{p.cfg['name']} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
 
         def gauge(y, value, maximum, col, label):
@@ -497,10 +560,11 @@ class Game:
             self.screen.blit(txt, (r.centerx-txt.get_width()//2, r.centery-txt.get_height()//2))
         gauge(49, p.hp, p.max_hp, GREEN if p.hp/p.max_hp > .3 else RED, "Vida")
         gauge(74, p.stamina, p.max_stamina, TEAL if p.stamina >= p.cfg["dodge_cost"] else (155, 108, 50), "Stamina")
-        pygame.draw.rect(self.screen, (238, 222, 178), (312, 50, 14, 16), border_radius=2)
-        self.screen.blit(self.f_sm.render(f"x{p.scrolls}  •  {p.score} pts", True, WHITE), (332, 50))
-        if p.combo_step > 0:
-            self.screen.blit(self.f_sm.render(f"Combo {p.combo_step}/3", True, GOLD), (312, 75))
+        icon = get_assets().item_icon("scroll",20)
+        if icon:
+            self.screen.blit(icon,(307,48))
+        self.screen.blit(self.f_sm.render(f"Pergaminhos: {p.scrolls}", True, WHITE), (329, 50))
+        self.screen.blit(self.f_sm.render(f"Pontos: {p.score}", True, WHITE), (310, 75))
         for i in range(3):
             pygame.draw.circle(self.screen, GOLD if i < p.combo_step else (67, 70, 80),
                                (37+i*15, 106), 5)
@@ -575,7 +639,7 @@ class Game:
                 self.draw_title()
             elif self.state == "SELECT":
                 self.draw_select()
-            elif self.state == "PLAY":
+            elif self.state in ("PLAY","CELEBRATE"):
                 self.draw_play()
             elif self.state == "PAUSE":
                 self.draw_play()

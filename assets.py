@@ -112,6 +112,13 @@ class AssetManager:
             return pygame.transform.smoothscale(sprite,size) if size else sprite
         return self.cache.get(key,create)
 
+    def item_icon(self, kind, size=26):
+        region = "item_" + kind
+        if region not in self.regions:
+            return None
+        return self.cache.get(("item",kind,size),lambda:
+                              pygame.transform.smoothscale(self.region(region),(size,size)))
+
     def region(self, name):
         """Retorna área recortada do atlas, ou None quando indisponível."""
         if self.atlas is None or name not in self.regions:
@@ -128,7 +135,10 @@ class AssetManager:
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
         # Ordem de pintura independente da ordem hierárquica.
         world = rig.world_pose(state, sample)
+        hidden = rig.clip(state).get("hide", ())
         for name in rig.order:
+            if name in hidden:
+                continue
             bone = rig.bones[name]
             x,y,angle = world[name]
             region = rig.state_regions.get(state, {}).get(name, bone["region"])

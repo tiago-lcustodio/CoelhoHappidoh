@@ -1,4 +1,4 @@
-# Pipeline gráfico — v0.09.1
+# Pipeline gráfico — v0.09.2
 
 Os três heróis e os seis inimigos existentes usam arte original articulada por padrão.
 Aurenval usa um atlas de cenário separado; outros biomas e o fallback de atores
@@ -34,3 +34,7 @@ state_regions permite substituir uma peça em um clipe específico (por exemplo
 cabeça frontal em idle_front), preservando o pivô e o esqueleto.
 A escala de menu e retrato usam o mesmo gerenciador. Não alterar superfícies
 compartilhadas do cache; copiar antes de aplicar efeitos destrutivos.
+
+Os clipes victory usam state_regions para o rosto frontal e mãos gestuais;
+clip.hide permite ocultar o equipamento durante uma comemoração. Itens
+item_scroll e item_berry são regiões independentes, reutilizadas no cenário/HUD.

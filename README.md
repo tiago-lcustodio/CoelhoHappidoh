@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.09.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.09.2)
+
+## v0.09.2 — Travessias, itens e celebração
+
+- Gerador com rota principal garantida geometricamente: folga mínima de 94 px sob plataformas baixas, margens de 150 px para saltos, abismos limitados e desníveis moderados. Ramificações elevadas opcionais.
+- Passarelas frágeis ligam apoios estáveis. Elevadores de corda atravessam vãos sem bloquear o salto principal. Perigos são associados à estrutura que os sustenta; visual adaptado por bioma.
+- As dunas são uma interpretação litorânea do sul de Oleakia, com mar no horizonte. A campanha de cinco fases ainda é provisória (travessia e castelo mantidos); a topologia cartográfica fica para a v0.10.
+- Ícones vetoriais de maçã e pergaminho. Maçã cura até 30 HP e não é consumida com vida cheia; pergaminho concede +100 pontos. O HUD informa os nomes e o ganho efetivo.
+- Conclusão da fase: cena sem controle/ameaças, gesto individual de vitória e caminhada para fora do cenário. Pontuação de conclusão creditada uma única vez.
+- Testes de geometria com múltiplas sementes, salto dos três heróis, coleta e conclusão. O mapa e o inventário completo ainda não estão implementados.
 
 ## v0.09.1 — Identidade visual unificada
 

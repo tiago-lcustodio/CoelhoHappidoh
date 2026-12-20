@@ -50,6 +50,8 @@ class Rig:
         if "idle" not in self.clips:
             raise ValueError("Rig exige clipe idle")
         for name, clip in self.clips.items():
+            if any(b not in self.bones for b in clip.get("hide", ())):
+                raise ValueError(f"Osso oculto inválido: {name}")
             duration = clip["duration"]
             frames = clip["frames"]
             if duration <= 0 or not frames or frames[0]["t"] != 0:

@@ -357,9 +357,16 @@ class FallingHazard:
         dx = random.choice([-2, 2]) if self.state == "warn" else 0
         cx = self.rect.centerx - int(round(cam_x)) + dx
         cy = self.rect.centery
-        pygame.draw.circle(surf, (92, 82, 74), (cx, cy), 14)
-        pygame.draw.circle(surf, (58, 50, 46), (cx + 4, cy + 4), 8)
-        pygame.draw.circle(surf, (24, 18, 16), (cx, cy), 14, 2)
+        if getattr(self,"context",None) == "carga":
+            box=pygame.Rect(cx-14,cy-14,28,28)
+            pygame.draw.rect(surf,(123,89,54),box,border_radius=2)
+            pygame.draw.rect(surf,(66,49,37),box,2,border_radius=2)
+            pygame.draw.line(surf,(188,148,90),box.topleft,box.bottomright,3)
+            pygame.draw.line(surf,(188,148,90),box.topright,box.bottomleft,3)
+        else:
+            pygame.draw.circle(surf, (92, 82, 74), (cx, cy), 14)
+            pygame.draw.circle(surf, (58, 50, 46), (cx + 4, cy + 4), 8)
+            pygame.draw.circle(surf, (24, 18, 16), (cx, cy), 14, 2)
         if self.state == "warn":
             pygame.draw.circle(surf, GOLD, (cx, cy - 22), 5)
 
@@ -418,6 +425,10 @@ class Pickup:
         gcol = (242, 206, 102, 52) if self.kind == "scroll" else (228, 86, 92, 52)
         pygame.draw.circle(glow, gcol, (19, 19), 16)
         surf.blit(glow, (x - 8, y - 8))
+        icon = get_assets().item_icon(self.kind)
+        if icon is not None:
+            surf.blit(icon,(x-2,y-2))
+            return
         if self.kind == "scroll":
             pygame.draw.rect(surf, (238, 222, 178), (x + 2, y + 3, 18, 16), border_radius=3)
             pygame.draw.rect(surf, (158, 118, 64), (x + 2, y + 3, 18, 3))
