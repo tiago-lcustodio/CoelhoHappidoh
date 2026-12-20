@@ -16,7 +16,7 @@ COLORS = {
 
 def tone(c,v):return tuple(max(0,min(255,x+v)) for x in c)
 
-@lru_cache(maxsize=12)
+@lru_cache(maxsize=4)
 def sky(theme,w,h):
     a,b,*_=COLORS[theme]
     s=pygame.Surface((1,h))
@@ -74,7 +74,7 @@ def vessel(s,x,y,w,c):
     d.line(s,tone(sail,20),(mast+4,y-w*.62),(mast+w*.30,y-33),1)
     d.polygon(s,tone(c,30),[(mast,y-w*.78),(mast+21,y-w*.72),(mast,y-w*.68)])
 
-@lru_cache(maxsize=18)
+@lru_cache(maxsize=9)
 def layer(theme,depth,variant=0):
     """Tiles transparentes: os elementos cruzam as bordas sem costura."""
     w,h=960,560

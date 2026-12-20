@@ -1,5 +1,7 @@
 """Arte vetorial original de NPCs (formas preenchidas em alta resolução/cache)."""
 import pygame
+from functools import lru_cache
+import math
 
 # pelagem clara, escura, traje, faixa; feições e acessórios por profissão
 PALETTES = {
@@ -15,12 +17,21 @@ PALETTES = {
     "carpenter": ((178,157,126),(95,76,53),(103,76,66),(174,131,80)),
     "refuge": ((187,152,110),(110,71,46),(103,89,77),(156,107,73)),
 }
-_CACHE = {}
+def npc_sprite(key,size,time_s=0.0,attentive=False):
+    # Desfasamento fixo por personagem, sem consumir RNG da fase.
+    t=(max(0,time_s)+sum(map(ord,key))*.13)%12
+    if attentive:
+        gaze=0
+        gesture=0
+    else:
+        gaze=1 if 2<t<4.8 else -1 if 6<t<8.6 else 0
+        gesture=round(3*math.sin(math.pi*(t-9)/2)) if 9<t<11 else 0
+    blink = int(t*5)%37==0
+    return _npc(key,tuple(size),gaze,gesture,blink)
 
 
-def npc_sprite(key,size):
-    cache_key=(key,tuple(size))
-    if cache_key in _CACHE:return _CACHE[cache_key]
+@lru_cache(maxsize=96)
+def _npc(key,size,gaze,gesture,blink):
     fur,dark,coat,accent=PALETTES[key]
     s=pygame.Surface((144,192),pygame.SRCALPHA)
     d=pygame.draw
@@ -35,27 +46,34 @@ def npc_sprite(key,size):
     d.polygon(s,coat,[(47,108),(97,108),(111,147),(33,147)])
     d.line(s,accent,(45,145),(98,145),3)
     for x in (31,102):
-        d.ellipse(s,ink,(x,108,18,40))
-        d.ellipse(s,coat,(x+3,111,12,24))
-        d.ellipse(s,fur,(x+3,133,12,12))
+        lift = gesture*5 if x==31 else 0
+        hand=(x+9+lift//2,139-lift)
+        d.line(s,ink,(x+9,116),hand,18)
+        d.line(s,coat,(x+9,116),hand,12)
+        d.ellipse(s,fur,(hand[0]-6,hand[1]-6,12,12))
     d.rect(s,(76,53,40),(36,132,72,7),border_radius=2)
     d.rect(s,accent,(67,130,12,11),border_radius=2)
     # asymmetric ears, face and cheek highlights
+    dx=gaze*5
     for x,y,w,h in ((43,7,22,66),(80,3,22,70)):
+        x+=dx
         d.ellipse(s,ink,(x,y,w,h))
         d.ellipse(s,fur,(x+2,y+2,w-4,h-4))
         d.ellipse(s,(171,112,99),(x+7,y+8,w-14,h-25))
         if key=="tima":d.ellipse(s,dark,(x+3,y+3,w-6,14))
-    d.ellipse(s,ink,(38,48,68,64))
-    d.ellipse(s,fur,(41,51,62,57))
-    d.ellipse(s,cream,(54,83,38,22))
-    for x in (56,80):
-        d.ellipse(s,(239,226,199),(x,68,12,14))
-        d.ellipse(s,ink,(x+4,70,5,9))
+    d.ellipse(s,ink,(38+dx,48,68,64))
+    d.ellipse(s,fur,(41+dx,51,62,57))
+    d.ellipse(s,cream,(54+dx,83,38,22))
+    for x in (56+dx,80+dx):
+        if not blink:
+            d.ellipse(s,(239,226,199),(x,68,12,14))
+            d.ellipse(s,ink,(x+4+gaze*3,70,5,9))
+        else:
+            d.line(s,ink,(x,75),(x+11,75),2)
         d.line(s,dark,(x,65),(x+11,63),2)
-    d.polygon(s,dark,[(67,86),(77,86),(72,91)])
-    d.line(s,ink,(72,92),(72,96),1)
-    d.arc(s,ink,(66,92,13,8),3.2,6.1,1)
+    d.polygon(s,dark,[(67+dx,86),(77+dx,86),(72+dx,91)])
+    d.line(s,ink,(72+dx,92),(72+dx,96),1)
+    d.arc(s,ink,(66+dx,92,13,8),3.2,6.1,1)
     d.polygon(s,accent,[(46,103),(70,111),(97,104),(92,119),(72,124),(48,119)])
     if key=="tima":
         d.rect(s,(213,191,147),(86,122,20,25),border_radius=3)
@@ -71,5 +89,4 @@ def npc_sprite(key,size):
         d.ellipse(s,(222,176,94),(103,139,18,25))
         d.rect(s,ink,(104,142,16,20),2,border_radius=2)
     result=pygame.transform.smoothscale(s,size)
-    _CACHE[cache_key]=result
     return result

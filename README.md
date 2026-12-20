@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.20.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.20.1)
+
+## v0.20.1 — Gestos e fluidez
+
+- Os heróis alternam a pose de descanso entre olhar para os lados, breves olhares frontais e pequenos gestos de inspeção do equipamento. A direção visual durante o descanso não altera a direção do ataque, nem hitboxes ou movimento.
+- NPCs de fase alternam olhares, piscadas e gestos; quando o jogador se aproxima, ficam atentos à interação. Retratos de conversa têm movimento discreto.
+- Limite de memória dos caches de sprites e cenário (24 e 16 MiB de superfícies, respectivamente), separados para evitar expulsar árvores e texturas por frames de combate. Camadas dos biomas retêm até nove tiles; reaproveitamento de buffers de neblina e luz.
+- Preparação das faixas na entrada da fase, inclusive a faixa de chefe; reduz a trava de primeira síntese durante combate. A transição inicial pode demorar um pouco mais.
+- Salvamento periódico continua verificando mudanças a cada 2 s. Quando apenas o relógio ativo mudou, grava no máximo a cada 30 s; salvamentos explícitos e eventos importantes continuam imediatos. Em fechamento abrupto, até cerca de 30 s do contador de tempo podem não ser registrados.
+- **F3** exibe RAM residente do processo (amostra a cada segundo), maior valor observado, tempo entre quadros e pico dos últimos dez segundos. Não mede a RAM total do computador nem prova a causa das travadinhas. F2 mantém o modo gráfico econômico.
 
 ## v0.20.0 — Crônica de Oleakia
 

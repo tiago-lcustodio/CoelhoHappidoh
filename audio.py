@@ -146,13 +146,24 @@ class SoundManager:
         except Exception:
             pass
 
+    def prepare_music(self,key):
+        """Sintetiza antes da etapa jogável, nunca pela primeira vez no combate."""
+        if self.enabled and key in TRACKS and key not in self.music_tracks:
+            try:
+                self.music_tracks[key]=self._sound(pcm(key,self.rate))
+            except (pygame.error,ValueError):
+                return
+            finally:
+                # Sound já tem sua própria cópia PCM.
+                pcm.cache_clear()
+
     def set_music(self,key,quiet=False):
         if not self.enabled or self.music_channel is None or key not in TRACKS:
             return
         try:
             if key != self.music_key or not self.music_channel.get_busy():
-                if key not in self.music_tracks:
-                    self.music_tracks[key]=self._sound(pcm(key,self.rate))
+                self.prepare_music(key)
+                if key not in self.music_tracks:return
                 self.music_channel.play(self.music_tracks[key],loops=-1,fade_ms=220)
                 self.music_key=key
             volume=0 if self.muted else (.16 if quiet else self.music_volume)

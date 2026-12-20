@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pygame
 import sprites as legacy
-from animation import Rig, rotate_offset
+from animation import Rig, rotate_offset, add_resting_clip
 
 ART_DIR = Path(__file__).resolve().parent / "art"
 LOG = logging.getLogger(__name__)
@@ -16,11 +16,13 @@ FRAME_RATE = 30
 
 class SurfaceCache:
     """LRU limitado por quantidade: superfícies retornadas são somente leitura."""
-    def __init__(self, capacity=384):
+    def __init__(self, capacity=384, max_bytes=24*1024*1024):
         if capacity < 1:
             raise ValueError("Capacidade deve ser positiva")
         self.capacity = capacity
         self.items = OrderedDict()
+        self.max_bytes = max_bytes
+        self.bytes = 0
         self.hits = self.misses = 0
 
     def get(self, key, factory):
@@ -30,10 +32,19 @@ class SurfaceCache:
             return self.items[key]
         self.misses += 1
         result = factory()
+        size = self.size(result)
+        if size > self.max_bytes:
+            return result
         self.items[key] = result
-        if len(self.items) > self.capacity:
-            self.items.popitem(last=False)
+        self.bytes += size
+        while len(self.items) > self.capacity or self.bytes > self.max_bytes:
+            _, old = self.items.popitem(last=False)
+            self.bytes -= self.size(old)
         return result
+
+    @staticmethod
+    def size(value):
+        return value.get_pitch()*value.get_height() if isinstance(value,pygame.Surface) else 0
 
 
 class AssetManager:
@@ -41,6 +52,7 @@ class AssetManager:
         self.directory = Path(directory) if directory is not None else ART_DIR
         self.preview = preview
         self.cache = SurfaceCache(capacity)
+        self.scenery_cache = SurfaceCache(128,16*1024*1024)
         self.atlas = None
         self.regions = {}
         self.rigs = {}
@@ -83,6 +95,9 @@ class AssetManager:
                 actors.update(data.get("preview_actors", {}))
             if any(rig not in rigs for rig in actors.values()):
                 raise ValueError("Ator referencia rig inexistente")
+            for actor, name in actors.items():
+                if actor.startswith("hero:") and "near_fore" in rigs[name].bones:
+                    add_resting_clip(rigs[name],actor.split(":")[1])
             self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
             self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
@@ -110,7 +125,7 @@ class AssetManager:
         def create():
             sprite = self.scenery.subsurface(self.scenery_regions[name]).copy()
             return pygame.transform.smoothscale(sprite,size) if size else sprite
-        return self.cache.get(key,create)
+        return self.scenery_cache.get(key,create)
 
     def item_icon(self, kind, size=26):
         region = "item_" + kind
@@ -174,7 +189,7 @@ class AssetManager:
         if rig_name is not None:
             rig = self.rigs[rig_name]
             t = rig.sample_time(state, state_t if state_t is not None else time_s)
-            frame = round(t*FRAME_RATE)
+            frame = round(t*FRAME_RATE/2)*2 if state.startswith("idle") else round(t*FRAME_RATE)
             return ("rig", rig_name, facing, state, frame)
         return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
 

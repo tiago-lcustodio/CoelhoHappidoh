@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import tempfile
 from campaign import Campaign
-from constants import CHARACTERS
+from constants import CHARACTERS, FPS
 from inventory import CONSUMABLES, EQUIPMENT
 from progression import THRESHOLDS
 from quests import QUESTS
@@ -172,10 +172,19 @@ class SaveStore:
         finally:
             if tmp is not None:tmp.unlink(missing_ok=True)
 
-    def write(self,data,replace=False):
+    def write(self,data,replace=False,periodic=False):
         if self.blocked and not replace:raise ValueError("Salvamento protegido contra substituição.")
         raw=encode(data)
         if self.last==raw and not replace and self.path.exists():return False
+        if periodic and self.last and not replace and self.path.exists():
+            prior=json.loads(self.last)
+            if prior.get("schema")==SCHEMA and data.get("schema")==SCHEMA:
+                # O relógio muda a cada quadro. Não fazer dois fsyncs a cada
+                # 2 s apenas por ele; mudanças reais continuam imediatas.
+                ticks=data["journey"]["ticks"]-prior["journey"]["ticks"]
+                prior["journey"]["ticks"]=data["journey"]["ticks"]
+                if 0<=ticks<30*FPS and encode(prior)==raw:
+                    return False
         if len(raw)>MAX_BYTES:raise ValueError("Salvamento excede o limite.")
         restore(json.loads(raw))  # não persistir dados inconsistentes
         self.path.parent.mkdir(parents=True,exist_ok=True)

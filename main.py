@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.20.0 — Crônica de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.20.1 — Gestos e fluidez)."""
 
 import sys
 from copy import deepcopy
@@ -20,6 +20,7 @@ from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
 from journey_view import JourneyView
+from performance import Performance
 from npc_art import npc_sprite
 from story import Scene, Line
 from item_art import item_symbol
@@ -40,6 +41,7 @@ class Game:
         configure_assets(preview=art_preview)
         self.art_preview = art_preview
         self.clock = pygame.time.Clock()
+        self.performance = Performance()
         self.sounds = SoundManager()
 
         self.f_title = pygame.font.SysFont("georgia", 46, bold=True)
@@ -107,7 +109,7 @@ class Game:
                 if muted:self.sounds.toggle_mute()
                 self.has_saved=True
 
-    def save_campaign(self, explicit=False, replace=False):
+    def save_campaign(self, explicit=False, replace=False, periodic=False):
         if self.save_store is None:return False
         if self.save_store.blocked and not replace:
             if explicit:
@@ -117,7 +119,7 @@ class Game:
         self.ensure_selected_hero()
         try:
             self.save_store.write(snapshot(self.campaign,CHAR_ORDER[self.selected_char_idx],
-                self.low_effects,getattr(self.sounds,"muted",False)),replace=replace)
+                self.low_effects,getattr(self.sounds,"muted",False)),replace=replace,periodic=periodic)
             self.has_saved=True
             if explicit:
                 self.save_notice="Campanha salva • retomada pelo mapa"
@@ -190,6 +192,18 @@ class Game:
         self.celebration_t = 0.0
         self.quest_notice = ''
         self.quest_notice_timer = 0.0
+        # O primeiro acesso a cada faixa era síncrono dentro de update(),
+        # inclusive ao aproximar-se do chefe. Preparar na transição da fase.
+        prepare=getattr(self.sounds,"prepare_music",None)
+        if prepare:
+            self.screen.fill(UI_BG)
+            label=self.f_sub.render("Preparando a fase...",True,GOLD)
+            self.screen.blit(label,label.get_rect(center=(WIDTH//2,HEIGHT//2)))
+            pygame.display.flip()
+            prepare(stage_meta["theme"])
+            if any(e.kind=="nogard_boss" for e in self.level["enemies"]):
+                prepare("battle")
+            draw_background(self.screen,stage_meta["theme"],self.cam_x,WIDTH,HEIGHT,self.level["width"],self.time_s,stage_meta["id"])
         self.campaign.journey.attempts += 1
         self.state = "PLAY"
 
@@ -414,6 +428,9 @@ class Game:
                 if ev.key == pygame.K_m:
                     self.sounds.toggle_mute()
                     if self.state!="CONFIRM_NEW":self.save_campaign()
+                if ev.key == pygame.K_F3:
+                    self.performance.toggle()
+                    continue
                 if ev.key == pygame.K_F2:
                     self.low_effects=not self.low_effects
                     if self.state!="CONFIRM_NEW":self.save_campaign()
@@ -690,7 +707,7 @@ class Game:
             self.autosave_elapsed+=dt
             if self.autosave_elapsed>=2:
                 self.autosave_elapsed=0
-                self.save_campaign()
+                self.save_campaign(periodic=True)
         scene = "hub"
         in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
         if in_stage:
@@ -931,7 +948,7 @@ class Game:
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
         self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
-        options=self.f_sm.render(f"F2 gráficos: {'econômicos (30 FPS)' if self.low_effects else 'completos (60 FPS)'} • F5 salvar • M som",True,WHITE)
+        options=self.f_sm.render(f"F2 gráficos: {'econômicos (30 FPS)' if self.low_effects else 'completos (60 FPS)'} • F3 diagnóstico • F5 salvar • M som",True,WHITE)
         self.screen.blit(options,options.get_rect(center=(WIDTH//2,465)))
         if saved or blocked:
             status=self.f_sm.render(self.load_notice if blocked or self.load_notice.startswith("Cópia") else f"{len(self.campaign.completed)}/{len(self.campaign.nodes)} fases • {self.total_score} pontos",True,GOLD)
@@ -1044,7 +1061,7 @@ class Game:
             if -100<r.centerx<WIDTH+100:
                 # Pequena lanterna de acampamento e personagem sem colisão.
                 pygame.draw.ellipse(self.screen,(43,39,33),(r.x-20,r.bottom-6,r.width+40,12))
-                self.screen.blit(npc_sprite(npc["key"],(68,90)),(r.centerx-34,r.bottom-90))
+                self.screen.blit(npc_sprite(npc["key"],(68,90),self.time_s,self.nearby_npc()),(r.centerx-34,r.bottom-90))
                 state=self.campaign.journal.status(self.level["stage_id"])
                 marker=self.f_ui.render("!" if state=="open" else "✓" if state=="complete" else "…",True,GOLD)
                 self.screen.blit(marker,(r.centerx-marker.get_width()//2,r.top-28))
@@ -1216,7 +1233,9 @@ class Game:
         step = 1.0 / FPS
         accumulator = 0.0
         while True:
-            accumulator += min(0.10, self.clock.tick(30 if self.low_effects else FPS) / 1000.0)
+            elapsed = self.clock.tick(30 if self.low_effects else FPS)
+            self.performance.record(elapsed)
+            accumulator += min(0.10, elapsed / 1000.0)
             self.handle_events()
             while accumulator >= step:
                 self.update(step)
@@ -1268,6 +1287,11 @@ class Game:
                 box=label.get_rect(midbottom=(WIDTH//2,HEIGHT-6)).inflate(18,8)
                 pygame.draw.rect(self.screen,UI_BG,box,border_radius=5)
                 self.screen.blit(label,label.get_rect(center=box.center))
+            if self.performance.enabled:
+                diagnostic=self.f_sm.render(self.performance.label(),True,WHITE)
+                box=diagnostic.get_rect(bottomleft=(8,HEIGHT-8)).inflate(12,8)
+                pygame.draw.rect(self.screen,UI_BG,box,border_radius=4)
+                self.screen.blit(diagnostic,diagnostic.get_rect(center=box.center))
             pygame.display.flip()
 
 

@@ -47,6 +47,11 @@ def _tree_layer(surf,region,cam,ratio,spacing, sizes,base):
         surf.blit(img,(x,base-h+(i*17%22)))
 
 
+@lru_cache(maxsize=1)
+def _ray_surface(w,h):
+    return pygame.Surface((w,h),pygame.SRCALPHA)
+
+
 def draw_background(surf,cam_x,time_s):
     if not available():
         return False
@@ -59,7 +64,8 @@ def draw_background(surf,cam_x,time_s):
     _tree_layer(surf,"distant",cam_x,.21,126,((150,520),(147,490),(176,550)),h-60)
     _tree_layer(surf,"oak",cam_x,.39,245,((270,590),(300,640),(235,540)),h-24)
     # Feixes largos e translúcidos, discretos e inclinados.
-    rays=pygame.Surface((w,h),pygame.SRCALPHA)
+    rays=_ray_surface(w,h)
+    rays.fill((0,0,0,0))
     for i in range(3):
         x=round((i*485-cam_x*.10+time_s*5)%(w+400))-200
         pygame.draw.polygon(rays,(238,231,174,16),[(x,0),(x+28,0),(x+270,h),(x+125,h)])
@@ -123,7 +129,8 @@ def draw_weather_fog(surf,intensity,time_s):
     w,h=surf.get_size()
     # Separar as camadas móveis do HUD; intensidade não mexe na física.
     for i in range(2):
-        band=mist_band(w,220+i*50,(187,209,197)).copy()
+        band=mist_band(w,220+i*50,(187,209,197))
         band.set_alpha(round(115*intensity))
         y=h-240-i*55+round(math.sin(time_s*.28+i*1.9)*17)
         surf.blit(band,(0,y))
+        band.set_alpha(255)

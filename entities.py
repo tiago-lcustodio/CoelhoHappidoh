@@ -12,6 +12,7 @@ from enemy_design import BOSSES, PROFILES, ADVANCED
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
+from animation import resting_pose
 
 
 @lru_cache(maxsize=192)
@@ -741,7 +742,7 @@ class Player:
             self.idle_time = 0.0
         else:
             self.idle_time += dt
-            self.state = "idle_front" if self.idle_time > 2.4 else "idle"
+            self.state = "idle"
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
@@ -893,7 +894,10 @@ class Player:
     def draw(self, surf, cam_x):
         if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
-        spr = make_oleake_sprite(self.char_id, self.facing, self.state, self.anim_t, self.state_t)
+        facing, state, time = self.facing, self.state, self.state_t
+        if state == "idle":
+            facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
+        spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)
         surf.blit(spr, (draw_x, draw_y))
