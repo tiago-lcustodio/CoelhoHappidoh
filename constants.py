@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.41.1"
+VERSION = "0.41.2"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -35,7 +35,8 @@ CHARACTERS = {
         "scarf": (196, 168, 112),
         "accent": (72, 162, 152),
         "hp": 95,
-        "speed": 6.6,
+        "speed": 6.8,
+        "crouch_speed": .48, "guard_speed": .46, "step_interval": .24, "step_dust": 1,
         "jump": -15.4,
         "max_jumps": 2,
         "attack_dmg": 24,
@@ -62,7 +63,8 @@ CHARACTERS = {
         "scarf": (88, 122, 166),
         "accent": (214, 182, 102),
         "hp": 115,
-        "speed": 5.4,
+        "speed": 5.5,
+        "crouch_speed": .40, "guard_speed": .45, "step_interval": .28, "step_dust": 2,
         "jump": -14.4,
         "max_jumps": 1,
         "attack_dmg": 28,
@@ -90,6 +92,7 @@ CHARACTERS = {
         "accent": (212, 156, 68),
         "hp": 155,
         "speed": 4.8,
+        "crouch_speed": .33, "guard_speed": .40, "step_interval": .34, "step_dust": 3,
         "jump": -13.8,
         "max_jumps": 1,
         "attack_dmg": 40,

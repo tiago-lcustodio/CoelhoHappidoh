@@ -103,6 +103,26 @@ class PhysicsTests(unittest.TestCase):
         self.assertTrue(p.try_jump(self.sounds))
         self.assertIsNone(p.riding_platform)
 
+    def test_mobility_by_body_type_preserves_collision(self):
+        ground = pygame.Rect(0, 200, 1600, 20)
+        speeds = []
+        for hero in ("happidoh", "form", "forty"):
+            observed = []
+            for modifier in (None, pygame.K_s, pygame.K_LSHIFT):
+                p = Player(hero, 100, 128)
+                p.on_ground = True
+                self.keys = defaultdict(bool, {pygame.K_d: True})
+                if modifier is not None:
+                    self.keys[modifier] = True
+                self.step(p, static=[ground])
+                observed.append(p.vx)
+                self.assertEqual(p.rect.size, (40, 46 if modifier == pygame.K_s else 72))
+                self.assertEqual(p.rect.bottom, 200)
+            speeds.append(observed)
+        for fastest, middle, slowest in zip(*speeds):
+            self.assertGreater(fastest, middle)
+            self.assertGreater(middle, slowest)
+
     def test_crouch_cannot_stand_or_jump_under_ceiling(self):
         p = Player("form", 100, 128)
         ground = pygame.Rect(0, 200, 400, 20)

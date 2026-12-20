@@ -85,6 +85,30 @@ class AssetTests(unittest.TestCase):
         forest_art.draw_weather_fog(surf,.8,2)
         self.assertIs(a.scenery_region("oak",(90,140)),a.scenery_region("oak",(90,140)))
 
+    def test_hero_body_types_and_gaits_are_distinct(self):
+        a = AssetManager()
+        heroes = ("happidoh", "form", "forty")
+        rigs = [a.rigs[a.actors["hero:"+hero]] for hero in heroes]
+        widths = [rig.part_scales["body"][0] for rig in rigs]
+        self.assertLess(widths[0], widths[1])
+        self.assertLess(widths[1], widths[2])
+        self.assertLess(rigs[0].clips["walk"]["duration"], rigs[1].clips["walk"]["duration"])
+        self.assertLess(rigs[1].clips["walk"]["duration"], rigs[2].clips["walk"]["duration"])
+        for hero, rig in zip(heroes, rigs):
+            self.assertEqual(rig.part_scales["dagger"], (1., 1.))
+            for state in ("idle", "idle_front", "walk", "crouch_walk", "jump", "fall",
+                          "attack", "block", "climb", "hang", "dash"):
+                for i in range(11):
+                    sprite = a.hero(hero, state=state, time_s=rig.clip(state)["duration"]*i/10)
+                    bounds = sprite.get_bounding_rect()
+                    self.assertGreater(bounds.top, 0, (hero, state))
+                    self.assertLess(bounds.bottom, sprite.get_height(), (hero, state))
+                    self.assertGreater(bounds.left, 0, (hero, state))
+                    self.assertLess(bounds.right, sprite.get_width(), (hero, state))
+            t = rig.clip("crouch_walk")["duration"]/2
+            self.assertNotEqual(pygame.image.tobytes(a.hero(hero,state="crouch_walk"),"RGBA"),
+                                pygame.image.tobytes(a.hero(hero,state="crouch_walk",time_s=t),"RGBA"))
+
     def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
         a=AssetManager()
         for hero in CHAR_ORDER:

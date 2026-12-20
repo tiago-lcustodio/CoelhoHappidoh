@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.41.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.41.2)
+
+## v0.41.2 — Biotipos e movimento
+
+- Silhuetas e articulações próprias: Happidoh esbelto, Forty robusto, Form intermediário.
+- Cadência, passada, salto, queda, esquiva, guarda e deslocamento agachado com poses distintas.
+- Velocidades de movimento e de agachamento/guarda refinadas; poeira dos passos acompanha a cadência.
+- Colisões, altura e quantidade de saltos, equipamento e formato de save preservados.
 
 ## v0.41.1 — Retratos e câmera
 - Retratos v11 da Virtude Wikia (Happidoh, Forty e Form) nos diálogos, seleção/status, HUD, inventário, acampamento e crônica. Arquivos locais originais, carregamento com cache e fallback para a arte anterior. Sprites de jogo preservados.

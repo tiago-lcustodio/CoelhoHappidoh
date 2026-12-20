@@ -676,9 +676,9 @@ class Player:
             self.facing = self.attack_facing
             self.vx = self.attack_facing * self.cfg["speed"] * 1.15
         elif self.crouching:
-            self.vx = move_x * (self.cfg["speed"] * 0.40)
+            self.vx = move_x * (self.cfg["speed"] * self.cfg["crouch_speed"])
         elif self.blocking:
-            self.vx = move_x * (self.cfg["speed"] * 0.45)
+            self.vx = move_x * (self.cfg["speed"] * self.cfg["guard_speed"])
         else:
             self.vx = move_x * self.cfg["speed"]
 
@@ -928,6 +928,8 @@ class Player:
         facing, state, time = self.facing, self.state, self.state_t
         if state == "idle":
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
+        elif state == "crouch" and abs(self.vx) > .4:
+            state = "crouch_walk"
         spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)

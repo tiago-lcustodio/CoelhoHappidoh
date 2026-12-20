@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.41.1 — Retratos e câmera)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.41.2 — Biotipos e movimento)."""
 
 import sys
 from copy import deepcopy
@@ -1266,8 +1266,9 @@ class Game:
         if self.player.just_landed:
             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 6)
         elif self.player.state == "walk" and self.player.step_dust_cd <= 0:
-            self.spawn_dust(self.player.rect.centerx - self.player.facing * 8, self.player.rect.bottom - 2, 2)
-            self.player.step_dust_cd = 0.22
+            self.spawn_dust(self.player.rect.centerx - self.player.facing * 8, self.player.rect.bottom - 2,
+                            self.player.cfg["step_dust"])
+            self.player.step_dust_cd = self.player.cfg["step_interval"]
 
         if self.player.rect.right > self.level["width"]:
             self.player.rect.right = self.level["width"]

@@ -8,6 +8,7 @@ from pathlib import Path
 import pygame
 import sprites as legacy
 from animation import Rig, rotate_offset, add_resting_clip
+from hero_motion import personalize_rig
 
 ART_DIR = Path(__file__).resolve().parent / "art"
 LOG = logging.getLogger(__name__)
@@ -99,6 +100,7 @@ class AssetManager:
             for actor, name in actors.items():
                 if actor.startswith("hero:") and "near_fore" in rigs[name].bones:
                     add_resting_clip(rigs[name],actor.split(":")[1])
+                    personalize_rig(rigs[name],actor.split(":")[1])
             self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
             self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
@@ -164,11 +166,18 @@ class AssetManager:
                 custom = part(boss_stage,region,original.get_size())
                 if custom is not None:
                     original = custom
+            ox,oy = (v*scale for v in bone["pivot"])
+            sx,sy = getattr(rig, "part_scales", {}).get(name, (1.,1.))
+            if (sx,sy) != (1.,1.):
+                w,h = original.get_size()
+                size = (max(1, round(w*sx)), max(1, round(h*sy)))
+                original = self.cache.get(("body_part",region,size),
+                    lambda: pygame.transform.smoothscale(original,size))
+                ox,oy = ox*size[0]/w, oy*size[1]/h
             angle = round(angle, 2)
             rotated = pygame.transform.rotate(original, angle)
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
-            ox,oy = (v*scale for v in bone["pivot"])
             dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
             dest = rotated.get_rect(center=(round(x*scale+dx),round(y*scale+dy)))
             surf.blit(rotated, dest)
@@ -189,9 +198,13 @@ class AssetManager:
         rig_name = self.actors.get("hero:"+char_id)
         if rig_name is not None:
             rig = self.rigs[rig_name]
+            if state == "crouch_walk" and state not in rig.clips:
+                state = "crouch"
             t = rig.sample_time(state, state_t if state_t is not None else time_s)
             frame = round(t*FRAME_RATE/2)*2 if state.startswith("idle") else round(t*FRAME_RATE)
             return ("rig", rig_name, facing, state, frame)
+        if state == "crouch_walk":
+            state = "crouch"
         return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
 
     def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):
