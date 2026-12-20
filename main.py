@@ -1,0 +1,513 @@
+# -*- coding: utf-8 -*-
+"""Coelho Happidoh: A Crise Naval de Nogard (v7 — Clima por Bioma, Game Feel e Plataformas Dinâmicas)."""
+
+import sys
+import random
+import pygame
+from constants import (
+    WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
+    CHARACTERS, CHAR_ORDER, STAGE_INFO
+)
+from audio import SoundManager
+from sprites import make_oleake_sprite, make_portrait
+from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem
+from levels import build_level, draw_background, draw_platform, draw_props
+
+
+class Game:
+    def __init__(self):
+        pygame.init()
+        pygame.display.set_caption("Coelho Happidoh: A Crise Naval de Nogard")
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.clock = pygame.time.Clock()
+        self.sounds = SoundManager()
+
+        self.f_title = pygame.font.SysFont("georgia", 46, bold=True)
+        self.f_sub = pygame.font.SysFont("georgia", 24)
+        self.f_ui = pygame.font.SysFont("consolas", 19, bold=True)
+        self.f_sm = pygame.font.SysFont("georgia", 16)
+        self.f_pop = pygame.font.SysFont("consolas", 18, bold=True)
+
+        self.state = "TITLE"
+        self.stage_idx = 0
+        self.selected_char_idx = 0
+        self.total_score = 0
+        self.level = None
+        self.player = None
+        self.portrait = None
+        self.projectiles = []
+        self.particles = []
+        self.floating_texts = []
+        self.motes = []
+        self.weather = None
+        self.cam_x = 0.0
+        self.time_s = 0.0
+        self.hint_timer = 0.0
+        self.hitstop_timer = 0.0
+        self.shake_timer = 0.0
+        self.shake_mag = 0
+        self.fade_alpha = 0.0
+        self.pause_idx = 0
+        self.respawn_pos = None
+
+    def start_stage(self, from_checkpoint=False):
+        stage_meta = STAGE_INFO[self.stage_idx]
+        char_id = CHAR_ORDER[self.selected_char_idx]
+        if not from_checkpoint or self.level is None:
+            self.level = build_level(stage_meta["id"])
+            self.respawn_pos = self.level["spawn"]
+            self.weather = WeatherSystem(WIDTH, HEIGHT, stage_meta["theme"])
+            self.motes = [AmbientMote(WIDTH, HEIGHT, stage_meta["theme"]) for _ in range(28)]
+        sx, sy = self.respawn_pos
+        self.player = Player(char_id, sx, sy)
+        self.player.score = self.total_score
+        self.portrait = make_portrait(char_id, 52)
+        self.projectiles = []
+        self.particles = []
+        self.floating_texts = []
+        self.cam_x = max(0.0, sx - WIDTH / 3.0)
+        self.hint_timer = 8.0
+        self.hitstop_timer = 0.0
+        self.shake_timer = 0.0
+        self.fade_alpha = 255.0
+        self.state = "PLAY"
+
+    def trigger_hitfeel(self, hitstop=0.04, shake=0.14, mag=5):
+        self.hitstop_timer = max(self.hitstop_timer, hitstop)
+        self.shake_timer = max(self.shake_timer, shake)
+        self.shake_mag = max(self.shake_mag, mag)
+
+    def spawn_burst(self, x, y, color, count=10):
+        for _ in range(count):
+            self.particles.append(Particle(
+                x, y, random.uniform(-3.5, 3.5), random.uniform(-4.5, 1.0), color, 0.4, 4
+            ))
+
+    def spawn_dust(self, x, y, count=4):
+        for _ in range(count):
+            self.particles.append(Particle(
+                x + random.uniform(-10, 10), y,
+                random.uniform(-1.6, 1.6), random.uniform(-1.8, -0.4),
+                (176, 162, 134), 0.35, 3, gravity=0.05
+            ))
+
+    def handle_events(self):
+        for ev in pygame.event.get():
+            if ev.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if ev.type == pygame.KEYDOWN:
+                if ev.key == pygame.K_m:
+                    self.sounds.toggle_mute()
+                if self.state == "TITLE":
+                    if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.sounds.play("select")
+                        self.state = "SELECT"
+                elif self.state == "SELECT":
+                    if ev.key in (pygame.K_LEFT, pygame.K_a):
+                        self.selected_char_idx = (self.selected_char_idx - 1) % len(CHAR_ORDER)
+                        self.sounds.play("select")
+                    elif ev.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.selected_char_idx = (self.selected_char_idx + 1) % len(CHAR_ORDER)
+                        self.sounds.play("select")
+                    elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.sounds.play("select")
+                        self.start_stage(False)
+                elif self.state == "PLAY":
+                    if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
+                        if self.player.try_jump(self.sounds):
+                            self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
+                    elif ev.key == pygame.K_ESCAPE:
+                        self.pause_idx = 0
+                        self.state = "PAUSE"
+                        self.sounds.set_rain_volume(0.0)
+                elif self.state == "PAUSE":
+                    if ev.key == pygame.K_ESCAPE:
+                        self.state = "PLAY"
+                    elif ev.key in (pygame.K_UP, pygame.K_w):
+                        self.pause_idx = (self.pause_idx - 1) % 3
+                        self.sounds.play("select")
+                    elif ev.key in (pygame.K_DOWN, pygame.K_s):
+                        self.pause_idx = (self.pause_idx + 1) % 3
+                        self.sounds.play("select")
+                    elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.sounds.play("select")
+                        if self.pause_idx == 0:
+                            self.state = "PLAY"
+                        elif self.pause_idx == 1:
+                            self.start_stage(False)
+                        else:
+                            self.state = "SELECT"
+                elif self.state == "STAGE_CLEAR":
+                    if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.sounds.play("select")
+                        self.stage_idx += 1
+                        self.state = "VICTORY" if self.stage_idx >= len(STAGE_INFO) else "SELECT"
+                elif self.state in ("GAME_OVER", "VICTORY"):
+                    if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.sounds.play("select")
+                        if self.state == "VICTORY":
+                            self.stage_idx = 0
+                            self.total_score = 0
+                            self.state = "SELECT"
+                        elif self.state == "GAME_OVER" and self.level and self.level["checkpoint_active"]:
+                            self.start_stage(True)
+                        else:
+                            self.state = "SELECT"
+            if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "PLAY":
+                if ev.button == 1:
+                    self.player.try_attack(self.projectiles, self.sounds)
+                elif ev.button == 3:
+                    self.player.try_special(self.sounds)
+
+    def update(self, dt):
+        self.time_s += dt
+        if self.fade_alpha > 0:
+            self.fade_alpha = max(0.0, self.fade_alpha - 420.0 * dt)
+
+        if self.state != "PLAY":
+            return
+
+        if self.hitstop_timer > 0:
+            self.hitstop_timer -= dt
+            return
+
+        if self.shake_timer > 0:
+            self.shake_timer = max(0.0, self.shake_timer - dt)
+            if self.shake_timer <= 0:
+                self.shake_mag = 0
+
+        if self.hint_timer > 0:
+            self.hint_timer -= dt
+
+        for mp in self.level["moving_plats"]:
+            mp.update(dt)
+        for cp in self.level["crumble_plats"]:
+            cp.update(dt)
+        for hz in self.level["hazards"]:
+            hz.update(dt, self.player)
+            if hz.state == "fall" and hz.rect.colliderect(self.player.rect):
+                if self.player.take_damage(hz.dmg, self.sounds, hz.rect.centerx):
+                    self.trigger_hitfeel(0.04, 0.18, 6)
+                    self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
+
+        wind_push = self.weather.wind_push if self.weather else 0.0
+        keys = pygame.key.get_pressed()
+        mouse_buttons = pygame.mouse.get_pressed()
+        self.player.update(
+            dt, keys, mouse_buttons,
+            self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
+            wind_push, self.sounds
+        )
+
+        if self.player.just_landed:
+            self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 6)
+        elif self.player.state == "walk" and self.player.step_dust_cd <= 0:
+            self.spawn_dust(self.player.rect.centerx - self.player.facing * 8, self.player.rect.bottom - 2, 2)
+            self.player.step_dust_cd = 0.22
+
+        if self.player.rect.right > self.level["width"]:
+            self.player.rect.right = self.level["width"]
+            self.player.pos_x = float(self.player.rect.x)
+        if self.player.rect.top > HEIGHT + 80:
+            self.player.hp = 0
+
+        # Checkpoint
+        cp_rect = self.level["checkpoint"]
+        if not self.level["checkpoint_active"] and self.player.rect.colliderect(cp_rect):
+            self.level["checkpoint_active"] = True
+            self.respawn_pos = (cp_rect.x, cp_rect.bottom - 80)
+            self.sounds.play("checkpoint")
+            self.floating_texts.append(FloatingText(cp_rect.centerx, cp_rect.top - 12, "CHECKPOINT!", GOLD, 1.3))
+            self.spawn_burst(cp_rect.centerx, cp_rect.centery, GOLD, 14)
+
+        for m in self.motes:
+            m.update(dt)
+        if self.weather:
+            self.weather.update(dt, self.sounds)
+
+        for pk in self.level["pickups"]:
+            if not pk.collected:
+                pk.update(dt)
+                if self.player.rect.colliderect(pk.rect):
+                    pk.collected = True
+                    self.sounds.play("pickup")
+                    if pk.kind == "scroll":
+                        self.player.scrolls += 1
+                        self.player.score += 100
+                        self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
+                        self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+100", GOLD))
+                    else:
+                        self.player.hp = min(self.player.max_hp, self.player.hp + 30)
+                        self.spawn_burst(pk.rect.centerx, pk.rect.centery, GREEN, 8)
+                        self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+30 HP", GREEN))
+
+        for pr in list(self.projectiles):
+            pr.update(dt, self.level["platforms"])
+            if pr.life <= 0:
+                self.projectiles.remove(pr)
+                continue
+            if pr.from_player:
+                for en in list(self.level["enemies"]):
+                    if pr.rect.colliderect(en.rect):
+                        kdir = 1 if pr.vx >= 0 else -1
+                        dead = en.take_damage(pr.dmg, kdir)
+                        self.sounds.play("hit")
+                        self.trigger_hitfeel(0.025, 0.08, 3)
+                        self.spawn_burst(pr.rect.centerx, pr.rect.centery, pr.color, 6)
+                        self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{pr.dmg}", WHITE, 0.55))
+                        pr.life = 0
+                        if dead:
+                            self.player.score += en.pts
+                            self.sounds.play("kill")
+                            self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
+                            self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
+                            self.level["enemies"].remove(en)
+                        break
+            else:
+                if pr.rect.colliderect(self.player.rect):
+                    if self.player.take_damage(pr.dmg, self.sounds, pr.rect.centerx):
+                        self.trigger_hitfeel(0.04, 0.14, 5)
+                        self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
+                    pr.life = 0
+
+        for en in list(self.level["enemies"]):
+            if abs(en.rect.centerx - self.player.rect.centerx) > 1500 and en.kind != "nogard_boss":
+                continue
+            en.update(dt, self.player, self.projectiles, self.sounds)
+            if self.player.melee_hitbox and self.player.melee_hitbox.colliderect(en.rect):
+                if en.hit_flash <= 0:
+                    dmg = self.player.cfg["attack_dmg"]
+                    dead = en.take_damage(dmg, self.player.facing)
+                    self.sounds.play("hit")
+                    is_heavy = self.player.cfg["attack_type"] == "melee_heavy"
+                    self.trigger_hitfeel(0.05 if is_heavy else 0.032, 0.16 if is_heavy else 0.10, 6 if is_heavy else 4)
+                    self.spawn_burst(en.rect.centerx, en.rect.centery, GOLD, 10)
+                    self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{dmg}", WHITE, 0.55))
+                    if dead:
+                        self.player.score += en.pts
+                        self.sounds.play("kill")
+                        self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
+                        self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
+                        self.level["enemies"].remove(en)
+                        continue
+            if self.player.rect.colliderect(en.rect):
+                if self.player.take_damage(en.dmg, self.sounds, en.rect.centerx):
+                    self.trigger_hitfeel(0.045, 0.16, 6)
+                    self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
+
+        for pt in list(self.particles):
+            pt.update(dt)
+            if pt.life <= 0:
+                self.particles.remove(pt)
+        for ft in list(self.floating_texts):
+            ft.update(dt)
+            if ft.life <= 0:
+                self.floating_texts.remove(ft)
+
+        target_cam = max(0.0, min(float(self.level["width"] - WIDTH), self.player.pos_x - WIDTH / 3.0))
+        self.cam_x += (target_cam - self.cam_x) * min(1.0, dt * 10.0)
+
+        boss_alive = any(e.kind == "nogard_boss" for e in self.level["enemies"])
+        if self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
+            self.total_score = self.player.score + 500
+            self.sounds.play("stage_clear")
+            self.sounds.set_rain_volume(0.0)
+            self.state = "STAGE_CLEAR"
+
+        if self.player.hp <= 0:
+            self.sounds.set_rain_volume(0.0)
+            self.state = "GAME_OVER"
+
+    def draw_title(self):
+        self.screen.fill((18, 26, 36))
+        pygame.draw.rect(self.screen, UI_BORDER, (40, 40, WIDTH - 80, HEIGHT - 80), 3, border_radius=12)
+        t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
+        s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
+        d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq. atacar • Mouse Dir. especial • ESC pausa", True, (205, 200, 185))
+        p = self.f_ui.render("Pressione ENTER para iniciar", True, WHITE)
+        self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 195))
+        self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
+        self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
+        self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
+        for i, cid in enumerate(CHAR_ORDER):
+            spr = pygame.transform.scale(make_oleake_sprite(cid, 1, "idle_front", self.time_s + i * 0.7), (140, 122))
+            self.screen.blit(spr, (WIDTH // 2 - 245 + i * 175, 495))
+
+    def draw_select(self):
+        st = STAGE_INFO[self.stage_idx]
+        self.screen.fill((20, 24, 32))
+        hdr = self.f_sub.render(f"Fase {st['id']}/5: {st['name']} — {st['subtitle']}", True, GOLD)
+        self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
+        sub = self.f_ui.render("Escolha seu herói (← / → ou A / D) e pressione ENTER", True, WHITE)
+        self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
+        for i, cid in enumerate(CHAR_ORDER):
+            c = CHARACTERS[cid]
+            card = pygame.Rect(95 + i * 372, 155, 345, 465)
+            selected = (i == self.selected_char_idx)
+            pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
+            pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
+            st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle")
+            spr = pygame.transform.scale(make_oleake_sprite(cid, 1, st_anim, self.time_s + i), (148, 128))
+            self.screen.blit(spr, (card.centerx - 74, card.y + 18))
+            nm = self.f_sub.render(c["name"], True, GOLD if selected else WHITE)
+            rl = self.f_sm.render(c["role"], True, (186, 206, 224))
+            self.screen.blit(nm, (card.centerx - nm.get_width() // 2, card.y + 158))
+            self.screen.blit(rl, (card.centerx - rl.get_width() // 2, card.y + 188))
+            for j, ln in enumerate([
+                f"Vida: {c['hp']}",
+                f"Velocidade: {c['speed']}",
+                f"Ataque: {c['attack_dmg']} ({c['attack_type']})",
+                f"Defesa: {int(c['defense']*100)}%",
+                f"Pulos: {c['max_jumps']}",
+            ]):
+                self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 235 + j * 30))
+            self.screen.blit(self.f_sm.render(c["special_name"], True, (148, 212, 168)), (card.x + 18, card.y + 408))
+
+    def draw_play(self):
+        st = STAGE_INFO[self.stage_idx]
+        shake_ox = random.randint(-self.shake_mag, self.shake_mag) if self.shake_timer > 0 else 0
+        shake_cam = self.cam_x + shake_ox
+
+        draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s)
+        for p in self.level["platforms"]:
+            draw_platform(self.screen, p, st["theme"], shake_cam)
+        for mp in self.level["moving_plats"]:
+            draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving")
+        for cp in self.level["crumble_plats"]:
+            if cp.state != "gone":
+                r = cp.rect.move(cp.shake_x, 0)
+                draw_platform(self.screen, r, st["theme"], shake_cam, tint="crumble")
+
+        draw_props(self.screen, self.level["props"], st["theme"], shake_cam)
+
+        # Checkpoint
+        cp = self.level["checkpoint"]
+        cpx = cp.x - int(round(shake_cam))
+        pygame.draw.rect(self.screen, (108, 78, 48), (cpx + 10, cp.y, 6, cp.height))
+        fcol = GREEN if self.level["checkpoint_active"] else (120, 118, 128)
+        pygame.draw.polygon(self.screen, fcol, [(cpx + 16, cp.y + 6), (cpx + 42, cp.y + 18), (cpx + 16, cp.y + 30)])
+
+        g = self.level["goal"]
+        gx = g.x - int(round(shake_cam))
+        pygame.draw.rect(self.screen, (112, 82, 48), (gx + 22, g.y, 8, g.height))
+        pygame.draw.polygon(self.screen, GOLD, [(gx + 30, g.y + 6), (gx + 72, g.y + 22), (gx + 30, g.y + 38)])
+
+        for hz in self.level["hazards"]:
+            hz.draw(self.screen, shake_cam)
+        for pk in self.level["pickups"]:
+            pk.draw(self.screen, shake_cam)
+        for en in self.level["enemies"]:
+            if en.rect.right >= shake_cam - 80 and en.rect.left <= shake_cam + WIDTH + 80:
+                en.draw(self.screen, shake_cam)
+        for pr in self.projectiles:
+            pr.draw(self.screen, shake_cam)
+        self.player.draw(self.screen, shake_cam)
+        for pt in self.particles:
+            pt.draw(self.screen, shake_cam)
+
+        for m in self.motes:
+            m.draw(self.screen)
+        if self.weather:
+            self.weather.draw(self.screen)
+        for ft in self.floating_texts:
+            ft.draw(self.screen, self.f_pop, shake_cam)
+
+        # HUD
+        hud_rect = pygame.Rect(16, 14, 420, 86)
+        pygame.draw.rect(self.screen, UI_BG, hud_rect, border_radius=10)
+        pygame.draw.rect(self.screen, UI_BORDER, hud_rect, 2, border_radius=10)
+        pbox = pygame.Rect(26, 28, 56, 56)
+        pygame.draw.rect(self.screen, (36, 42, 54), pbox, border_radius=8)
+        pygame.draw.rect(self.screen, GOLD, pbox, 1, border_radius=8)
+        if self.portrait:
+            self.screen.blit(self.portrait, (28, 30))
+
+        pct = int(100 * self.player.rect.centerx / self.level["width"])
+        self.screen.blit(self.f_ui.render(f"{self.player.cfg['name']} • Fase {st['id']}/5 ({pct}%)", True, GOLD), (92, 22))
+        pygame.draw.rect(self.screen, (48, 22, 22), (92, 50, 180, 16), border_radius=4)
+        hp_w = int(180 * max(0, self.player.hp / self.player.max_hp))
+        pygame.draw.rect(self.screen, GREEN if hp_w > 56 else RED, (92, 50, hp_w, 16), border_radius=4)
+        pygame.draw.rect(self.screen, (18, 16, 18), (92, 50, 180, 16), 1, border_radius=4)
+
+        # Barra discreta de cooldown do especial
+        pygame.draw.rect(self.screen, (32, 36, 48), (92, 72, 180, 8), border_radius=3)
+        cd_ratio = 1.0 if self.player.char_id == "forty" else (1.0 - self.player.dash_cd / max(0.01, self.player.dash_max_cd))
+        pygame.draw.rect(self.screen, TEAL if cd_ratio >= 0.99 else (96, 118, 142), (92, 72, int(180 * max(0.0, cd_ratio)), 8), border_radius=3)
+
+        pygame.draw.rect(self.screen, (238, 222, 178), (288, 50, 14, 16), border_radius=2)
+        pygame.draw.circle(self.screen, (186, 52, 48), (295, 58), 2)
+        self.screen.blit(self.f_ui.render(f"x{self.player.scrolls}  {self.player.score}", True, WHITE), (308, 48))
+
+        if self.hint_timer > 0:
+            alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
+            ctrl = self.f_sm.render("WASD mover • Mouse Esq./Dir. atacar/especial • ESC pausa • M som", True, WHITE)
+            ctrl.set_alpha(alpha)
+            self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18))
+
+        if self.fade_alpha > 0:
+            fv = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            fv.fill((12, 14, 18, int(self.fade_alpha)))
+            self.screen.blit(fv, (0, 0))
+
+    def draw_pause(self):
+        ov = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        ov.fill((10, 12, 18, 185))
+        self.screen.blit(ov, (0, 0))
+        t = self.f_title.render("PAUSA", True, GOLD)
+        self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 210))
+        for i, opt in enumerate(["Continuar", "Reiniciar Fase", "Trocar Herói"]):
+            col = GOLD if i == self.pause_idx else WHITE
+            lbl = self.f_sub.render(("> " if i == self.pause_idx else "  ") + opt, True, col)
+            self.screen.blit(lbl, (WIDTH // 2 - lbl.get_width() // 2, 310 + i * 54))
+
+    def draw_overlay(self, title, subtitle, prompt):
+        ov = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        ov.fill((12, 14, 20, 190))
+        self.screen.blit(ov, (0, 0))
+        t = self.f_title.render(title, True, GOLD)
+        s = self.f_sub.render(subtitle, True, WHITE)
+        p = self.f_ui.render(prompt, True, (220, 212, 188))
+        self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 250))
+        self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 330))
+        self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
+
+    def run(self):
+        while True:
+            dt = min(0.05, self.clock.tick(FPS) / 1000.0)
+            self.handle_events()
+            self.update(dt)
+
+            if self.state == "TITLE":
+                self.draw_title()
+            elif self.state == "SELECT":
+                self.draw_select()
+            elif self.state == "PLAY":
+                self.draw_play()
+            elif self.state == "PAUSE":
+                self.draw_play()
+                self.draw_pause()
+            elif self.state == "STAGE_CLEAR":
+                self.draw_play()
+                st = STAGE_INFO[self.stage_idx]
+                self.draw_overlay(
+                    "FASE CONCLUÍDA",
+                    f"{st['name']} — Pontuação total: {self.total_score}",
+                    "Pressione ENTER para avançar"
+                )
+            elif self.state == "VICTORY":
+                self.draw_overlay(
+                    "VITÓRIA SOBRE NOGARD!",
+                    f"Oleakia resistiu! Pontuação final: {self.total_score}",
+                    "Pressione ENTER para jogar novamente"
+                )
+            elif self.state == "GAME_OVER":
+                self.draw_play()
+                sub = "Voltando ao Checkpoint!" if (self.level and self.level["checkpoint_active"]) else "A linha de defesa caiu neste trecho."
+                self.draw_overlay("DERROTA", sub, "Pressione ENTER para tentar novamente")
+
+            pygame.display.flip()
+
+
+if __name__ == "__main__":
+    Game().run()
