@@ -520,6 +520,7 @@ class Player:
         self.state_t = 0.0
         self.idle_time = 0.0
         self.attachment = None
+        self.traversal_cd = 0.0
         self.step_dust_cd = 0.0
         self.state = "idle"
         self.score = 0
@@ -612,6 +613,7 @@ class Player:
         else:
             self.knockback_vx = 0.0
 
+        self.traversal_cd=max(0.0,self.traversal_cd-dt)
         if self.attachment is not None:
             if self.stamina_delay<=0:
                 self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*dt)

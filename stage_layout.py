@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 import random
 from stage_catalog import CAVALRY_STAGES
 
-LEVEL_WIDTH = 10400
+LEVEL_WIDTH = 15600
+LEGACY_WIDTH = 10400
 GROUND_Y = 550
 LOWER_Y = 692
 DECK_DEPTH = 22
@@ -40,7 +41,7 @@ class Segment:
         return self.x + self.width
 
 
-def base_layout(stage_id, theme, seed):
+def legacy_base_layout(stage_id, theme, seed):
     """Sorteia dimensões e módulos, com entradas e saídas reservadas.
 
     O caminho principal não depende de nenhum módulo opcional. Todas
@@ -62,7 +63,7 @@ def base_layout(stage_id, theme, seed):
         modules += ("ruins","ruins","bridge")
     result = []
     x, y, i = 0, GROUND_Y, 0
-    while x < LEVEL_WIDTH - 1900:
+    while x < LEGACY_WIDTH - 1900:
         width = rng.randint(680 if i == 1 else 650, 820)
         y = max(530, min(560, y + rng.choice((-12, 0, 0, 12)))) if i else GROUND_Y
         kind = "tunnel" if i in tunnels else fixed.get(i, rng.choice(modules))
@@ -78,17 +79,17 @@ def base_layout(stage_id, theme, seed):
         x += width + gap
         i += 1
     final_y = GROUND_Y if abs(y-GROUND_Y) <= 18 else y
-    result.append(Segment(i, x, LEVEL_WIDTH-x, final_y, 0, "arena"))
+    result.append(Segment(i, x, LEGACY_WIDTH-x, final_y, 0, "arena"))
     return tuple(result)
 
 
-def make_layout(stage_id, theme, seed):
+def legacy_make_layout(stage_id, theme, seed):
     """Relevo por setor, sem alterar identidades de módulos ou recompensas.
 
     Uma subida/descida contínua é composta de patamares. As bordas dos
     túneis conservam desnível pequeno e o maior salto obrigatório é limitado.
     """
-    layout = base_layout(stage_id, theme, seed)
+    layout = legacy_base_layout(stage_id, theme, seed)
     rng = random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
     limit = min(MAX_STEP, 34 + 3*stage_id)
     if theme == "desert":
@@ -114,5 +115,91 @@ def make_layout(stage_id, theme, seed):
             magnitude = rng.randint(max(4, bound*3//4), bound)
         sign = direction if i <= turn else -direction
         y = max(140, min(980, y + sign*magnitude))
+        result.append(replace(seg,y=y))
+    return tuple(result)
+
+# Cada fase tem uma assinatura topográfica, não apenas um tema visual.
+# -1 = subida, +1 = descida; os setores tardios têm maior amplitude.
+PROFILES = (
+    (-1,-1,1,1), (1,1,-1,1,-1), (-1,1,1,-1,-1), (1,-1,-1,-1,1),
+    (-1,-1,1,-1,1), (1,1,1,-1,-1), (-1,1,-1,1), (1,1,-1,-1,1),
+    (-1,-1,-1,1,1), (1,-1,-1,1,-1), (-1,-1,1,1,-1),
+    (1,1,1,-1,-1,-1), (1,-1,1,1,-1), (-1,-1,1,-1,-1,1),
+    (1,1,-1,-1,-1), (-1,1,1,1,-1,-1), (1,-1,1,-1,1),
+    (-1,-1,-1,1,1,1), (1,1,-1,1,-1,-1), (-1,-1,1,-1,1,-1),
+)
+
+
+def base_layout(stage_id, theme, seed):
+    rng = random.Random(seed ^ (stage_id*0x9E3779B1))
+    dimensions=[]
+    x=0
+    while x < LEVEL_WIDTH-2200:
+        w=rng.randint(650,870)
+        gap=rng.randint(64,96 if theme=="desert" else MAX_GAP)
+        dimensions.append((x,w,gap))
+        x+=w+gap
+    n=len(dimensions)
+    # Reservar um acesso elevado inicial, mas sem repetir posições fixas.
+    first=rng.choice((1,2))
+    candidates=list(range(first+1,n-1))
+    rng.shuffle(candidates)
+    tunnels=set()
+    for i in candidates:
+        if all(abs(i-j)>1 for j in tunnels):
+            tunnels.add(i)
+        if len(tunnels)==(1 if stage_id<3 else 2 if stage_id<11 else 3):break
+    free=[i for i in range(first+1,n) if i not in tunnels]
+    bridge,lookout=rng.sample(free,2)
+    fixed={0:"quiet",first:"terraces",bridge:"bridge",lookout:"lookout"}
+    if stage_id in CAVALRY_STAGES:
+        fixed[8]="quiet"
+        if 8 in tunnels:
+            # A patrulha de cavalaria necessita de chão firme.
+            tunnels.remove(8)
+            replacement=next(i for i in free if i not in fixed and all(abs(i-j)>1 for j in tunnels))
+            tunnels.add(replacement)
+        if bridge==8 or lookout==8:
+            fixed[next(i for i in free if i not in fixed and i not in tunnels)]="bridge" if bridge==8 else "lookout"
+    pool=["quiet","terraces","bridge","lookout"]
+    if stage_id>=3:pool+=["ruins","terraces"]
+    if stage_id>=6:pool+=["lookout" if theme in ("deep_forest","ships","dark_castle") else "terraces","ruins"]
+    result=[]
+    for i,(x,w,gap) in enumerate(dimensions):
+        kind="tunnel" if i in tunnels else fixed.get(i,"quiet" if i<first else rng.choice(pool))
+        tunnel_gap=i in tunnels or i+1 in tunnels
+        # Lifts only bridge actual wide gaps, never placed in open terrain.
+        if tunnel_gap:desired=96 if theme=="desert" else 112
+        elif i==0:desired=96 if theme=="desert" else 108
+        else:desired=gap
+        # Recalculate x after gap adjustments.
+        x=result[-1].right+result[-1].gap if result else 0
+        lift=not tunnel_gap and desired>=(90 if theme=="desert" else 100) and (i==0 or rng.random()<.38)
+        result.append(Segment(i,x,w,GROUND_Y,desired,kind,lift))
+    x=result[-1].right+result[-1].gap
+    result.append(Segment(n,x,LEVEL_WIDTH-x,GROUND_Y,0,"arena"))
+    return tuple(result)
+
+
+def make_layout(stage_id, theme, seed, legacy=False):
+    if legacy:return legacy_make_layout(stage_id,theme,seed)
+    layout=base_layout(stage_id,theme,seed)
+    rng=random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
+    profile=PROFILES[stage_id-1]
+    limit=min(74,20+4*stage_id,52 if theme=="desert" else 74)
+    eligible=[i for i in range(2,len(layout)-1) if not layout[i-1].lift and
+              "tunnel" not in (layout[i-1].kind,layout[i].kind)]
+    rng.shuffle(eligible)
+    escarpments=set(eligible[:min(3,(stage_id-1)//5)])
+    # Uneven phase-specific slopes with occasional flat landings.
+    y=GROUND_Y
+    result=[layout[0]]
+    for i,seg in enumerate(layout[1:],1):
+        prev=layout[i-1]
+        bound=TUNNEL_STEP if "tunnel" in (prev.kind,seg.kind) else limit
+        magnitude=rng.randint(max(4,bound*3//4),bound)
+        if i in escarpments:magnitude=rng.randint(104, min(MAX_ESCARPMENT,110+stage_id))
+        sign=profile[min(len(profile)-1,(i-1)*len(profile)//(len(layout)-1))]
+        y=max(100,min(1080,y+sign*magnitude))
         result.append(replace(seg,y=y))
     return tuple(result)

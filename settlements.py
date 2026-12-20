@@ -48,7 +48,7 @@ class Settlement:
         return ((self.anchor-1)//5+1)*5
 
     def available(self,campaign):
-        return any(n.stage_id==self.anchor and campaign.available(k) for k,n in campaign.nodes.items())
+        return any(n.stage_id==self.anchor and k in campaign.completed for k,n in campaign.nodes.items())
 
     def visited(self,campaign):
         return campaign.inventory.claimed(self.anchor,f"site:{self.id}:visit")
@@ -75,19 +75,19 @@ class Settlement:
 
 
 SITES=(
-    Settlement("posto_bosque","Entreposto de Aurenval",(278,130),1,"deep_forest",
+    Settlement("posto_bosque","Entreposto de Aurenval",(260,175),1,"deep_forest",
         "Provisões, equipamento básico e troca de relatos. Primeiro ponto de apoio.",
         (Resident("merchant_forest","As famílias trocam o que conseguem reunir. Traga relatos e âmbar; posso oferecer equipamento.",
                   "As reservas são repartidas entre as tocas.", "As trilhas estão reabrindo. Ainda precisamos repor as reservas."),
          Resident("tima","As reservas pertencem às comunidades. Procure as anotações nas passarelas e galerias.",
                   "Guarde kits para quando estiver ferido. Maçãs curam na hora.", "Agora podemos reorganizar os depósitos sem a pressão da guarnição.")), BASE_MARKET),
-    Settlement("tocas_bosque","Tocas do Bosque",(256,213),2,"meadow",
+    Settlement("tocas_bosque","Tocas do Bosque",(435,205),2,"meadow",
         "Refúgio de famílias e ponto de troca de notícias nas margens interiores.",
         (Resident("rima","Aurenval é abrigo e lugar de coleta. Quem conhece a passagem baixa pode ajudar os moradores.",
                   "Os croquis dos baús podem apontar para chaves nas galerias. Consulte o diário.", "A trilha voltou a servir às famílias. Que siga assim."),
          Resident("farmer","A chuva alimenta os cultivos, mas as passarelas se tornam difíceis. Procure patamares firmes.",
                   "Cuide dos escudos e das provisões antes de partir.", "As pequenas hortas voltam a receber trabalhadores."))),
-    Settlement("posto_leste","Entreposto dos Ancoradouros",(406,159),6,"meadow",
+    Settlement("posto_leste","Entreposto dos Ancoradouros",(477,290),6,"meadow",
         "Comércio costeiro: proteção reforçada e procura por documentos militares.",
         (Resident("merchant_east","Documentos de patrulha são valiosos para entender as retenções. Tenho proteção melhor para quem segue aos cais.",
                   "Pago mais pelas ordens militares; as relíquias têm outros compradores.", "Os barcos voltam devagar. Ainda precisamos conferir as cargas."),
@@ -95,13 +95,13 @@ SITES=(
                   "Passagens inferiores protegem do vento que vem do mar.", "Com os acessos abertos, podemos retomar parte do trabalho.")),
         Market((("bandage",20),("tonic",12),("weapon",90),("armor_coastal",142)),
                (("trade",13),("sell:dispatch",36),("sell:amber",17)))),
-    Settlement("patio_leste","Pátio dos Ancoradouros",(360,254),9,"wetland",
+    Settlement("patio_leste","Pátio dos Ancoradouros",(428,344),9,"wetland",
         "Comunidade de trabalhadores junto às rotas orientais, protegida das patrulhas.",
         (Resident("fisher","Os pescadores precisam de passagem, não de uma nova disputa. Há relatos sobre cobranças nos cais.",
                   "Os croquis não são mercadoria. A informação permanece no diário.", "Deixem os barcos civis circular; essa é a nossa prioridade."),
          Resident("healer","As famílias encontraram abrigo nos baixios. Há suprimentos escondidos em câmaras abaixo do caminho.",
                   "Um tônico recupera o vigor quando a viagem exige muitas habilidades.", "Agora os feridos podem receber ajuda longe da estrada."))),
-    Settlement("posto_sul","Entreposto Meridional",(363,286),11,"meadow",
+    Settlement("posto_sul","Entreposto Meridional",(309,388),11,"meadow",
         "Rotas terrestres e coletores: provisões e amuletos, compra de achados antigos.",
         (Resident("merchant_south","Procuro relíquias e âmbar. Tenho amuletos de viajantes para quem atravessa os ventos do sul.",
                   "Aqui as relíquias valem mais do que documentos militares.", "Com a passagem livre, os coletores podem voltar às ruínas."),
@@ -109,13 +109,13 @@ SITES=(
                   "O vento dificulta o salto. Use os patamares quando puder.", "Os guias voltaram a conduzir pequenas caravanas.")),
         Market((("bandage",14),("tonic",16),("armor",70),("charm_deep",135)),
                (("trade",12),("sell:amber",31),("sell:relic",42)))),
-    Settlement("refugio_sul","Refúgio Meridional",(392,350),14,"desert",
+    Settlement("refugio_sul","Refúgio Meridional",(310,495),14,"desert",
         "Pequeno abrigo de famílias e viajantes nas proximidades das ruínas.",
         (Resident("refuge","Chegamos aqui por caminhos escondidos. Precisamos que as passagens continuem abertas.",
                   "As guarnições não falam por todos os habitantes de Nogard.", "A ameaça diminuiu. Muitos querem voltar para casa."),
          Resident("carrier","As caravanas carregam provisões e registros. Alguns baús ficaram pelo caminho.",
                   "As chaves pertencem a lugares específicos; não as confunda com tesouros negociáveis.", "As cargas poderão chegar às comunidades novamente."))),
-    Settlement("posto_ponta","Entreposto da Ponta",(491,351),16,"ships",
+    Settlement("posto_ponta","Entreposto da Ponta",(465,444),16,"ships",
         "Ferramentas dos estaleiros, armas melhoradas e trocas antes da vigília costeira.",
         (Resident("merchant_tip","A vigília está difícil. Tenho lâminas e ferramentas trabalhadas nos estaleiros; compre antes de seguir.",
                   "Os ancoradouros ainda recebem mercadorias, embora a passagem esteja contestada.", "A ponta respira melhor, mas o estreito continua adiante."),
@@ -123,7 +123,7 @@ SITES=(
                   "Os cipós e as cordas ajudam a alcançar passadiços altos.", "Agora podemos trabalhar nos barcos sem a guarnição à porta.")),
         Market((("bandage",17),("tonic",13),("weapon_fine",150),("armor_coastal",150),("charm_deep",145)),
                (("trade",14),("sell:dispatch",30),("sell:relic",35)))),
-    Settlement("aldeia_ponta","Aldeia dos Estaleiros",(432,380),19,"ships",
+    Settlement("aldeia_ponta","Aldeia dos Estaleiros",(580,550),19,"ships",
         "Moradores e artesãos em um pequeno abrigo na ponta continental.",
         (Resident("carpenter","As ordens militares mudam, mas a madeira e a água continuam necessárias. Evite ferir os moradores.",
                   "A travessia do estreito exige mais do que vencer um comandante.", "As ferramentas estão de volta às bancadas. O estreito ainda aguarda."),

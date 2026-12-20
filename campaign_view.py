@@ -20,7 +20,7 @@ class CampaignView:
         self.small = pygame.font.SysFont("georgia", 15)
         self.marker = pygame.font.SysFont("consolas", 17, bold=True)
         full = pygame.image.load(str(Path(__file__).resolve().parent / "art" / "oleakia.png")).convert()
-        self.art = pygame.transform.smoothscale(full.subsurface((80,70,660,440)),self.rect.size)
+        self.art = pygame.transform.smoothscale(full,self.rect.size)
         self.stage_info = {s["id"]: s for s in STAGE_INFO}
 
     def point(self, xy):
@@ -38,7 +38,7 @@ class CampaignView:
                 return site.id
         return None
 
-    def site_markers(self,screen,campaign,selected):
+    def site_markers(self,screen,campaign,selected,links=False):
         d=pygame.draw
         for site in SITES:
             anchor=next((n for n in campaign.nodes.values() if n.stage_id==site.anchor),None)
@@ -48,8 +48,10 @@ class CampaignView:
             unlocked=site.available(campaign)
             col=(213,171,83) if site.market else (121,190,172)
             if not unlocked:col=(131,126,114)
-            d.line(screen,(78,67,51),(x,y),a,3)
-            d.line(screen,col,(x,y),a,1)
+            if links:
+                d.line(screen,(78,67,51),(x,y),a,3)
+                d.line(screen,col,(x,y),a,1)
+                continue
             if selected==site.id:d.circle(screen,(255,242,173),(x,y),18,3)
             d.circle(screen,(65,46,34),(x,y),13)
             d.circle(screen,col,(x,y),11)
@@ -90,7 +92,7 @@ class CampaignView:
         pygame.draw.rect(screen,(44,54,63),self.journal_rect,border_radius=5)
         self._text(screen,f"J: Diário • {len(campaign.journal.completed)} missões",(687,14),self.small,GOLD)
         pygame.draw.rect(screen,(58,48,33),self.shop_rect,border_radius=5)
-        self._text(screen,f"I: Comércio • {campaign.inventory.coins} moedas",(687,48),self.small,GOLD)
+        self._text(screen,f"I: Comércio • {campaign.inventory.coins} moedas" if any(s.market and s.available(campaign) for s in SITES) else "Comércio • após fase 1",(687,48),self.small,GOLD)
         party = " • ".join(f"{CHARACTERS[hero]['name']} {campaign.progress.level(hero)}" for hero in campaign.story.party)
         pygame.draw.rect(screen, (38, 55, 58), self.party_rect, border_radius=5)
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))
@@ -102,6 +104,7 @@ class CampaignView:
             color = (84, 132, 112) if route.target in campaign.completed and unlocked else (240, 193, 87) if unlocked else (122, 107, 93)
             pygame.draw.lines(screen, (65, 52, 43), False, points, 7 if unlocked else 4)
             pygame.draw.lines(screen, color, False, points, 4 if unlocked else 2)
+        self.site_markers(screen,campaign,site_focus,links=True)
         from discoveries import SECRETS
         for key, node in campaign.nodes.items():
             x, y = self.point(node.position)
@@ -137,7 +140,7 @@ class CampaignView:
             available=site.available(campaign)
             y=self._wrap(screen,site.name,x,164,304,self.heading,GOLD)
             y=self._wrap(screen,"Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
-            y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else "Bloqueado",x,y+10,304,self.body,GOLD if available else (193,184,168))
+            y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else f"Bloqueado • conclua a fase {site.anchor}",x,y+10,304,self.body,GOLD if available else (193,184,168))
             y=self._wrap(screen,site.description,x,y+10,304)
             if not available:
                 self._wrap(screen,f"Avance até desbloquear a fase {site.anchor}.",x,y+12,304,self.small,GOLD)

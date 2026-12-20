@@ -54,6 +54,19 @@ class SaveTests(unittest.TestCase):
             self.assertTrue(loaded.available("forte_aurenval"))
             self.assertFalse(loaded.available("forte_ponta"))
 
+    def test_v3_layout_migration_keeps_claimed_stage_geometry(self):
+        from levels import build_level
+        c=populated()
+        c.inventory.collect(5,"pickup:0","coin",1)
+        data=snapshot(c,"forty")
+        data["schema"]=3
+        del data["legacy_stages"]
+        loaded=restore(data)[0]
+        self.assertEqual(loaded.legacy_stages,{1,2,4,5})
+        self.assertEqual(build_level(1,c.seed_for_stage(1),legacy=True)["width"],10400)
+        self.assertEqual(build_level(6,c.seed_for_stage(6))["width"],15600)
+        self.assertEqual(restore(snapshot(loaded,"forty"))[0].legacy_stages,loaded.legacy_stages)
+
     def test_complete_campaign_roundtrip_all_routes(self):
         c=Campaign(seed=786)
         c.story.finish(INTRO)

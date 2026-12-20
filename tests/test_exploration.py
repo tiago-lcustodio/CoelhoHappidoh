@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pygame
 from constants import CHAR_ORDER
 from entities import Player
-from exploration import attach, position
+from exploration import attach, position, contextual_attach
 from levels import build_level
 from main import Game
 from journey import totals
@@ -67,6 +67,31 @@ class ExplorationTests(unittest.TestCase):
                             if p.on_ground:break
                         self.assertEqual(p.rect.bottom,ledge.top,(stage,seed,hero))
                         self.assertTrue(ledge.left<=p.rect.centerx<=ledge.right)
+
+    def test_contextual_controls_all_heroes(self):
+        level=build_level(7,786)
+        for hero in CHAR_ORDER:
+            ladder=level["ladders"][0]
+            p=Player(hero,0,0)
+            position(p,ladder.x,ladder.bottom)
+            p.on_ground=True
+            self.assertTrue(contextual_attach(p,level,up=True))
+            for _ in range(60):
+                self.tick(p,level,pygame.K_w)
+                if p.attachment is None:break
+            self.assertEqual(p.rect.bottom,ladder.top)
+            self.assertFalse(contextual_attach(p,level,up=True))
+            vine=level["vines"][0]
+            vine.phase=0
+            p=Player(hero,0,0)
+            position(p,vine.x,vine.base_y)
+            p.on_ground=True
+            self.assertFalse(contextual_attach(p,level))
+            p.on_ground=False
+            self.assertTrue(contextual_attach(p,level))
+            self.assertTrue(p.try_jump(SilentSounds(),level["platforms"]))
+            self.assertFalse(contextual_attach(p,level))
+            self.assertGreater(p.traversal_cd,0)
 
     def test_portals_have_clear_landing(self):
         for stage in range(1,21):

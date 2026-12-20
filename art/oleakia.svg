@@ -4,132 +4,18 @@
  <linearGradient id="land" x2=".8" y2="1"><stop stop-color="#ecd9ae"/><stop offset=".48" stop-color="#d8bd8c"/><stop offset="1" stop-color="#c3a171"/></linearGradient>
  <linearGradient id="forest" x2=".6" y2="1"><stop stop-color="#617e54"/><stop offset="1" stop-color="#405e47"/></linearGradient>
  <pattern id="grain" width="35" height="31" patternUnits="userSpaceOnUse"><path d="M2 6l4 1m17 13 5 1M10 28l3-1" stroke="#665641" stroke-opacity=".12" stroke-width="1" fill="none"/><circle cx="17" cy="5" r="1" fill="#a58a5c" opacity=".15"/></pattern>
- <path id="oleakia" d="M-12-12H411 C418 20 429 41 445 60 L452 76 466 106 C474 132 438 147 432 173 C425 200 455 227 469 252 C485 281 518 302 543 325 Q568 347 561 369 Q562 390 537 401 Q510 423 476 418 Q438 418 410 395 Q385 386 362 359 Q343 335 313 325 Q279 312 255 293 Q221 282 194 266 Q171 250 141 250 Q102 247 75 236 L-12 218Z"/>
- <path id="south" d="M-12 473 Q55 453 86 456 Q134 444 158 452 Q191 432 225 448 Q267 438 301 456 Q341 465 364 470 Q399 478 417 497 Q458 503 486 521 Q520 534 557 537 Q573 545 572 566 L564 610H-12Z"/>
- <path id="isle" d="M606 428 Q619 418 634 426 Q646 433 649 447 L644 457 Q661 478 652 493 L642 501 Q644 520 628 529 Q613 522 607 506 L595 492 Q589 476 600 465 L593 448Z"/>
- <path id="east" d="M787 351 Q806 337 832 340 L853 322 877 330 912 322 V612H787 Q776 571 777 548 Q755 525 755 504 Q733 492 733 473 Q710 452 727 438 Q739 422 761 427 Q771 408 765 390Z"/>
+ <path id="oleakia" d="M-20-20H410 Q420 23 437 40 L444 64 Q430 82 414 94 Q407 108 408 137 L414 163 Q440 181 468 192 Q500 205 510 234 Q504 254 513 278 Q529 299 520 325 Q510 343 530 363 Q563 386 595 416 Q617 442 621 474 L620 515 Q608 550 583 563 Q546 580 493 578 Q454 577 425 563 Q386 545 355 534 Q319 519 291 492 Q269 469 266 447 Q261 417 235 388 Q216 366 207 340 Q193 314 166 297 Q114 280 78 254 L-20 228Z"/>
+ <path id="south" d="M-20 420 Q44 415 87 432 Q130 440 169 483 Q207 527 257 552 Q290 565 322 575 L355 620H-20Z"/>
+ <path id="isle" d="M668 436 Q677 427 689 439 L704 459 Q720 466 728 489 Q754 505 763 527 L765 552 Q750 580 724 594 Q700 587 682 569 L658 547 Q663 523 650 505 Q640 486 652 470Z"/>
+ <path id="east" d="M880 387 Q861 402 869 427 Q848 443 850 464 Q825 484 840 516 Q858 532 846 557 L837 620H920V370Z"/>
  <clipPath id="mainclip"><use xlink:href="#oleakia"/></clipPath>
  <g id="tree" stroke="#3e5140" stroke-width=".9" stroke-linejoin="round"><path d="M0 0 0 9" stroke="#765c3b" stroke-width="1.5"/><path d="M0-13-7-3-4-3-9 4-5 5 0 3 5 5 9 4 4-3 7-3Z" fill="url(#forest)"/><path d="M0-12-4-3-2-3-5 3 0 2" fill="none" stroke="#96a071" opacity=".8"/></g>
  <g id="hill"><path d="M-17 9Q-6-2 0-13Q10-5 19 9" fill="#b29a75" stroke="#88714f" stroke-width="1.2"/><path d="M0-13-4 0-9 8 0 6 5 8 8 8" fill="#e5d1a4" opacity=".7"/><path d="M0-10 6-1 13 6" stroke="#947951" fill="none"/></g>
  <g id="wave"><path d="M-19 0q5-4 10 0t10 0 10 0t10 0" stroke="#d6e0cf" stroke-width="1" opacity=".62" fill="none"/><path d="M-10 6q5-2 10 0t10 0" stroke="#466e79" stroke-width=".8" opacity=".65" fill="none"/></g>
 </defs>
 <rect width="900" height="600" fill="url(#sea)"/>
-<!-- Coastal contours / shelf tint. -->
-<g fill="none" stroke-linejoin="round" opacity=".42">
- <use xlink:href="#oleakia" stroke="#d3d7bd" stroke-width="19"/><use xlink:href="#south" stroke="#d3d7bd" stroke-width="19"/><use xlink:href="#isle" stroke="#d3d7bd" stroke-width="17"/><use xlink:href="#east" stroke="#d3d7bd" stroke-width="19"/>
-</g>
-<g fill="url(#land)" stroke="#4c625d" stroke-width="3.2" stroke-linejoin="round">
- <use xlink:href="#oleakia"/><use xlink:href="#south"/><use xlink:href="#isle"/><use xlink:href="#east"/>
-</g>
-<g fill="url(#grain)"><use xlink:href="#oleakia"/><use xlink:href="#south"/><use xlink:href="#isle"/><use xlink:href="#east"/></g>
-<g clip-path="url(#mainclip)">
- <path d="M36 8Q98 37 155 72T225 142Q230 183 269 216T321 301Q238 272 210 237T94 202L0 174V0Z" fill="#9a9d72" opacity=".35"/>
- <path d="M235 125Q294 119 334 169T381 253Q362 304 311 302Q271 292 250 259Q214 230 217 188Z" fill="#607e59" opacity=".34" stroke="#607851" stroke-width="2"/>
- <path d="M409 310Q474 302 532 338Q565 363 538 394Q480 426 435 388Z" fill="#e8d5a3" opacity=".7"/>
- <path d="M420 337Q468 328 519 351M429 353Q477 340 536 366M450 375Q487 362 533 381" stroke="#b19867" stroke-width="1.1" fill="none" opacity=".7"/>
- <!-- Regional boundaries from the reference, schematic rather than territorial claims. -->
- <path d="M160 0Q165 55 204 87Q232 112 224 146L189 165M222 146Q270 128 310 127Q355 120 432 173" fill="none" stroke="#92764f" stroke-width="1.6" stroke-dasharray="5 5" opacity=".75"/>
- <path d="M126 44Q188 63 205 102T275 140Q328 142 362 163L414 189" fill="none" stroke="#a78d64" stroke-width="2.2" stroke-dasharray="2.5 5"/>
-</g>
-<!-- Hand drawn trees and relief; insertion marker for deterministic decorative map symbols. -->
-<use xlink:href="#tree" transform="translate(251 174) scale(1.01)"/>
-<use xlink:href="#tree" transform="translate(280 171) scale(1.13)"/>
-<use xlink:href="#tree" transform="translate(299 178) scale(0.82)"/>
-<use xlink:href="#tree" transform="translate(310 174) scale(0.97)"/>
-<use xlink:href="#tree" transform="translate(236 196) scale(0.91)"/>
-<use xlink:href="#tree" transform="translate(253 188) scale(0.94)"/>
-<use xlink:href="#tree" transform="translate(273 195) scale(1.10)"/>
-<use xlink:href="#tree" transform="translate(296 191) scale(1.11)"/>
-<use xlink:href="#tree" transform="translate(313 190) scale(0.83)"/>
-<use xlink:href="#tree" transform="translate(335 189) scale(0.90)"/>
-<use xlink:href="#tree" transform="translate(238 208) scale(1.05)"/>
-<use xlink:href="#tree" transform="translate(253 207) scale(0.94)"/>
-<use xlink:href="#tree" transform="translate(270 210) scale(1.13)"/>
-<use xlink:href="#tree" transform="translate(291 210) scale(0.83)"/>
-<use xlink:href="#tree" transform="translate(310 211) scale(1.14)"/>
-<use xlink:href="#tree" transform="translate(335 208) scale(0.85)"/>
-<use xlink:href="#tree" transform="translate(235 230) scale(0.80)"/>
-<use xlink:href="#tree" transform="translate(260 229) scale(1.12)"/>
-<use xlink:href="#tree" transform="translate(294 225) scale(1.03)"/>
-<use xlink:href="#tree" transform="translate(313 227) scale(0.96)"/>
-<use xlink:href="#tree" transform="translate(330 227) scale(1.01)"/>
-<use xlink:href="#tree" transform="translate(235 246) scale(0.90)"/>
-<use xlink:href="#tree" transform="translate(259 250) scale(0.90)"/>
-<use xlink:href="#tree" transform="translate(270 246) scale(0.80)"/>
-<use xlink:href="#tree" transform="translate(298 250) scale(1.05)"/>
-<use xlink:href="#tree" transform="translate(318 242) scale(1.15)"/>
-<use xlink:href="#tree" transform="translate(236 262) scale(0.90)"/>
-<use xlink:href="#tree" transform="translate(258 260) scale(1.00)"/>
-<use xlink:href="#tree" transform="translate(271 268) scale(0.87)"/>
-<use xlink:href="#tree" transform="translate(292 266) scale(0.93)"/>
-<use xlink:href="#tree" transform="translate(314 262) scale(1.06)"/>
-<use xlink:href="#tree" transform="translate(333 268) scale(0.89)"/>
-<use xlink:href="#tree" transform="translate(261 279) scale(0.85)"/>
-<use xlink:href="#tree" transform="translate(276 278) scale(0.86)"/>
-<use xlink:href="#tree" transform="translate(290 278) scale(1.00)"/>
-<use xlink:href="#tree" transform="translate(312 283) scale(0.91)"/>
-<use xlink:href="#hill" transform="translate(41 40) scale(0.84)"/>
-<use xlink:href="#hill" transform="translate(68 55) scale(1.02)"/>
-<use xlink:href="#hill" transform="translate(85 34) scale(0.95)"/>
-<use xlink:href="#hill" transform="translate(112 55) scale(0.96)"/>
-<use xlink:href="#hill" transform="translate(143 67) scale(1.12)"/>
-<use xlink:href="#hill" transform="translate(153 113) scale(0.76)"/>
-<use xlink:href="#hill" transform="translate(181 125) scale(0.86)"/>
-<use xlink:href="#hill" transform="translate(205 145) scale(0.88)"/>
-<use xlink:href="#hill" transform="translate(83 189) scale(1.13)"/>
-<use xlink:href="#hill" transform="translate(115 200) scale(0.79)"/>
-<use xlink:href="#hill" transform="translate(143 212) scale(1.01)"/>
-<use xlink:href="#hill" transform="translate(75 530) scale(1.20)"/>
-<use xlink:href="#hill" transform="translate(111 512) scale(1.19)"/>
-<use xlink:href="#hill" transform="translate(143 527) scale(1.11)"/>
-<use xlink:href="#hill" transform="translate(190 503) scale(1.10)"/>
-<use xlink:href="#hill" transform="translate(226 518) scale(0.88)"/>
-<use xlink:href="#hill" transform="translate(268 533) scale(1.13)"/>
-<use xlink:href="#hill" transform="translate(315 510) scale(0.81)"/>
-<use xlink:href="#hill" transform="translate(813 483) scale(1.11)"/>
-<use xlink:href="#hill" transform="translate(840 470) scale(0.78)"/>
-<use xlink:href="#hill" transform="translate(858 451) scale(0.96)"/>
-<use xlink:href="#wave" transform="translate(56 311)"/>
-<use xlink:href="#wave" transform="translate(114 339)"/>
-<use xlink:href="#wave" transform="translate(242 359)"/>
-<use xlink:href="#wave" transform="translate(348 432)"/>
-<use xlink:href="#wave" transform="translate(435 455)"/>
-<use xlink:href="#wave" transform="translate(660 135)"/>
-<use xlink:href="#wave" transform="translate(593 269)"/>
-<use xlink:href="#wave" transform="translate(685 365)"/>
-<use xlink:href="#wave" transform="translate(864 260)"/>
-<use xlink:href="#wave" transform="translate(842 310)"/>
-<use xlink:href="#wave" transform="translate(670 550)"/>
-<use xlink:href="#wave" transform="translate(700 502)"/>
-<use xlink:href="#wave" transform="translate(63 400)"/>
-<use xlink:href="#wave" transform="translate(306 405)"/>
-<g stroke="#887157" fill="none" stroke-width="1.1" opacity=".72"><path d="M43 477Q95 466 139 474T243 473 331 486 404 510"/><path d="M775 433Q790 460 788 485L807 534"/></g>
-<!-- Settlements named on the reference. -->
-<g fill="#933f35" stroke="#f1d6a5" stroke-width="1.5">
- <circle cx="338" cy="50" r="4"/><circle cx="400" cy="103" r="4"/>
- <circle cx="378" cy="523" r="4"/><circle cx="553" cy="558" r="4"/><circle cx="757" cy="452" r="4"/>
-</g>
-<g font-family="Georgia,DejaVu Serif,serif" font-size="12" fill="#523d2c">
- <text x="348" y="49">Jun Daixo</text><text x="409" y="105">Trogu</text>
- <text x="348" y="539">Edramil</text><text x="500" y="577">Mirasse</text><text x="765" y="446">Nhal-Sular</text>
-</g>
-<g font-family="Georgia,DejaVu Serif,serif" fill="#564330" text-anchor="middle" letter-spacing="2" font-weight="bold">
- <text x="102" y="103" font-size="25">RACIA</text>
- <text x="329" y="91" font-size="26">CAVIA</text>
- <text x="337" y="168" font-size="29">OLEAKIA</text>
- <text x="270" y="296" font-size="12" letter-spacing=".7">BOSQUE DE AURENVAL</text>
- <text x="183" y="559" font-size="17">THAELORIEN</text>
- <text x="814" y="538" font-size="17">SULARIEN</text>
- <text x="627" y="419" font-size="15">NOGARD</text>
-</g>
-<g font-family="Georgia,DejaVu Serif,serif" fill="#365e63" font-style="italic" text-anchor="middle">
- <text x="659" y="220" font-size="23" letter-spacing="1">Mar de Lombonia</text>
- <text x="206" y="403" font-size="18" letter-spacing=".6">Mar das Espadas</text>
-</g>
-<!-- Compass, simple original nautical ornament. -->
-<g transform="translate(824 77)" stroke="#3e6064" fill="none"><circle r="37" stroke-width="1.4"/><circle r="26" stroke-width=".8"/><path d="M0-38 8-8 38 0 8 8 0 38-8 8-38 0-8-8Z" stroke-width="1.2"/><path d="M0-38 8-8 0 0-8-8Z M38 0 8 8 0 0 8-8Z M0 38-8 8 0 0 8 8Z M-38 0-8-8 0 0-8 8Z" fill="#f1d8a5"/><path d="M0-38 0 0 8-8Z M38 0 0 0 8 8Z M0 38 0 0-8 8Z M-38 0 0 0-8-8Z" fill="#486d6e"/><circle r="3" fill="#3e6064"/></g>
-<g font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#365e63" text-anchor="middle"><text x="824" y="31">N</text><text x="824" y="127">S</text><text x="774" y="81">O</text><text x="875" y="81">L</text></g>
-<!-- Small decorative ship in eastern sea, not part of the route. -->
-<g transform="translate(737 310)" stroke="#5d6e66" stroke-width="1.2" opacity=".82"><path d="M-26 16 27 16 17 24-17 24Z" fill="#9b7950"/><path d="M-1-27 0 16" stroke="#5d5144" stroke-width="2"/><path d="M-3-24-3 12-22 12Z M3-22 23 10 3 12Z" fill="#e5d9b3"/><path d="M0-27 14-23 0-19Z" fill="#976751"/></g>
-<rect x="4" y="4" width="892" height="592" rx="2" fill="none" stroke="#4b6a68" stroke-width="2"/>
-</svg>
+<use xlink:href="#oleakia" fill="none" stroke="#d3d7bd" stroke-width="17" opacity=".55"/><use xlink:href="#oleakia" fill="url(#land)" stroke="#6d806e" stroke-width="2.6"/><use xlink:href="#oleakia" fill="url(#grain)"/>
+<use xlink:href="#south" fill="none" stroke="#d3d7bd" stroke-width="17" opacity=".55"/><use xlink:href="#south" fill="url(#land)" stroke="#6d806e" stroke-width="2.6"/><use xlink:href="#south" fill="url(#grain)"/>
+<use xlink:href="#isle" fill="none" stroke="#d3d7bd" stroke-width="17" opacity=".55"/><use xlink:href="#isle" fill="url(#land)" stroke="#6d806e" stroke-width="2.6"/><use xlink:href="#isle" fill="url(#grain)"/>
+<use xlink:href="#east" fill="none" stroke="#d3d7bd" stroke-width="17" opacity=".55"/><use xlink:href="#east" fill="url(#land)" stroke="#6d806e" stroke-width="2.6"/><use xlink:href="#east" fill="url(#grain)"/>
+<g clip-path="url(#mainclip)"><path d="M165 -10Q225 28 225 75T240 135L260 174" fill="none" stroke="#927654" stroke-width="23" opacity=".48"/><path d="M178 178Q207 144 259 145Q305 153 345 176Q382 192 407 234Q423 270 388 306Q347 337 297 326Q225 311 184 254Q163 227 178 178Z" fill="#71835c" opacity=".78"/><use xlink:href="#hill" transform="translate(186.0 -3.0) scale(0.63)"/><use xlink:href="#hill" transform="translate(182.5 1.8) scale(0.99)"/><use xlink:href="#hill" transform="translate(178.0 6.6) scale(0.95)"/><use xlink:href="#hill" transform="translate(175.5 11.4) scale(1.17)"/><use xlink:href="#hill" transform="translate(193.0 16.2) scale(0.67)"/><use xlink:href="#hill" transform="translate(185.5 21.0) scale(1.20)"/><use xlink:href="#hill" transform="translate(186.0 25.8) scale(0.79)"/><use xlink:href="#hill" transform="translate(181.5 30.6) scale(1.01)"/><use xlink:href="#hill" transform="translate(202.0 35.4) scale(0.92)"/><use xlink:href="#hill" transform="translate(208.5 40.2) scale(1.15)"/><use xlink:href="#hill" transform="translate(196.0 45.0) scale(1.11)"/><use xlink:href="#hill" transform="translate(190.5 49.8) scale(0.89)"/><use xlink:href="#hill" transform="translate(206.0 54.6) scale(0.88)"/><use xlink:href="#hill" transform="translate(209.5 59.4) scale(0.87)"/><use xlink:href="#hill" transform="translate(199.0 64.2) scale(0.92)"/><use xlink:href="#hill" transform="translate(220.5 69.0) scale(1.09)"/><use xlink:href="#hill" transform="translate(211.0 73.8) scale(0.72)"/><use xlink:href="#hill" transform="translate(231.5 78.6) scale(0.81)"/><use xlink:href="#hill" transform="translate(215.0 83.4) scale(0.83)"/><use xlink:href="#hill" transform="translate(237.5 88.2) scale(0.68)"/><use xlink:href="#hill" transform="translate(246.0 93.0) scale(0.79)"/><use xlink:href="#hill" transform="translate(224.5 97.8) scale(0.96)"/><use xlink:href="#hill" transform="translate(248.0 102.6) scale(0.61)"/><use xlink:href="#hill" transform="translate(252.5 107.4) scale(1.19)"/><use xlink:href="#hill" transform="translate(242.0 112.2) scale(1.17)"/><use xlink:href="#hill" transform="translate(259.5 117.0) scale(0.75)"/><use xlink:href="#hill" transform="translate(247.0 121.8) scale(0.72)"/><use xlink:href="#hill" transform="translate(239.5 126.6) scale(0.81)"/><use xlink:href="#hill" transform="translate(233.0 131.4) scale(1.05)"/><use xlink:href="#hill" transform="translate(269.5 136.2) scale(1.14)"/><use xlink:href="#hill" transform="translate(246.0 141.0) scale(0.74)"/><use xlink:href="#hill" transform="translate(252.5 145.8) scale(0.72)"/><use xlink:href="#hill" transform="translate(250.0 150.6) scale(1.04)"/><use xlink:href="#hill" transform="translate(270.5 155.4) scale(0.97)"/><use xlink:href="#hill" transform="translate(281.0 160.2) scale(0.64)"/><use xlink:href="#tree" transform="translate(289 257) scale(0.82)" opacity=".85"/><use xlink:href="#tree" transform="translate(216 188) scale(0.82)" opacity=".85"/><use xlink:href="#tree" transform="translate(267 200) scale(0.91)" opacity=".85"/><use xlink:href="#tree" transform="translate(277 237) scale(1.02)" opacity=".85"/><use xlink:href="#tree" transform="translate(373 206) scale(0.75)" opacity=".85"/><use xlink:href="#tree" transform="translate(236 242) scale(0.88)" opacity=".85"/><use xlink:href="#tree" transform="translate(254 247) scale(0.99)" opacity=".85"/><use xlink:href="#tree" transform="translate(219 284) scale(0.98)" opacity=".85"/><use xlink:href="#tree" transform="translate(281 159) scale(1.14)" opacity=".85"/><use xlink:href="#tree" transform="translate(347 218) scale(0.71)" opacity=".85"/><use xlink:href="#tree" transform="translate(308 276) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(316 236) scale(1.06)" opacity=".85"/><use xlink:href="#tree" transform="translate(350 294) scale(0.65)" opacity=".85"/><use xlink:href="#tree" transform="translate(339 165) scale(1.02)" opacity=".85"/><use xlink:href="#tree" transform="translate(380 215) scale(0.74)" opacity=".85"/><use xlink:href="#tree" transform="translate(315 321) scale(1.02)" opacity=".85"/><use xlink:href="#tree" transform="translate(342 257) scale(0.70)" opacity=".85"/><use xlink:href="#tree" transform="translate(207 294) scale(0.91)" opacity=".85"/><use xlink:href="#tree" transform="translate(244 213) scale(1.11)" opacity=".85"/><use xlink:href="#tree" transform="translate(298 248) scale(0.80)" opacity=".85"/><use xlink:href="#tree" transform="translate(288 186) scale(1.03)" opacity=".85"/><use xlink:href="#tree" transform="translate(375 179) scale(0.85)" opacity=".85"/><use xlink:href="#tree" transform="translate(274 194) scale(1.02)" opacity=".85"/><use xlink:href="#tree" transform="translate(346 175) scale(0.77)" opacity=".85"/><use xlink:href="#tree" transform="translate(318 217) scale(0.85)" opacity=".85"/><use xlink:href="#tree" transform="translate(255 211) scale(1.01)" opacity=".85"/><use xlink:href="#tree" transform="translate(339 276) scale(0.80)" opacity=".85"/><use xlink:href="#tree" transform="translate(289 203) scale(0.95)" opacity=".85"/><use xlink:href="#tree" transform="translate(186 264) scale(0.70)" opacity=".85"/><use xlink:href="#tree" transform="translate(288 203) scale(0.66)" opacity=".85"/><use xlink:href="#tree" transform="translate(247 265) scale(0.80)" opacity=".85"/><use xlink:href="#tree" transform="translate(209 227) scale(0.94)" opacity=".85"/><use xlink:href="#tree" transform="translate(302 234) scale(1.05)" opacity=".85"/><use xlink:href="#tree" transform="translate(259 270) scale(0.72)" opacity=".85"/><use xlink:href="#tree" transform="translate(292 266) scale(1.12)" opacity=".85"/><use xlink:href="#tree" transform="translate(240 180) scale(0.95)" opacity=".85"/><use xlink:href="#tree" transform="translate(322 283) scale(0.93)" opacity=".85"/><use xlink:href="#tree" transform="translate(378 267) scale(1.10)" opacity=".85"/><use xlink:href="#tree" transform="translate(288 214) scale(0.68)" opacity=".85"/><use xlink:href="#tree" transform="translate(194 234) scale(0.87)" opacity=".85"/><use xlink:href="#tree" transform="translate(239 196) scale(1.10)" opacity=".85"/><use xlink:href="#tree" transform="translate(224 267) scale(0.65)" opacity=".85"/><use xlink:href="#tree" transform="translate(190 248) scale(0.77)" opacity=".85"/><use xlink:href="#tree" transform="translate(201 255) scale(0.66)" opacity=".85"/><use xlink:href="#tree" transform="translate(226 253) scale(1.09)" opacity=".85"/><use xlink:href="#tree" transform="translate(204 225) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(341 240) scale(1.09)" opacity=".85"/><use xlink:href="#tree" transform="translate(352 271) scale(0.80)" opacity=".85"/><use xlink:href="#tree" transform="translate(196 247) scale(1.09)" opacity=".85"/><use xlink:href="#tree" transform="translate(304 209) scale(1.03)" opacity=".85"/><use xlink:href="#tree" transform="translate(246 174) scale(0.86)" opacity=".85"/><use xlink:href="#tree" transform="translate(277 300) scale(0.69)" opacity=".85"/><use xlink:href="#tree" transform="translate(314 191) scale(0.86)" opacity=".85"/><use xlink:href="#tree" transform="translate(392 198) scale(0.71)" opacity=".85"/><use xlink:href="#tree" transform="translate(342 188) scale(0.79)" opacity=".85"/><use xlink:href="#tree" transform="translate(337 274) scale(0.92)" opacity=".85"/><use xlink:href="#tree" transform="translate(318 248) scale(0.99)" opacity=".85"/><use xlink:href="#tree" transform="translate(268 306) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(382 249) scale(0.93)" opacity=".85"/><use xlink:href="#tree" transform="translate(272 318) scale(1.08)" opacity=".85"/><use xlink:href="#tree" transform="translate(309 266) scale(0.81)" opacity=".85"/><use xlink:href="#tree" transform="translate(343 202) scale(0.95)" opacity=".85"/><use xlink:href="#tree" transform="translate(274 297) scale(0.93)" opacity=".85"/><use xlink:href="#tree" transform="translate(260 321) scale(0.80)" opacity=".85"/><use xlink:href="#tree" transform="translate(394 203) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(284 169) scale(1.04)" opacity=".85"/><use xlink:href="#tree" transform="translate(357 269) scale(1.00)" opacity=".85"/><use xlink:href="#tree" transform="translate(312 320) scale(0.98)" opacity=".85"/><use xlink:href="#tree" transform="translate(312 267) scale(0.91)" opacity=".85"/><use xlink:href="#tree" transform="translate(246 264) scale(0.98)" opacity=".85"/><use xlink:href="#tree" transform="translate(252 204) scale(0.68)" opacity=".85"/><use xlink:href="#tree" transform="translate(289 152) scale(0.68)" opacity=".85"/><use xlink:href="#tree" transform="translate(318 152) scale(0.94)" opacity=".85"/><use xlink:href="#tree" transform="translate(369 244) scale(1.03)" opacity=".85"/><use xlink:href="#tree" transform="translate(240 301) scale(0.75)" opacity=".85"/><use xlink:href="#tree" transform="translate(245 257) scale(1.13)" opacity=".85"/><use xlink:href="#tree" transform="translate(263 269) scale(1.10)" opacity=".85"/><use xlink:href="#tree" transform="translate(372 190) scale(0.94)" opacity=".85"/><use xlink:href="#tree" transform="translate(319 226) scale(0.79)" opacity=".85"/><use xlink:href="#tree" transform="translate(334 255) scale(0.66)" opacity=".85"/><use xlink:href="#tree" transform="translate(247 190) scale(0.84)" opacity=".85"/><use xlink:href="#tree" transform="translate(191 277) scale(1.11)" opacity=".85"/><use xlink:href="#tree" transform="translate(283 305) scale(0.73)" opacity=".85"/><use xlink:href="#tree" transform="translate(362 237) scale(0.87)" opacity=".85"/><use xlink:href="#tree" transform="translate(290 168) scale(0.97)" opacity=".85"/><use xlink:href="#tree" transform="translate(186 213) scale(0.85)" opacity=".85"/><use xlink:href="#tree" transform="translate(272 265) scale(0.81)" opacity=".85"/><use xlink:href="#tree" transform="translate(240 240) scale(1.00)" opacity=".85"/><use xlink:href="#tree" transform="translate(342 308) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(384 250) scale(0.68)" opacity=".85"/><use xlink:href="#tree" transform="translate(387 204) scale(0.66)" opacity=".85"/><use xlink:href="#tree" transform="translate(393 208) scale(0.91)" opacity=".85"/><use xlink:href="#tree" transform="translate(287 168) scale(1.08)" opacity=".85"/><use xlink:href="#tree" transform="translate(340 311) scale(0.88)" opacity=".85"/><use xlink:href="#tree" transform="translate(308 228) scale(0.91)" opacity=".85"/><use xlink:href="#tree" transform="translate(254 245) scale(0.94)" opacity=".85"/><use xlink:href="#tree" transform="translate(300 228) scale(1.06)" opacity=".85"/><use xlink:href="#tree" transform="translate(237 164) scale(0.96)" opacity=".85"/><use xlink:href="#tree" transform="translate(377 211) scale(1.09)" opacity=".85"/><use xlink:href="#tree" transform="translate(302 151) scale(1.07)" opacity=".85"/><use xlink:href="#tree" transform="translate(366 230) scale(1.06)" opacity=".85"/><path d="M-10 134 Q108 115 185 147T414 164" fill="none" stroke="#87784b" stroke-width="2" stroke-dasharray="5 5"/><path d="M230 147 Q264 171 249 198T291 242Q324 258 309 288T373 309" stroke="#648a8c" stroke-width="3" fill="none" opacity=".9"/></g><use xlink:href="#wave" transform="translate(65 338)"/><use xlink:href="#wave" transform="translate(115 386)"/><use xlink:href="#wave" transform="translate(575 110)"/><use xlink:href="#wave" transform="translate(720 165)"/><use xlink:href="#wave" transform="translate(749 305)"/><use xlink:href="#wave" transform="translate(790 410)"/><use xlink:href="#wave" transform="translate(620 390)"/><use xlink:href="#wave" transform="translate(600 230)"/><use xlink:href="#wave" transform="translate(82 511)"/><use xlink:href="#wave" transform="translate(795 570)"/><g font-family="Georgia,serif" fill="#594632" font-size="22" font-weight="bold" letter-spacing="1.4"><text x="310" y="114">CAVIA</text><text x="50" y="188">OLEAKIA</text><text x="55" y="211" font-size="12" font-weight="normal">Bosque de Aurenval</text><text x="676" y="510" font-size="17">NOGARD</text><text x="678" y="528" font-size="12" letter-spacing="0" font-weight="normal">Corte do Estreito</text></g><g font-family="Georgia,serif" font-size="22" fill="#385e63" font-style="italic"><text x="615" y="190">Mar de Lombonia</text><text x="35" y="375">Mar das Espadas</text></g><g stroke="#8b513c" fill="#8b513c"><circle cx="400" cy="94" r="3"/><circle cx="345" cy="69" r="3"/></g><g font-family="Georgia,serif" fill="#654c34" font-size="12"><text x="404" y="92">Trogu</text><text x="350" y="65">Jun Daixo</text></g></svg>

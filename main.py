@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.31.0 — Música de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.34.0 — Geografia e travessia)."""
 
 import sys
 from copy import deepcopy
@@ -35,7 +35,7 @@ from campaign_view import CampaignView
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
-from exploration import Portal, Ladder, attach, release, position, build_room, draw_room_background, draw_objects
+from exploration import Portal, Ladder, Vine, contextual_attach, attach, release, position, build_room, draw_room_background, draw_objects
 from levels import (build_level, draw_background, draw_platform, draw_props, draw_structures,
                     active_tunnel, draw_tunnel_backdrops, tunnel_platform_tints)
 
@@ -192,7 +192,7 @@ class Game:
             self.attempt_xp = 0
             self.attempt_coins = 0
             self.checkpoint_snapshot = None
-            self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]))
+            self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages)
             self.respawn_pos = self.level["spawn"]
             self.weather = WeatherSystem(WIDTH, HEIGHT, stage_meta["theme"])
             self.motes = [AmbientMote(WIDTH, HEIGHT, stage_meta["theme"]) for _ in range(28)]
@@ -788,7 +788,9 @@ class Game:
                         self.return_to_map()
                 elif self.state == "PLAY":
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
-                        if (ev.key == pygame.K_SPACE or self.player.attachment is None) and self.player.try_jump(self.sounds, self.collision_platforms()):
+                        if ev.key != pygame.K_SPACE and self.player.attachment is None and contextual_attach(self.player,self.level,up=True,platforms=self.collision_platforms()):
+                            continue
+                        if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
                         if not self.interact_exploration():
@@ -1040,6 +1042,7 @@ class Game:
         wind_push = self.weather.wind_push if self.weather and self.room_return is None and not active_tunnel(self.level,self.player.rect) else 0.0
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
+        contextual_attach(self.player,self.level,up=keys[pygame.K_w] or keys[pygame.K_UP],down=keys[pygame.K_s] or keys[pygame.K_DOWN],platforms=self.collision_platforms())
         self.player.update(
             dt, keys, mouse_buttons,
             self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
@@ -1537,7 +1540,7 @@ class Game:
             elif isinstance(obj, Portal):
                 hint = "R • "+obj.name
             elif obj is not None:
-                hint = "R • Usar escada" if isinstance(obj, Ladder) else "R • Agarrar"
+                hint = "W/S • Subir/descer" if isinstance(obj, Ladder) else "Pule para agarrar • W/Espaço para soltar"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)
                 box = label.get_rect(center=(WIDTH//2, HEIGHT-52)).inflate(24,14)

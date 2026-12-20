@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.31.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.34.0)
+
+## v0.34.0 — Reconstrução de Oleakia (0.32 + 0.33 + 0.34)
+- **0.32 — Atlas regional:** redesenho vetorial a partir do mapa de referência original, preservando Cavia, Bosque de Aurenval, península, estreito e ilha de Nogard. Conexões ficam atrás dos marcadores; vilas e entrepostos exigem a conclusão da fase-âncora.
+- **0.33 — Relevo e geração:** 15.600 px por fase (50% a mais), assinaturas topográficas por fase, módulos e posições variados, passagens superiores e galerias com desníveis transitáveis. As rotas principais continuam acessíveis aos três heróis.
+- **0.34 — Travessia:** W/seta acima e S/seta abaixo iniciam a escada; saltar até um cipó permite agarrá-lo automaticamente; W, seta acima ou Espaço soltam com impulso, A/D orientam o balanço. R permanece como alternativa. Escadas ligam patamares e cipós dão acesso a mirantes.
+- **Compatibilidade:** saves 1–3 são migrados para schema 4. Fases já exploradas/recompensadas mantêm a planta antiga para que os IDs de recompensas não sejam trocados; fases inéditas e novas campanhas usam o novo gerador. Não é necessário apagar o save.
+- A travessia marítima e as fases 21–25 ficam para outro ciclo.
 
 ## v0.31.0 — Música de Oleakia (entrega conjunta 0.29 + 0.30 + 0.31)
 

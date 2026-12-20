@@ -15,7 +15,7 @@ from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 3
+SCHEMA = 4
 MAX_BYTES = 2_000_000
 SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending"}
 
@@ -29,7 +29,7 @@ def default_path():
 def snapshot(campaign, hero, low_effects=False, muted=False):
     p=campaign.progress;i=campaign.inventory;j=campaign.journal
     return {
-        "schema": SCHEMA, "seed": campaign.seed, "focus": campaign.focus,
+        "schema": SCHEMA, "legacy_stages": sorted(campaign.legacy_stages), "seed": campaign.seed, "focus": campaign.focus,
         "records": dict(campaign.records), "hero": hero,
         "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
         "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
@@ -78,7 +78,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,SCHEMA):
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -128,6 +128,13 @@ def restore(data):
             setattr(c.journey,key,stats[key])
         if c.journey.defeats > c.journey.attempts or (c.journey.acknowledged and not c.finished):
             raise ValueError("Jornada inconsistente.")
+    if data["schema"] >= 4:
+        c.legacy_stages=subset(data["legacy_stages"],QUESTS)
+    else:
+        c.legacy_stages={c.nodes[k].stage_id for k in c.records}
+        c.legacy_stages.update(s for s,e in inv._claimed if e.startswith(("pickup:","tunnel:","enemy:","chest:")))
+        c.legacy_stages.update(s for entries in c.progress._claimed.values() for s,e in entries if e.startswith(("pickup:","tunnel:","enemy:")))
+        c.legacy_stages.update(s for s,facts in journal.facts.items() if facts)
     settings=exact_keys(data["settings"],("low_effects","muted"))
     if any(type(v) is not bool for v in settings.values()):
         raise ValueError("Preferências inválidas.")

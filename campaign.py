@@ -35,9 +35,9 @@ class Route:
 
 from stage_catalog import STAGES, STAGE_BY_ID, ROUTE_IDS
 
-# Coordenadas transformadas para o recorte da península (80,70,660,440).
+# Coordenadas no atlas regional completo de 900 × 600.
 def project(position):
-    return (round((position[0]-80)*900/660),round((position[1]-70)*600/440))
+    return tuple(position)
 
 
 NODES = tuple(CampaignNode(s.key,s.id,project(s.position),s.name,s.region,
@@ -78,6 +78,7 @@ class Campaign:
             raise ValueError("Grafo deve ser alcançável desde o início e ter final sem saída")
         self.seed = random.SystemRandom().getrandbits(64) if seed is None else int(seed)
         self.records = {}
+        self.legacy_stages = set()
         self.story = StoryProgress()
         self.progress = Progression()
         self.inventory = Inventory()

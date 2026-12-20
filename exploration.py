@@ -66,10 +66,10 @@ def install(level, theme):
             test=pygame.Rect(ladder.x-20,ladder.top-72,40,72)
             if not any(test.colliderect(p) for p in level["platforms"]):
                 ladders.append(ladder)
-        if len(ladders)>= (1 if sid<7 else 2 if sid<14 else 3):break
+        if level.get("legacy_layout") and len(ladders)>= (1 if sid<7 else 2 if sid<14 else 3):break
     vines=[]
     if sid>=2:
-        for r in level["lookouts"][:1 if sid<12 else 2]:
+        for r in level["lookouts"][:(1 if sid<12 else 2) if level.get("legacy_layout") else (2 if sid<8 else 3 if sid<15 else 4)]:
             base=next(g for g in level["ground"] if g.left<=r.left and r.right<=g.right)
             vines.append(Vine(r.left-150,base.top-255,165,base.top,
                               theme in ("deep_forest","meadow","wetland")))
@@ -123,6 +123,7 @@ def release(p,jump=False):
     obj=p.attachment
     if obj is None:return False
     p.attachment=None
+    p.traversal_cd=.40
     p.on_ground=False
     p.vy=p.cfg["jump"] if jump else 1.0
     p.jumps_left=max(0,p.cfg["max_jumps"]-1) if jump else 0
@@ -136,6 +137,8 @@ def follow(p,dt,keys,platforms):
     obj=p.attachment
     if obj is None:return False
     if isinstance(obj,Vine):
+        direction=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
+        obj.phase=(obj.phase+direction*math.cos(obj.phase)*dt*.65)%math.tau
         x,y=obj.tip()
         feet=y+p.STAND_H-12
         state="hang"
@@ -151,6 +154,7 @@ def follow(p,dt,keys,platforms):
             if not any(test.colliderect(r) for r in platforms):
                 position(p,x,feet)
                 p.attachment=None
+                p.traversal_cd=.20
                 p.on_ground=True
                 p.jumps_left=p.cfg["max_jumps"]
                 p.state="idle";p.state_t=0
@@ -256,3 +260,18 @@ def draw_objects(surf,level,cam_x,cam_y):
             d.line(surf,(117,87,55),(x-23,yy),(x+23,yy),5)
         d.circle(surf,(227,189,97),(x+13,y-39),5)
         d.line(surf,(190,159,99),(x-29,y-3),(x+29,y-3),4)
+
+
+def contextual_attach(p,level,up=False,down=False,platforms=None):
+    """W/S starts a usable ladder; an airborne hero catches a nearby vine."""
+    if p.attachment is not None or p.traversal_cd>0:return False
+    platforms=level["platforms"] if platforms is None else platforms
+    if up or down:
+        for ladder in level["ladders"]:
+            if up and p.rect.bottom<=ladder.top+3:continue
+            if down and p.rect.bottom>=ladder.bottom-3:continue
+            if attach(p,ladder,platforms):return True
+    if not p.on_ground and not p.crouching:
+        for vine in level["vines"]:
+            if attach(p,vine,platforms):return True
+    return False

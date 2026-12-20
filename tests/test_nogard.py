@@ -47,7 +47,7 @@ class NogardTests(unittest.TestCase):
                         self.assertEqual(seg.kind,"quiet")
                         self.assertEqual(e.rect.bottom,seg.y)
                         self.assertGreaterEqual(e.patrol_right-e.patrol_left,600)
-                        self.assertFalse(any(t["floor"].top==e.rect.bottom for t in level["tunnels"]))
+                        self.assertFalse(any(t["floor"].top==e.rect.bottom and t["floor"].left<=e.rect.centerx<=t["floor"].right for t in level["tunnels"]))
 
     def test_lancer_windup_direction_and_single_hit(self):
         enemy=self.enemy("nogard_lancer")

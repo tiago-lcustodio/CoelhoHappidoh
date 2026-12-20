@@ -1,7 +1,7 @@
 """Campanha de 786: locais de gameplay, não novos topônimos canônicos.
 
-Posições no atlas original de 900 × 600; a visão aproxima a península
-sem alterar suas costas. Cada bloco de cinco termina em uma fortaleza.
+Posições no atlas regional de 900 × 600; o desenho aproxima a geografia
+do mapa original de Virtude. Cada bloco de cinco termina em uma fortaleza.
 """
 from dataclasses import dataclass
 
@@ -18,26 +18,26 @@ class Stage:
 
 
 STAGES = (
-    Stage(1,"aurenval","Bosque de Aurenval","Trilhas de coleta e refúgio","deep_forest",(253,167),"Interior de Oleakia"),
-    Stage(2,"clareiras","Clareiras de Oleakia","Cultivos e terraços","meadow",(317,161),"Interior de Oleakia"),
-    Stage(3,"margens","Margens das Tocas","Caminhos baixos junto às águas","meadow",(220,214),"Ocidente de Oleakia"),
-    Stage(4,"depositos","Depósitos de Aurenval","Reservas, porões e passarelas","deep_forest",(296,223),"Interior de Oleakia"),
-    Stage(5,"forte_aurenval","Fortaleza de Aurenval","Posto avançado da patrulha","dark_castle",(350,215),"Interior de Oleakia"),
-    Stage(6,"trilhas","Trilhas Orientais","Bosque entre os acessos","deep_forest",(378,178),"Leste de Oleakia"),
-    Stage(7,"cais_leste","Cais Orientais","Embarcações ancoradas na península","ships",(427,203),"Costa oriental"),
-    Stage(8,"baixios","Baixios de Oleakia","Prados úmidos e canais","wetland",(392,258),"Leste de Oleakia"),
-    Stage(9,"estrada_leste","Estrada dos Ancoradouros","Passagens e cargas contestadas","meadow",(442,263),"Costa oriental"),
-    Stage(10,"forte_leste","Fortaleza dos Ancoradouros","Guarnição costeira","dark_castle",(472,297),"Leste de Oleakia"),
-    Stage(11,"bosque_sul","Bosque Meridional","Refúgios e trilhas antigas","deep_forest",(325,286),"Sul de Oleakia"),
-    Stage(12,"dunas","Dunas Meridionais","Arenito e ventos costeiros","desert",(383,319),"Sul de Oleakia"),
-    Stage(13,"cais_oeste","Pequenos Cais","Travessias locais entre depósitos","ships",(340,326),"Costa meridional"),
-    Stage(14,"ruinas","Ruínas Costeiras","Passagens sob o arenito","desert",(425,342),"Sul de Oleakia"),
-    Stage(15,"forte_sul","Fortaleza Meridional","Pátio militar fortificado","dark_castle",(458,354),"Sul de Oleakia"),
-    Stage(16,"brejos","Brejos da Ponta","Vegetação baixa e canais interiores","wetland",(485,321),"Ponta meridional"),
-    Stage(17,"estaleiros","Estaleiros da Ponta","Passadiços e embarcações em reparo","ships",(520,345),"Costa da ponta"),
-    Stage(18,"falésias","Falésias da Ponta","Acessos entre dunas e rochas","desert",(472,386),"Costa da ponta"),
-    Stage(19,"vigilia","Vigília da Costa","Últimos ancoradouros continentais","ships",(511,386),"Ponta de Oleakia"),
-    Stage(20,"forte_ponta","Fortaleza da Ponta","Última guarnição antes do estreito","dark_castle",(546,371),"Ponta de Oleakia"),
+    Stage(1,"aurenval","Bosque de Aurenval","Trilhas de coleta e refúgio","deep_forest",(305,180),"Interior de Oleakia"),
+    Stage(2,"clareiras","Clareiras de Oleakia","Cultivos e terraços","meadow",(390,207),"Interior de Oleakia"),
+    Stage(3,"margens","Margens das Tocas","Caminhos baixos junto às águas","meadow",(255,234),"Ocidente de Oleakia"),
+    Stage(4,"depositos","Depósitos de Aurenval","Reservas, porões e passarelas","deep_forest",(335,260),"Interior de Oleakia"),
+    Stage(5,"forte_aurenval","Fortaleza de Aurenval","Posto avançado da patrulha","dark_castle",(405,269),"Interior de Oleakia"),
+    Stage(6,"trilhas","Trilhas Orientais","Bosque entre os acessos","deep_forest",(430,310),"Leste de Oleakia"),
+    Stage(7,"cais_leste","Cais Orientais","Embarcações ancoradas na península","ships",(485,345),"Costa oriental"),
+    Stage(8,"baixios","Baixios de Oleakia","Prados úmidos e canais","wetland",(355,340),"Leste de Oleakia"),
+    Stage(9,"estrada_leste","Estrada dos Ancoradouros","Passagens e cargas contestadas","meadow",(418,378),"Costa oriental"),
+    Stage(10,"forte_leste","Fortaleza dos Ancoradouros","Guarnição costeira","dark_castle",(482,391),"Leste de Oleakia"),
+    Stage(11,"bosque_sul","Bosque Meridional","Refúgios e trilhas antigas","deep_forest",(365,405),"Sul de Oleakia"),
+    Stage(12,"dunas","Dunas Meridionais","Arenito e ventos costeiros","desert",(310,445),"Sul de Oleakia"),
+    Stage(13,"cais_oeste","Pequenos Cais","Travessias locais entre depósitos","ships",(407,447),"Costa meridional"),
+    Stage(14,"ruinas","Ruínas Costeiras","Passagens sob o arenito","desert",(355,488),"Sul de Oleakia"),
+    Stage(15,"forte_sul","Fortaleza Meridional","Pátio militar fortificado","dark_castle",(410,526),"Sul de Oleakia"),
+    Stage(16,"brejos","Brejos da Ponta","Vegetação baixa e canais interiores","wetland",(470,492),"Ponta meridional"),
+    Stage(17,"estaleiros","Estaleiros da Ponta","Passadiços e embarcações em reparo","ships",(520,452),"Costa da ponta"),
+    Stage(18,"falésias","Falésias da Ponta","Acessos entre dunas e rochas","desert",(475,548),"Costa da ponta"),
+    Stage(19,"vigilia","Vigília da Costa","Últimos ancoradouros continentais","ships",(540,525),"Ponta de Oleakia"),
+    Stage(20,"forte_ponta","Fortaleza da Ponta","Última guarnição antes do estreito","dark_castle",(575,490),"Ponta de Oleakia"),
 )
 STAGE_BY_ID = {s.id:s for s in STAGES}
 # Dois caminhos alternativos por região, convergência antes do forte.

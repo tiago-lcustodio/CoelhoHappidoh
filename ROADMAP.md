@@ -67,3 +67,9 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   legibilidade e desempenho). Corrigir problemas pontuais antes de expandir.
 - Planejar a travessia do estreito e os arcos seguintes mediante revisão do
   mapa e das fontes de Virtude. A expansão não está implementada na v0.31.0.
+
+
+## Terceiro ciclo — reconstrução e aprofundamento
+- 0.32–0.34: atlas, desbloqueio por fase-âncora, verticalidade e travessia contextual (entrega conjunta).
+- Próxima entrega: acampamentos de grupo, troca segura de heróis e assistências.
+- Entregas seguintes: missões pessoais, NPCs canônicos, equipamento e upgrades; expansão marítima e cinco fases adicionais. Escopo detalhado sujeito à homologação.

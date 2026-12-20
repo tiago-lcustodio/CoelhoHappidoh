@@ -76,13 +76,14 @@ CONTEXT = {
 }
 
 
-def build_level(stage_id, seed=None):
+def build_level(stage_id, seed=None, legacy=False):
     meta = STAGE_INFO[stage_id - 1]
     theme = meta["theme"]
     seed = stage_id * 786 if seed is None else seed
     rng = random.Random(seed ^ 0xA7E1)
     diff = meta["diff"]
-    layout = make_layout(stage_id, theme, seed)
+    layout = make_layout(stage_id, theme, seed, legacy=True) if legacy else make_layout(stage_id, theme, seed)
+    width = layout[-1].right
     world_bottom=max(seg.y for seg in layout)+TUNNEL_DEPTH+240
     platforms, ground, ledges = [], [], []
     moving_plats, crumble_plats, hazards = [], [], []
@@ -108,7 +109,7 @@ def build_level(stage_id, seed=None):
         base = pygame.Rect(x, gy, seg_w, DECK_DEPTH if seg.kind == "tunnel" else world_bottom-gy)
         platforms.append(base)
         ground.append(base)
-        if checkpoint is None and x >= LEVEL_WIDTH * .43 and seg.kind != "tunnel":
+        if checkpoint is None and x >= width * .43 and seg.kind != "tunnel":
             checkpoint = pygame.Rect(x + 55, gy - 72, 28, 72)
 
         for _ in range(max(2, seg_w // 125)):
@@ -120,7 +121,8 @@ def build_level(stage_id, seed=None):
             loot(pygame.Rect(x+seg_w//2-15,gy,30,20),"berry")
         elif seg.kind == "bridge":
             y = gy - 116
-            left = stable(pygame.Rect(x+RUNWAY,y,110,22),gy)
+            offset=0 if legacy else rng.randint(0,min(45,seg_w-650))
+            left = stable(pygame.Rect(x+RUNWAY+offset,y,110,22),gy)
             cp = CrumblePlatform(left.right,y,96,22)
             cp.context = CONTEXT[theme][1]
             cp.anchors = (left.right, cp.rect.right)
@@ -130,18 +132,20 @@ def build_level(stage_id, seed=None):
             loot(right,route="upper")
         elif seg.kind == "lookout":
             # Isolated high platform: Happidoh may use his double jump.
-            p = stable(pygame.Rect(x+RUNWAY+80,gy-188,136,22),gy)
+            offset=0 if legacy else rng.randint(0,min(65,seg_w-650))
+            p = stable(pygame.Rect(x+RUNWAY+80+offset,gy-188,136,22),gy)
             lookouts.append(p)
             for dx in (-34,34):
                 loot(pygame.Rect(p.centerx+dx-11,p.top,22,20),"scroll","high")
         elif seg.kind in ("terraces","ruins"):
             ruined = seg.kind == "ruins"
-            p1 = stable(pygame.Rect(x+RUNWAY,gy-116,118 if ruined else 142,22),gy)
+            offset = 0 if legacy else rng.randint(0, min(55,seg_w-650))
+            p1 = stable(pygame.Rect(x+RUNWAY+offset,gy-116,118 if ruined else 142,22),gy)
             loot(p1,route="upper")
             p2_x = p1.right + (52 if ruined else 38)
             p2_w = 146 if ruined else 120
             if p2_x+p2_w <= base.right-RUNWAY:
-                p2 = stable(pygame.Rect(p2_x,p1.top-(82 if ruined else 96),p2_w,22),gy)
+                p2 = stable(pygame.Rect(p2_x,p1.top-(96 if legacy and not ruined else 82 if legacy else rng.randint(82,108)),p2_w,22),gy)
                 loot(p2,"scroll","upper")
                 if stage_id >= 2 and (seg.kind=="ruins" or rng.random()<.4):
                     hz = FallingHazard(p2.centerx-14,p2.bottom-2,int(14*diff["dmg"]))
@@ -149,7 +153,7 @@ def build_level(stage_id, seed=None):
                     hazards.append(hz)
 
         if x > 320:
-            progress = x / LEVEL_WIDTH
+            progress = x / width
             pool = roster(stage_id,progress)
             forced = forced_unit(stage_id,seg.index,8)
             n_en = 1 if seg.kind in ("quiet","lookout") else (2 if stage_id < 4 else 3)
@@ -216,7 +220,7 @@ def build_level(stage_id, seed=None):
             stable(pygame.Rect(x+ox,final_y-dy,150,22),final_y)
         loot(pygame.Rect(x+220,final_y-116,22,22),"berry")
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
-        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,LEVEL_WIDTH-240,diff=diff,boss_spec=BOSSES[stage_id]))
+        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,width-240,diff=diff,boss_spec=BOSSES[stage_id]))
 
     # Provisões e bolsas junto a caminhos estáveis; nenhuma mudança na
     # geração de plataformas, inimigos ou nos IDs anteriores.
@@ -244,11 +248,11 @@ def build_level(stage_id, seed=None):
         enemy.xp_key = f"enemy:{i}"
     for i, item in enumerate(pickups):
         item.xp_key = f"pickup:{i}"
-    goal = pygame.Rect(LEVEL_WIDTH-120,final_y-104,56,104)
+    goal = pygame.Rect(width-120,final_y-104,56,104)
     level = {
-        "stage_id":stage_id, "width":LEVEL_WIDTH, "ground_y":GROUND_Y, "seed":seed,
+        "stage_id":stage_id, "width":width, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
-        "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
+        "legacy_layout":legacy, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
         "transition_steps":transition_steps,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,

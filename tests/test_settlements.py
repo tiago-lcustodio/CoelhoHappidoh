@@ -33,7 +33,7 @@ class SettlementTests(unittest.TestCase):
         c=Campaign(seed=786)
         self.assertEqual(len(SITES),8)
         self.assertEqual(sum(bool(s.market) for s in SITES),4)
-        self.assertEqual([s.id for s in SITES if s.available(c)],["posto_bosque"])
+        self.assertEqual([s.id for s in SITES if s.available(c)],[])
         for site in SITES:
             for n in c.nodes.values():
                 self.assertGreater(math.dist(project(site.position),n.position),32)
@@ -42,8 +42,12 @@ class SettlementTests(unittest.TestCase):
             for npc in site.residents:
                 self.assertIn(npc.key,NPC_NAMES)
                 self.assertIn(npc.key,PALETTES)
+        self.assertIsNone(nearest_market(c,20))
+        complete_until(c,1)
         self.assertEqual(nearest_market(c,20).id,"posto_bosque")
         complete_until(c,5)
+        self.assertFalse(SITE_BY_ID["posto_leste"].available(c))
+        complete_until(c,6)
         self.assertTrue(SITE_BY_ID["posto_leste"].available(c))
         self.assertFalse(SITE_BY_ID["posto_sul"].available(c))
         complete_until(c,20)
@@ -51,6 +55,28 @@ class SettlementTests(unittest.TestCase):
         self.assertEqual(len(c.completed),16)
         self.assertEqual(c.total_score,1600)
         self.assertTrue(c.finished)
+
+    def test_connections_do_not_cover_unrelated_markers(self):
+        c=Campaign()
+        points={k:n.position for k,n in c.nodes.items()}
+        points.update({s.id:project(s.position) for s in SITES})
+        paths=[(r.source,r.target,[points[r.source],*r.bends,points[r.target]]) for r in c.routes]
+        paths.extend((s.id,c.node_for_stage(s.anchor),[points[s.id],points[c.node_for_stage(s.anchor)]]) for s in SITES)
+        def orient(a,b,c):
+            return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+        for i,(a,b,path) in enumerate(paths):
+            for c,d,other in paths[i+1:]:
+                if len({a,b,c,d})<4:continue
+                for u,v in zip(path,path[1:]):
+                    for x,y in zip(other,other[1:]):
+                        self.assertFalse(orient(u,v,x)*orient(u,v,y)<0 and orient(x,y,u)*orient(x,y,v)<0,(a,b,c,d))
+        for a,b,path in paths:
+            for (x,y),(u,v) in zip(path,path[1:]):
+                dx,dy=u-x,v-y
+                for k,(cx,cy) in points.items():
+                    if k in (a,b):continue
+                    t=max(0,min(1,((cx-x)*dx+(cy-y)*dy)/(dx*dx+dy*dy)))
+                    self.assertGreater(math.hypot(cx-x-t*dx,cy-y-t*dy),19,(a,b,k))
 
     def test_upgrades_replace_and_do_not_stack(self):
         c=Campaign()
@@ -107,9 +133,12 @@ class SettlementTests(unittest.TestCase):
                 first=SITE_BY_ID["posto_bosque"]
                 click(g.map_view.point(project(first.position)))
                 click(g.map_view.start_rect.center)
+                self.assertEqual(g.state,"MAP")
+                complete_until(g.campaign,1)
+                click(g.map_view.start_rect.center)
                 self.assertEqual(g.state,"SETTLEMENT")
                 self.assertTrue(first.visited(g.campaign))
-                self.assertEqual(len(g.campaign.completed),0)
+                self.assertEqual(len(g.campaign.completed),1)
                 self.assertEqual(g.campaign.journey.attempts,0)
                 g.settlement_view.draw(g.screen,g.street,"happidoh",g.campaign,0)
                 g.street.x=ACTOR_X[0]
@@ -134,7 +163,7 @@ class SettlementTests(unittest.TestCase):
                 press(pygame.K_ESCAPE)
                 self.assertEqual(g.state,"MAP")
                 self.assertEqual(g.campaign.focus,"aurenval")
-                complete_until(g.campaign,5)
+                complete_until(g.campaign,6)
                 g.campaign.inventory.collect(6,"test:dispatch","dispatch")
                 click(g.map_view.point(project(SITE_BY_ID["posto_leste"].position)))
                 press(pygame.K_RETURN)
@@ -148,7 +177,7 @@ class SettlementTests(unittest.TestCase):
                 self.assertEqual(g.campaign.inventory.goods["dispatch"],0)
                 loaded=SaveStore(path).load()[0][0]
                 self.assertEqual(totals(loaded)["settlements"],2)
-                self.assertEqual(len(loaded.completed),4)
+                self.assertEqual(len(loaded.completed),5)
                 self.assertEqual(loaded.inventory.coins,38)
                 self.assertEqual(g.campaign.journey.attempts,0)
                 press(pygame.K_ESCAPE)

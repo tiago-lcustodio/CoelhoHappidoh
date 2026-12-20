@@ -141,7 +141,8 @@ class TreasureTests(unittest.TestCase):
                 press_r()
                 g.return_to_map()
                 g.state="MAP"
-                g.open_shop()
+                g.campaign.complete(g.campaign.start,100)
+                self.assertTrue(g.open_shop())
                 kind=next(k for k,v in inv.goods.items() if v)
                 g.shop_focus=g.inventory_view.rows.index("sell:"+kind)
                 g.inventory_view.draw(g.screen,g.campaign,g.player.char_id,g.shop_focus,"")
