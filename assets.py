@@ -1,0 +1,189 @@
+"""Gerenciador gráfico central: atlas, rigs e fallback procedural da v7."""
+from collections import OrderedDict
+import json
+import logging
+import math
+from pathlib import Path
+
+import pygame
+import sprites as legacy
+from animation import Rig, rotate_offset
+
+ART_DIR = Path(__file__).resolve().parent / "art"
+LOG = logging.getLogger(__name__)
+FRAME_RATE = 30
+
+
+class SurfaceCache:
+    """LRU limitado por quantidade: superfícies retornadas são somente leitura."""
+    def __init__(self, capacity=384):
+        if capacity < 1:
+            raise ValueError("Capacidade deve ser positiva")
+        self.capacity = capacity
+        self.items = OrderedDict()
+        self.hits = self.misses = 0
+
+    def get(self, key, factory):
+        if key in self.items:
+            self.hits += 1
+            self.items.move_to_end(key)
+            return self.items[key]
+        self.misses += 1
+        result = factory()
+        self.items[key] = result
+        if len(self.items) > self.capacity:
+            self.items.popitem(last=False)
+        return result
+
+
+class AssetManager:
+    def __init__(self, directory=None, preview=False, capacity=384):
+        self.directory = Path(directory) if directory is not None else ART_DIR
+        self.preview = preview
+        self.cache = SurfaceCache(capacity)
+        self.atlas = None
+        self.regions = {}
+        self.rigs = {}
+        self.actors = {}
+        self.errors = []
+        self._load()
+
+    def _warn(self, message):
+        if message not in self.errors:
+            self.errors.append(message)
+            LOG.warning(message)
+
+    def _load(self):
+        try:
+            data = json.loads((self.directory / "atlas.json").read_text(encoding="utf-8"))
+            if data["schema"] != 1:
+                raise ValueError("Versão de manifesto desconhecida")
+            image = pygame.image.load(str(self.directory / data["image"]))
+            if pygame.display.get_surface() is not None:
+                image = image.convert_alpha()
+            regions = {}
+            for name, coords in data["regions"].items():
+                rect = pygame.Rect(coords)
+                if rect.width <= 0 or rect.height <= 0 or not image.get_rect().contains(rect):
+                    raise ValueError(f"Região inválida: {name}")
+                regions[name] = rect
+            rigs = {name: Rig(rig) for name, rig in data.get("rigs", {}).items()}
+            for rig in rigs.values():
+                for bone in rig.bones.values():
+                    if bone["region"] not in regions:
+                        raise ValueError(f"Região ausente: {bone['region']}")
+            actors = dict(data.get("actors", {}))
+            if self.preview:
+                actors.update(data.get("preview_actors", {}))
+            if any(rig not in rigs for rig in actors.values()):
+                raise ValueError("Ator referencia rig inexistente")
+            self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
+            self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
+
+    def region(self, name):
+        """Retorna área recortada do atlas, ou None quando indisponível."""
+        if self.atlas is None or name not in self.regions:
+            return None
+        return self.cache.get(("region", name), lambda: self.atlas.subsurface(self.regions[name]).copy())
+
+    @staticmethod
+    def _facing(facing):
+        return -1 if facing < 0 else 1
+
+    def _rig_sprite(self, rig_name, facing, state, sample):
+        rig = self.rigs[rig_name]
+        surf = pygame.Surface(rig.size, pygame.SRCALPHA)
+        # Ordem de pintura independente da ordem hierárquica.
+        world = rig.world_pose(state, sample)
+        for name in rig.order:
+            bone = rig.bones[name]
+            x,y,angle = world[name]
+            original = self.region(bone["region"])
+            angle = round(angle, 2)
+            rotated = pygame.transform.rotate(original, angle)
+            # A rotação ocorre ao redor do centro da superfície. Corrigir para
+            # o pivô definido pelo artista (ombro, joelho, orelha etc).
+            ox,oy = bone["pivot"]
+            dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
+            dest = rotated.get_rect(center=(round(x+dx),round(y+dy)))
+            surf.blit(rotated, dest)
+        return pygame.transform.flip(surf, True, False) if facing < 0 else surf
+
+    def _legacy_time(self, state, time_s):
+        if state in ("jump", "fall", "attack", "crouch", "dash"):
+            return 0
+        # Aproximadamente cinco ciclos de caminhada; demais poses preservam
+        # respiração/piscadas por uma janela longa, sem cache infinito.
+        duration = 10*math.pi/11.2 if state == "walk" else 12.0
+        return int((max(0.0, time_s) % duration)*FRAME_RATE)
+
+    def _hero_key(self, char_id, facing, state, time_s, state_t):
+        facing = self._facing(facing)
+        rig_name = self.actors.get("hero:"+char_id)
+        if rig_name is not None:
+            rig = self.rigs[rig_name]
+            t = rig.sample_time(state, state_t if state_t is not None else time_s)
+            frame = round(t*FRAME_RATE)
+            return ("rig", rig_name, facing, state, frame)
+        return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
+
+    def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):
+        key = self._hero_key(char_id, facing, state, time_s, state_t)
+        kind, name, facing, state, frame = key
+        if kind == "rig":
+            return self.cache.get(key, lambda: self._rig_sprite(name, facing, state, frame/FRAME_RATE))
+        return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
+
+    def scaled_hero(self, char_id, facing, state, time_s, size):
+        key = self._hero_key(char_id, facing, state, time_s, None)
+        return self.cache.get(("scaled", key, tuple(size)), lambda:
+                              pygame.transform.smoothscale(self.hero(char_id, facing, state, time_s), size))
+
+    def portrait(self, char_id, size=52):
+        key = ("portrait", char_id, size)
+        def create():
+            sprite = self.hero(char_id)
+            # Enquadramento histórico das artes legadas; demonstração usa cabeça central.
+            crop = (30,0,52,52) if "hero:"+char_id in self.actors else (20,0,52,52)
+            return pygame.transform.smoothscale(sprite.subsurface(crop), (size,size))
+        return self.cache.get(key, create)
+
+    def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
+        rig_name = self.actors.get("enemy:"+kind)
+        if rig_name is not None:
+            rig = self.rigs[rig_name]
+            t = rig.sample_time(ai_state, state_t if state_t is not None else frame/6)
+            key = ("rig", rig_name, self._facing(facing), ai_state, round(t*FRAME_RATE))
+            return self.cache.get(key, lambda: self._rig_sprite(rig_name, key[2], ai_state, key[4]/FRAME_RATE))
+        key = ("enemy", kind, self._facing(facing), int(frame)%2, ai_state)
+        return self.cache.get(key, lambda: legacy.make_enemy_sprite(*key[1:]))
+
+
+_manager = None
+
+
+def configure_assets(preview=False):
+    global _manager
+    _manager = AssetManager(preview=preview)
+    return _manager
+
+
+def get_assets():
+    global _manager
+    if _manager is None:
+        _manager = AssetManager()
+    return _manager
+
+
+# Fachada compatível com chamadas antigas.
+def make_oleake_sprite(char_id, facing=1, state="idle", anim_t=0.0, state_t=None):
+    return get_assets().hero(char_id, facing, state, anim_t, state_t)
+
+
+def make_enemy_sprite(kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
+    return get_assets().enemy(kind, facing, frame, ai_state, state_t)
+
+
+def make_portrait(char_id, size=52):
+    return get_assets().portrait(char_id, size)

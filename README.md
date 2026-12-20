@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.08.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.08.1)
+
+## v0.08.1 — Infraestrutura de arte
+
+- Gerenciador de assets com atlas PNG e manifesto JSON, cache LRU limitado e fallback procedural.
+- Sistema de articulações com pivôs, hierarquia, interpolação de poses e clipes animados.
+- Fonte vetorial SVG original e exportador Inkscape opcional (não é necessário para jogar).
+- A arte normal permanece intacta. Para experimentar o rig provisório do Happidoh, execute `python main.py --art-preview`.
+- Documentação da arquitetura gráfica em [art/README.md](art/README.md). Redesign visual definitivo na v0.08.2.
 
 ## v0.08.0 — Estabilização técnica
 

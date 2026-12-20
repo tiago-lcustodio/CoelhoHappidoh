@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.0 — Estabilização técnica)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.1 — Infraestrutura gráfica)."""
 
 import sys
 from copy import deepcopy
@@ -10,17 +10,19 @@ from constants import (
     CHARACTERS, CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
-from sprites import make_oleake_sprite, make_portrait
+from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
 from levels import build_level, draw_background, draw_platform, draw_props
 
 
 class Game:
-    def __init__(self):
+    def __init__(self, art_preview=False):
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption(f"Coelho Happidoh: A Crise Naval de Nogard — v{VERSION}")
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        configure_assets(preview=art_preview)
+        self.art_preview = art_preview
         self.clock = pygame.time.Clock()
         self.sounds = SoundManager()
 
@@ -358,8 +360,11 @@ class Game:
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
         self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
+        if self.art_preview:
+            notice = self.f_sm.render("Modo de demonstração técnica de arte — Happidoh articulado", True, GOLD)
+            self.screen.blit(notice, (WIDTH // 2 - notice.get_width() // 2, 455))
         for i, cid in enumerate(CHAR_ORDER):
-            spr = pygame.transform.scale(make_oleake_sprite(cid, 1, "idle_front", self.time_s + i * 0.7), (140, 122))
+            spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
             self.screen.blit(spr, (WIDTH // 2 - 245 + i * 175, 495))
 
     def draw_select(self):
@@ -376,7 +381,7 @@ class Game:
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
             st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle")
-            spr = pygame.transform.scale(make_oleake_sprite(cid, 1, st_anim, self.time_s + i), (148, 128))
+            spr = get_assets().scaled_hero(cid, 1, st_anim, self.time_s + i, (148, 128))
             self.screen.blit(spr, (card.centerx - 74, card.y + 18))
             nm = self.f_sub.render(c["name"], True, GOLD if selected else WHITE)
             rl = self.f_sm.render(c["role"], True, (186, 206, 224))
@@ -543,4 +548,4 @@ class Game:
 
 
 if __name__ == "__main__":
-    Game().run()
+    Game(art_preview="--art-preview" in sys.argv[1:]).run()

@@ -6,7 +6,7 @@ import math
 import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
-from sprites import make_oleake_sprite, make_enemy_sprite
+from assets import make_oleake_sprite, make_enemy_sprite
 
 
 class FloatingText:
@@ -456,6 +456,7 @@ class Player:
         self.knockback_vx = 0.0
         self.blocking = False
         self.anim_t = 0.0
+        self.state_t = 0.0
         self.idle_time = 0.0
         self.step_dust_cd = 0.0
         self.state = "idle"
@@ -489,6 +490,7 @@ class Player:
 
     def update(self, dt, keys, mouse_buttons, solid_platforms, moving_plats, crumble_plats, wind_push, sounds):
         self.anim_t += dt
+        previous_state = self.state
         self.just_landed = False
         was_on_ground = self.on_ground
         all_rects = solid_rects(solid_platforms, moving_plats, crumble_plats)
@@ -631,6 +633,7 @@ class Player:
         else:
             self.idle_time += dt
             self.state = "idle_front" if self.idle_time > 2.4 else "idle"
+        self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
         if self.jumps_left > 0:
@@ -696,7 +699,7 @@ class Player:
     def draw(self, surf, cam_x):
         if self.invuln > 0 and int(self.invuln * 20) % 2 == 0:
             return
-        spr = make_oleake_sprite(self.char_id, self.facing, self.state, self.anim_t)
+        spr = make_oleake_sprite(self.char_id, self.facing, self.state, self.anim_t, self.state_t)
         draw_x = self.rect.centerx - int(round(cam_x)) - 56
         draw_y = self.rect.bottom - 90
         surf.blit(spr, (draw_x, draw_y))
@@ -731,6 +734,7 @@ class Enemy:
         self.pts = pts
         self.facing = -1
         self.anim_t = 0.0
+        self.state_t = 0.0
         self.hit_flash = 0.0
         self.knockback_vx = 0.0
         self.shoot_cd = 1.6
@@ -741,6 +745,7 @@ class Enemy:
         if self.hit_flash > 0:
             self.hit_flash -= dt
         self.anim_t += dt * 6
+        previous_state = self.ai_state
 
         if abs(self.knockback_vx) > 0.1:
             self.pos_x += self.knockback_vx * dt * 60
@@ -825,6 +830,7 @@ class Enemy:
             self.facing = -1
             if self.ai_state in ("retreat", "attack"):
                 self.ai_state = "patrol"
+        self.state_t = self.state_t + dt if self.ai_state == previous_state else 0.0
 
     @property
     def deals_contact_damage(self):
@@ -843,7 +849,7 @@ class Enemy:
         return self.hp <= 0
 
     def draw(self, surf, cam_x):
-        spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, self.ai_state)
+        spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, self.ai_state, self.state_t)
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
