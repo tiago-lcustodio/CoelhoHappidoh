@@ -3,6 +3,8 @@ from pathlib import Path
 import pygame
 from constants import CHARACTERS, GOLD, WHITE, UI_BORDER
 from assets import get_assets
+from quests import NPC_NAMES
+from npc_art import npc_sprite
 
 
 class DialogueView:
@@ -36,7 +38,7 @@ class DialogueView:
         screen.blit(overlay, (0, 0))
         line = scene.lines[index]
         speaker = line.speaker
-        name = CHARACTERS[speaker]["name"] if speaker in CHARACTERS else "Vigia de Aurenval"
+        name = CHARACTERS[speaker]["name"] if speaker in CHARACTERS else NPC_NAMES.get(speaker,"Vigia de Aurenval")
         self._text(screen, self.title, scene.title, GOLD, (66, 32))
         self._text(screen, self.small, scene.location, WHITE, (68, 76))
 
@@ -51,6 +53,8 @@ class DialogueView:
             pygame.draw.rect(screen, GOLD if active else (75, 80, 78), rect, 2, border_radius=12)
             if actor == "vigia":
                 sprite = self.watchman
+            elif actor in NPC_NAMES:
+                sprite = npc_sprite(actor,(174,232))
             else:
                 sprite = get_assets().scaled_hero(actor, 1, "idle_front", time_s, (240, 240))
             if not active:

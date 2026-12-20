@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.15.0 — Provisões e comércio)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.16.0 — Vozes de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -15,6 +15,10 @@ from campaign import Campaign
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS
 from inventory_view import InventoryView
+from quests import QUESTS, NPC_NAMES
+from journal_view import JournalView
+from npc_art import npc_sprite
+from story import Scene, Line
 from item_art import item_symbol
 from campaign_view import CampaignView
 from dialogue_view import DialogueView
@@ -48,6 +52,9 @@ class Game:
         self.campaign = Campaign()
         self.map_view = CampaignView()
         self.inventory_view = InventoryView()
+        self.journal_view = JournalView()
+        self.journal_return = 'MAP'
+        self.journal_focus = 1
         self.shop_focus = 0
         self.shop_return = 'MAP'
         self.shop_message = ''
@@ -104,6 +111,8 @@ class Game:
         for pk in self.level["pickups"]:
             if pk.kind in ("coin", *CONSUMABLES) and inv.claimed(stage_meta["id"], getattr(pk, "xp_key", None)):
                 pk.collected = True
+            if pk.kind == "record" and f"record:{pk.record_index}" in self.campaign.journal.facts[stage_meta["id"]]:
+                pk.collected = True
         self.level_up_timer = 0.0
         self.player.score = snapshot["score"] if snapshot else self.total_score
         self.player.scrolls = snapshot["scrolls"] if snapshot else 0
@@ -118,6 +127,8 @@ class Game:
         self.shake_mag = 0
         self.fade_alpha = 255.0
         self.celebration_t = 0.0
+        self.quest_notice = ''
+        self.quest_notice_timer = 0.0
         self.state = "PLAY"
 
     def enter_map_node(self):
@@ -160,14 +171,19 @@ class Game:
         self.state = "DIALOGUE" if scene else continuation
 
     def advance_dialogue(self):
-        if self.state != "DIALOGUE" or self.dialogue is None:
+        if self.state not in ("DIALOGUE", "FIELD_DIALOGUE") or self.dialogue is None:
             return
         self.sounds.play("select")
         if self.dialogue_index + 1 < len(self.dialogue.lines):
             self.dialogue_index += 1
             return
         scene = self.dialogue
-        self.campaign.story.finish(scene)
+        if self.state == "FIELD_DIALOGUE":
+            stage = self.level["stage_id"]
+            self.campaign.journal.accept(stage)
+            self.check_quest()
+        else:
+            self.campaign.story.finish(scene)
         self.state = self.dialogue_return
         self.dialogue = None
         self.dialogue_return = None
@@ -195,6 +211,54 @@ class Game:
             self.sounds.play("level_up")
             self.spawn_burst(p.rect.centerx, p.rect.centery, GOLD, 28)
         return result
+
+    def open_journal(self):
+        self.journal_return = self.state
+        self.journal_focus = self.level["stage_id"] if self.state=="PLAY" else self.campaign.nodes[self.campaign.focus].stage_id
+        if self.journal_focus not in QUESTS:
+            self.journal_focus = next(iter(QUESTS))
+        self.state = "JOURNAL"
+        self.sounds.set_rain_volume(0.0)
+
+    def nearby_npc(self):
+        npc = self.level.get("npc")
+        return npc if npc and self.player.rect.inflate(132,54).colliderect(npc["rect"]) else None
+
+    def talk_to_npc(self):
+        if self.state != "PLAY" or self.player.hp<=0 or not self.nearby_npc():
+            return False
+        stage = self.level["stage_id"]
+        q = QUESTS[stage]
+        journal = self.campaign.journal
+        state = journal.status(stage)
+        if state == "complete":
+            lines = (Line(q.npc,"Obrigado pela ajuda. Os relatos ficarão no diário do grupo."),)
+        elif state == "active":
+            lines = (Line(q.npc,"Ainda há trabalho pela frente. Consulte os objetivos no diário (J)."),)
+        else:
+            lines = (Line(q.npc,q.briefing),Line(self.player.char_id,"Vou procurar. Registrarei o que encontrar no caminho."))
+        self.dialogue = Scene(f"field:{stage}",q.title,STAGE_INFO[self.stage_idx]["name"],lines)
+        self.dialogue_index = 0
+        self.dialogue_return = "PLAY"
+        self.state = "FIELD_DIALOGUE"
+        self.sounds.set_rain_volume(0.0)
+        return True
+
+    def check_quest(self):
+        stage = self.level["stage_id"]
+        if self.campaign.journal.finish(stage):
+            q = QUESTS[stage]
+            p = self.player
+            self.collect_resource(f"quest:{stage}","coin",q.coins,p.rect.centerx,p.rect.top-62)
+            self.award_xp(f"quest:{stage}",q.xp)
+            self.floating_texts.append(FloatingText(p.rect.centerx,p.rect.top-84,"Missão concluída!",GOLD,2.2))
+            self.sounds.play("checkpoint")
+            self.quest_notice = f"Missão concluída: {q.title}"
+            self.quest_notice_timer = 3.5
+
+    def observe_quest(self,event):
+        if self.campaign.journal.observe(self.level["stage_id"],event):
+            self.check_quest()
 
     def collect_resource(self, event, kind, amount, x, y):
         gained = self.campaign.inventory.collect(self.level["stage_id"], event, kind, amount)
@@ -302,8 +366,17 @@ class Game:
                         self.state = "PARTY"
                     elif ev.key == pygame.K_i:
                         self.open_shop()
+                    elif ev.key == pygame.K_j:
+                        self.open_journal()
                     elif ev.key == pygame.K_ESCAPE:
                         self.state = "TITLE"
+                elif self.state == "JOURNAL":
+                    if ev.key in (pygame.K_ESCAPE,pygame.K_j):
+                        self.state = self.journal_return
+                    elif ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
+                        stages = list(QUESTS)
+                        step = -1 if ev.key in (pygame.K_UP,pygame.K_w) else 1
+                        self.journal_focus = stages[(stages.index(self.journal_focus)+step)%len(stages)]
                 elif self.state == "SHOP":
                     if ev.key in (pygame.K_ESCAPE, pygame.K_i):
                         self.state = self.shop_return
@@ -322,9 +395,14 @@ class Game:
                         self.open_shop()
                     elif ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
                         self.state = "MAP"
-                elif self.state == "DIALOGUE":
+                elif self.state in ("DIALOGUE","FIELD_DIALOGUE"):
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.advance_dialogue()
+                    elif self.state=="FIELD_DIALOGUE" and ev.key==pygame.K_ESCAPE:
+                        self.state="PLAY"
+                        self.dialogue=None
+                        self.dialogue_return=None
+                        self.dialogue_index=0
                 elif self.state == "SELECT":
                     if ev.key in (pygame.K_LEFT, pygame.K_a):
                         self.cycle_hero(-1)
@@ -343,6 +421,10 @@ class Game:
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
+                    elif ev.key == pygame.K_r:
+                        self.talk_to_npc()
+                    elif ev.key == pygame.K_j:
+                        self.open_journal()
                     elif ev.key == pygame.K_1:
                         self.use_supply("bandage")
                     elif ev.key == pygame.K_2:
@@ -388,9 +470,19 @@ class Game:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
-            if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "DIALOGUE" and ev.button == 1:
+            if ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("DIALOGUE","FIELD_DIALOGUE") and ev.button == 1:
                 if self.dialogue_view.next_rect.collidepoint(ev.pos):
                     self.advance_dialogue()
+                continue
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "JOURNAL" and ev.button==1:
+                if self.journal_view.back.collidepoint(ev.pos):
+                    self.state=self.journal_return
+                else:
+                    for stage,rect in zip(QUESTS,self.journal_view.rows):
+                        if rect.collidepoint(ev.pos):
+                            self.journal_focus=stage
+                            break
+                continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SHOP" and ev.button == 1:
                 if self.inventory_view.back_rect.collidepoint(ev.pos):
                     self.state = self.shop_return
@@ -415,6 +507,8 @@ class Game:
                 if node is not None:
                     self.campaign.focus = node
                     self.sounds.play("select")
+                elif self.map_view.journal_rect.collidepoint(ev.pos):
+                    self.open_journal()
                 elif self.map_view.shop_rect.collidepoint(ev.pos):
                     self.open_shop()
                 elif self.map_view.party_rect.collidepoint(ev.pos):
@@ -508,6 +602,7 @@ class Game:
         if self.hint_timer > 0:
             self.hint_timer -= dt
         self.level_up_timer = max(0.0, self.level_up_timer - dt)
+        self.quest_notice_timer = max(0.0,self.quest_notice_timer-dt)
 
         for mp in self.level["moving_plats"]:
             mp.update(dt)
@@ -529,6 +624,7 @@ class Game:
             discovered = self.level.setdefault("discovered_tunnels",set())
             if tunnel["index"] not in discovered:
                 discovered.add(tunnel["index"])
+                self.observe_quest("gallery")
                 self.award_xp(f'tunnel:{tunnel["index"]}', TUNNEL_XP)
                 self.collect_resource(f'tunnel:{tunnel["index"]}', "coin", 8, self.player.rect.centerx, self.player.rect.top-62)
                 self.floating_texts.append(FloatingText(self.player.rect.centerx,self.player.rect.top-8,
@@ -583,6 +679,14 @@ class Game:
                         self.collect_resource(getattr(pk, "xp_key", None), "scroll", 1, pk.rect.centerx, pk.rect.top-50)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+100", GOLD))
+                    elif pk.kind == "record":
+                        event=f"record:{pk.record_index}"
+                        if self.campaign.journal.observe(self.level["stage_id"],event):
+                            title=QUESTS[self.level["stage_id"]].records[pk.record_index][0]
+                            self.quest_notice=f"Registro: {title}"
+                            self.quest_notice_timer=3.5
+                            self.spawn_burst(pk.rect.centerx,pk.rect.centery,TEAL,12)
+                            self.check_quest()
                     elif pk.kind in ("coin", *CONSUMABLES):
                         self.collect_resource(getattr(pk, "xp_key", None), pk.kind, POUCH_COINS if pk.kind=="coin" else 1, pk.rect.centerx, pk.rect.top-12)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
@@ -617,6 +721,7 @@ class Game:
                             self.player.score += en.pts
                             self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                             self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
+                            self.observe_quest(f"defeat:{en.kind}")
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
                             self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -651,6 +756,7 @@ class Game:
                     self.player.score += en.pts
                     self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                     self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
+                    self.observe_quest(f"defeat:{en.kind}")
                     self.sounds.play("kill")
                     self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
                     self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -791,6 +897,21 @@ class Game:
             hz.draw(self.screen, shake_cam)
         for pk in self.level["pickups"]:
             pk.draw(self.screen, shake_cam)
+        npc=self.level.get("npc")
+        if npc:
+            r=npc["rect"].move(-int(shake_cam),0)
+            if -100<r.centerx<WIDTH+100:
+                # Pequena lanterna de acampamento e personagem sem colisão.
+                pygame.draw.ellipse(self.screen,(43,39,33),(r.x-20,r.bottom-6,r.width+40,12))
+                self.screen.blit(npc_sprite(npc["key"],(68,90)),(r.centerx-34,r.bottom-90))
+                state=self.campaign.journal.status(self.level["stage_id"])
+                marker=self.f_ui.render("!" if state=="open" else "✓" if state=="complete" else "…",True,GOLD)
+                self.screen.blit(marker,(r.centerx-marker.get_width()//2,r.top-28))
+                if self.nearby_npc() and self.state=="PLAY":
+                    label=self.f_sm.render("R • "+NPC_NAMES[npc["key"]],True,WHITE)
+                    box=label.get_rect(midbottom=(r.centerx,r.top-30)).inflate(14,8)
+                    pygame.draw.rect(self.screen,UI_BG,box,border_radius=5)
+                    self.screen.blit(label,label.get_rect(center=box.center))
         for en in self.level["enemies"]:
             if en.rect.right >= shake_cam - 80 and en.rect.left <= shake_cam + WIDTH + 80:
                 en.draw(self.screen, shake_cam)
@@ -897,6 +1018,20 @@ class Game:
         if self.level_up_timer > 0:
             toast = self.f_ui.render(f"NÍVEL {p.level}! Vida, ataque e stamina +", True, GOLD)
             self.screen.blit(toast, (16, 214))
+        stage=self.level["stage_id"]
+        journal=self.campaign.journal
+        if stage in journal.accepted and stage not in journal.completed:
+            q=QUESTS[stage]
+            box=pygame.Rect(WIDTH-318,106,300,88)
+            pygame.draw.rect(self.screen,UI_BG,box,border_radius=7)
+            pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=7)
+            self.screen.blit(self.f_sm.render(q.title+" • J",True,GOLD),(box.x+10,box.y+8))
+            for i,(event,label) in enumerate(q.objectives):
+                done=event in journal.facts[stage]
+                self.screen.blit(self.f_sm.render(("OK • " if done else "— ")+label,True,GREEN if done else WHITE),(box.x+10,box.y+32+i*22))
+        if self.quest_notice_timer>0:
+            toast=self.f_ui.render(self.quest_notice,True,GOLD)
+            self.screen.blit(toast,(WIDTH//2-toast.get_width()//2,209))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
             for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. especial",
@@ -949,6 +1084,11 @@ class Game:
             elif self.state == "DIALOGUE":
                 self.map_view.draw(self.screen, self.campaign)
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
+            elif self.state == "FIELD_DIALOGUE":
+                self.draw_play()
+                self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
+            elif self.state == "JOURNAL":
+                self.journal_view.draw(self.screen,self.campaign,self.journal_focus)
             elif self.state == "SELECT":
                 self.draw_select()
             elif self.state == "PARTY":

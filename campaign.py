@@ -9,6 +9,7 @@ import random
 from story import StoryProgress
 from progression import Progression
 from inventory import Inventory
+from quests import QuestJournal
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,7 @@ class Campaign:
         self.story = StoryProgress()
         self.progress = Progression()
         self.inventory = Inventory()
+        self.journal = QuestJournal()
         self.focus = start
 
     def seed_for_stage(self, stage_id):

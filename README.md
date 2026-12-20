@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.15.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.16.0)
+
+## v0.16.0 — Vozes de Oleakia
+
+- Cinco contatos no começo das fases, com indicação visual e conversa opcional (R), incluindo Rima Vel, Tima Oren e três interlocutores genéricos. Diálogos podem ser ignorados ou fechados com ESC; não bloqueiam a campanha.
+- Cinco missões secundárias: galerias, registros dispersos, defesa das passagens contra soldados e verificação de acessos. Os objetivos podem ser encontrados antes de aceitar a missão; a recompensa é automática quando ambos os objetivos e o diálogo forem concluídos. Moedas e XP são creditados uma vez por campanha.
+- Dez registros recuperáveis (dois por fase), em passarelas e galerias acessíveis a todos os heróis; não são pergaminhos negociáveis. Diário (J no mapa ou na fase), objetivos, registros recuperados e estado das missões; o jogo pausa durante leitura/conversa.
+- Arte original vetorial desenhada por formas/cache com vestuário e acessórios diferenciados, contextualizada por atividade. NPCs são não combatentes sem colisão.
+- Missões, registros e recompensas persistem durante a sessão mesmo em derrotas e revisitas. Nova campanha limpa o diário. Preços e XP seguem provisórios.
+- Continuidade baseada no Registro Geral de Virtude v2.22, com distinção entre referências e adaptação (ver LORE.md). A Wikia pública não foi diretamente acessível; encontros e diálogos de 786 são provisórios.
 
 ## v0.15.0 — Provisões e comércio
 

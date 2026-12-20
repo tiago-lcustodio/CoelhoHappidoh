@@ -1,0 +1,30 @@
+# Continuidade narrativa — Coelho Happidoh
+
+A campanha provisória situa-se durante a tensão naval de 786 da III Era, não
+no marco editorial de 788. Os acontecimentos específicos, diálogos e missões
+do jogo são adaptações originais para homologação, não afirmações de cânone.
+
+Referência consultada: **Registro Geral de Virtude v2.22**, pp. 21, 27, 65,
+243 (e fichas localizadas de Rima Vel, pp. 41 e 89). A Wikia pública não pôde
+ser acessada nas buscas realizadas. O registro confirma:
+
+- Aurenval é região de coleta, refúgio e passagem; Oleakia reúne comunidades
+  e assembleias com competências próprias. Ima Olek coordena, não possui
+  cada toca. Rima Vel está documentada em 785 como anfitriã e interlocutora
+  de Maelis Varen. Sua presença de gameplay em 786 é uma adaptação.
+- Tima Oren é conferente de reservas comunitárias (ficha adjacente PN-21).
+  Sua presença durante a crise de 786 não foi confirmada; é uma adaptação
+  provisória. Pelagem clara, pontas castanhas e traje verde-musgo orientam a arte.
+- Happidoh reconhece acessos; Forty organiza a defesa e Form verifica relatos.
+  A defesa não autoriza ataques a pescadores. Os três NPCs restantes
+  (pescador, vigia, refugiado) são figuras genéricas de gameplay.
+- O conflito de 786 envolve ancoradouros, taxas e passagens, com acordo
+  provisório posterior. Não confundir todos os moradores de Nogard com
+  seus comandos militares. Os registros do diário são anotações ficcionais
+  sobre esses temas; não são transcrições da Wikia nem documentos canônicos.
+- A fortaleza da fase 5 e a travessia atual continuam cenários provisórios.
+  A expansão de 20 fases deverá conciliar o mapa e a cronologia, reservando
+  a ilha de Nogard quando adequado e não estabelecendo conquista definitiva.
+- O contador de moedas é uma abstração de troca, não moeda soberana oleake.
+
+O material de referência privado não foi copiado para o repositório.

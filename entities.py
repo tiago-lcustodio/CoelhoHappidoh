@@ -426,6 +426,10 @@ class Pickup:
             return
         x = self.rect.x - int(round(cam_x))
         y = self.rect.y
+        if self.kind == 'record':
+            pygame.draw.circle(surf, (105,185,190), (x+11,y+11), 15, 2)
+            surf.blit(item_symbol('scroll',28),(x-3,y-3))
+            return
         if self.kind in ('coin', 'bandage', 'tonic'):
             surf.blit(item_symbol(self.kind, 28), (x-3, y-3))
             return

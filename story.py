@@ -24,7 +24,7 @@ class Scene:
 INTRO = Scene("intro", "O chamado da costa", "Bosque de Aurenval", (
     Line("vigia", "Happidoh! Os caminhos da costa já não são seguros. Chegaram relatos de patrulhas de Nogard nas trilhas."),
     Line("happidoh", "Vou conferir os acessos. Primeiro precisamos saber por onde ainda é possível passar."),
-    Line("vigia", "Cuide-se no bosque. As comunidades contam com quem conhece estas terras."),
+    Line("vigia", "As tocas têm suas próprias assembleias. Defenda os acessos, mas não ataque pescadores nem moradores."),
 ))
 ROUTES = Scene("routes", "Uma decisão no caminho", "Saída de Aurenval", (
     Line("happidoh", "O bosque ficou para trás. Posso seguir pelas clareiras a leste ou descer até as dunas do sul."),
@@ -50,7 +50,7 @@ FORM = Scene("form", "O peso dos relatos", "Antes da fortaleza de Nogard", (
 ), "form")
 ENDING = Scene("ending", "O primeiro arco", "Fortaleza de Nogard", (
     Line("forty", "A fortaleza foi vencida. Por enquanto, podemos respirar."),
-    Line("form", "Ainda há muito a investigar. O que vimos aqui não explica toda a crise."),
+    Line("form", "Ainda há muito a investigar. Precisamos verificar as cobranças, as retenções e as passagens contestadas."),
     Line("happidoh", "Vamos guardar o que aprendemos e voltar ao mapa. As outras trilhas ainda podem esconder respostas."),
 ))
 

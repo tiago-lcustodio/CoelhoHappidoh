@@ -8,6 +8,7 @@ from constants import STAGE_INFO
 import forest_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
 from enemy_design import PROFILES, roster, forced_unit
+from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
                           RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES)
 
@@ -209,6 +210,17 @@ def build_level(stage_id, seed=None):
     for tunnel in tunnels:
         deck = tunnel["deck"]
         loot(pygame.Rect(deck.left+int(deck.width*.40),LOWER_Y,22,20),"tonic","lower")
+    # Contato no início do trecho sem inimigos; registros em pontos estáveis
+    # e acessíveis a todos (primeira passarela e primeira galeria).
+    npc = None
+    if stage_id in QUESTS:
+        npc = {"key": QUESTS[stage_id].npc, "rect": pygame.Rect(244,ground[0].top-84,55,84)}
+        upper = ledges[0][0]
+        record = loot(pygame.Rect(upper.left+14,upper.top,22,20),"record","upper")
+        record.record_index = 0
+        deck = tunnels[0]["deck"]
+        record = loot(pygame.Rect(deck.left+int(deck.width*.65),LOWER_Y,22,20),"record","lower")
+        record.record_index = 1
     # Identidades estáveis para recompensas, inclusive após checkpoint/revisita.
     for i, enemy in enumerate(enemies):
         enemy.xp_key = f"enemy:{i}"
@@ -220,7 +232,7 @@ def build_level(stage_id, seed=None):
         "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
-        "props":props,"enemies":enemies,"pickups":pickups,
+        "props":props,"enemies":enemies,"pickups":pickups,"npc":npc,
         "checkpoint":checkpoint,"checkpoint_active":False,
         "goal":goal,"spawn":(90,GROUND_Y-72),
     }

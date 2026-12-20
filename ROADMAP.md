@@ -22,7 +22,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.13.0 | Lanceiros, infantaria pesada, cavalaria, arqueiros com preparação e chefe com três padrões de ataque |
 | 0.14.0 | XP individual, níveis, atributos, recompensas únicas por evento, HUD e painel do grupo |
 | 0.15.0 | Bolsa compartilhada, moedas, consumíveis, entreposto, equipamento individual e troca de pergaminhos |
-| 0.16 | NPCs, diálogos, missões opcionais, segredos e registros históricos |
+| 0.16.0 | Cinco NPCs de fase, missões opcionais, dez registros, diário e continuidade consultada |
 | 0.17 | 20 fases procedurais iniciais, fortaleza com chefe a cada cinco fases |
 | 0.18 | Arte, animação, ambientação dinâmica, parallax, música e som originais |
 | 0.19 | Salvamento, balanceamento, desempenho e homologação de campanhas |
