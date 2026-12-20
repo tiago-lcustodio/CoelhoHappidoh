@@ -12,6 +12,13 @@ from constants import STAGE_INFO, CHAR_ORDER
 from entities import Player, Enemy, MovingPlatform, CrumblePlatform, Projectile, solid_rects
 from levels import build_level
 from main import Game
+from story import forty_scene, FORM
+
+
+def unlock_test_party(game):
+    """Prepara o grupo completo para testes isolados de combate/arte."""
+    game.campaign.story.finish(forty_scene(3))
+    game.campaign.story.finish(FORM)
 
 
 class SilentSounds:
@@ -170,6 +177,7 @@ class GameTests(unittest.TestCase):
 
     def test_render_and_update_all_stages_and_heroes(self):
         g = self.game
+        unlock_test_party(g)
         g.draw_title()
         for stage_idx in range(len(STAGE_INFO)):
             g.stage_idx = stage_idx
@@ -177,6 +185,7 @@ class GameTests(unittest.TestCase):
             for hero_idx in range(len(CHAR_ORDER)):
                 g.selected_char_idx = hero_idx
                 g.start_stage()
+                self.assertEqual(g.player.char_id, CHAR_ORDER[hero_idx])
                 for _ in range(5):
                     g.update(1/60)
                 g.draw_play()

@@ -1,4 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.10.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.11.0)
+
+## v0.11.0 — A formação do grupo
+
+- A campanha começa com Happidoh. Forty e Form aparecem na seleção com estado bloqueado; teclado e clique só selecionam membros recrutados.
+- Primeiro diálogo com um vigia de Aurenval (NPC genérico, com retrato SVG próprio). Ao concluir o bosque, uma conversa contextualiza a escolha de caminhos.
+- Forty se junta ao grupo ao final da primeira rota alternativa (Clareiras ou Dunas), antes da terceira missão efetivamente jogada. O encontro adapta a localização à rota escolhida e não obriga a desviar para outra fase.
+- Form entra antes da fase 5, no diálogo de aproximação da fortaleza, podendo ser selecionado para o chefe. Um epílogo encerra o arco provisório.
+- Cenas com personagens ilustrados, fala e destaque do interlocutor, avanço por Enter/Espaço ou clique. Recrutamento efetivado na última fala e registrado uma única vez.
+- Grupo visível no mapa; heróis recrutados permanecem disponíveis nas revisitas, derrotas, checkpoints e reinícios de fase. A tecla N no menu reinicia também a história e o grupo.
+- Continuam as cinco fases provisórias. Diálogos são ficção de gameplay baseada nos papéis já definidos dos heróis, não eventos confirmados pela Wikia. NPCs presentes nas plataformas, missões, XP, inventário persistente e salvamento ficam para os próximos marcos.
 
 ## v0.10.0 — Mapa de campanha
 

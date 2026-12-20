@@ -42,3 +42,7 @@ item_scroll e item_berry são regiões independentes, reutilizadas no cenário/H
 ## Mapa regional
 
 `oleakia.svg` contém a cartografia vetorial original em 900 × 600; `oleakia.png` é o recurso rasterizado usado pelo Pygame. Os marcadores e caminhos são desenhados por `campaign_view.py`, a partir de coordenadas locais de `campaign.py`. A arte é uma interpretação do mapa de referência, não uma alteração do cânone.
+
+## Personagem de diálogo
+
+`vigia.svg` é o retrato vetorial original do NPC genérico de Aurenval, rasterizado em `vigia.png` para a tela de diálogo. Os protagonistas usam os próprios recursos articulados do atlas, evitando uma identidade visual paralela.

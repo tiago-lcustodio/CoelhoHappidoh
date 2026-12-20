@@ -10,7 +10,7 @@ from constants import CHAR_ORDER, STAGE_INFO
 from entities import Player, Pickup
 from levels import build_level, RUNWAY, MIN_HEADROOM, MAX_GAP, MAX_STEP
 from main import Game
-from test_regressions import SilentSounds
+from test_regressions import SilentSounds, unlock_test_party
 
 class TraversalTests(unittest.TestCase):
     def test_geometry_and_context_many_seeds(self):
@@ -86,6 +86,7 @@ class CompletionTests(unittest.TestCase):
 
     def test_stage_clear_once_and_gesture_each_hero(self):
         g=self.g
+        unlock_test_party(g)
         for i,cid in enumerate(CHAR_ORDER):
             g.selected_char_idx=i;g.start_stage()
             p=g.player;p.score=120

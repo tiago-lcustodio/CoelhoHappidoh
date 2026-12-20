@@ -1,7 +1,7 @@
 """Apresentação do mapa; regras de desbloqueio pertencem a campaign."""
 from pathlib import Path
 import pygame
-from constants import GOLD, WHITE, UI_BORDER, STAGE_INFO
+from constants import GOLD, WHITE, UI_BORDER, STAGE_INFO, CHARACTERS
 
 
 class CampaignView:
@@ -48,6 +48,8 @@ class CampaignView:
         screen.fill((20, 26, 34))
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
         self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
+        party = " • ".join(CHARACTERS[hero]["name"] for hero in campaign.story.party)
+        self._text(screen, "Grupo: " + party, (935, 51), self.small, (149, 213, 173))
         screen.blit(self.art, self.rect)
         pygame.draw.rect(screen, UI_BORDER, self.rect, 2)
         for route in campaign.routes:

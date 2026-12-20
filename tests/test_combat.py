@@ -10,7 +10,7 @@ import pygame
 from constants import CHAR_ORDER
 from entities import Player, Enemy
 from main import Game
-from test_regressions import SilentSounds
+from test_regressions import SilentSounds, unlock_test_party
 
 
 class CombatTests(unittest.TestCase):
@@ -150,6 +150,7 @@ class CombatIntegrationTests(unittest.TestCase):
     def test_piercing_hits_two_distinct_targets_only_and_renders(self):
         with patch("main.SoundManager",return_value=SilentSounds()):
             g=Game()
+        unlock_test_party(g)
         g.selected_char_idx=CHAR_ORDER.index("form")
         g.start_stage()
         p=g.player

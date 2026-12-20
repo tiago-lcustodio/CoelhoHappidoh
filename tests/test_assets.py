@@ -10,7 +10,7 @@ import pygame
 from assets import AssetManager, SurfaceCache, configure_assets
 from constants import CHAR_ORDER, STAGE_INFO
 from main import Game
-from test_regressions import SilentSounds
+from test_regressions import SilentSounds, unlock_test_party
 
 
 class CacheTests(unittest.TestCase):
@@ -113,6 +113,7 @@ class AssetTests(unittest.TestCase):
     def test_preview_smoke_preserves_gameplay(self):
         with patch("main.SoundManager",return_value=SilentSounds()):
             g=Game(art_preview=True)
+        unlock_test_party(g)
         g.draw_title()
         g.draw_select()
         for idx in range(len(STAGE_INFO)):

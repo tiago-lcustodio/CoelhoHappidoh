@@ -5,6 +5,7 @@ interpretações de gameplay, não novos assentamentos canônicos.
 """
 from dataclasses import dataclass
 import math
+from story import StoryProgress
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ class Campaign:
         if visited != set(self.nodes) or self.incoming[start] or self.outgoing[goal]:
             raise ValueError("Grafo deve ser alcançável desde o início e ter final sem saída")
         self.records = {}
+        self.story = StoryProgress()
         self.focus = start
 
     @property

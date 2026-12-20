@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.10.0 — Mapa de campanha)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.11.0 — A formação do grupo)."""
 
 import sys
 from copy import deepcopy
@@ -13,6 +13,7 @@ from constants import (
 from audio import SoundManager
 from campaign import Campaign
 from campaign_view import CampaignView
+from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
 from levels import build_level, draw_background, draw_platform, draw_props, draw_structures
@@ -41,6 +42,10 @@ class Game:
         self.total_score = 0
         self.campaign = Campaign()
         self.map_view = CampaignView()
+        self.dialogue_view = DialogueView()
+        self.dialogue = None
+        self.dialogue_index = 0
+        self.dialogue_return = None
         self.attempt_base_score = 0
         self.last_reward = 0
         self.level = None
@@ -65,6 +70,7 @@ class Game:
 
     def start_stage(self, from_checkpoint=False):
         stage_meta = STAGE_INFO[self.stage_idx]
+        self.ensure_selected_hero()
         char_id = CHAR_ORDER[self.selected_char_idx]
         snapshot = self.checkpoint_snapshot if from_checkpoint else None
         if snapshot is None:
@@ -102,7 +108,8 @@ class Game:
         self.stage_idx = next(i for i, stage in enumerate(STAGE_INFO) if stage["id"] == stage_id)
         self.checkpoint_snapshot = None
         self.sounds.play("select")
-        self.state = "SELECT"
+        self.ensure_selected_hero()
+        self.open_dialogue(self.campaign.story.entry_scene(stage_id), "SELECT")
         return True
 
     def return_to_map(self, after_clear=False):
@@ -110,14 +117,48 @@ class Game:
         self.campaign.focus = self.campaign.next_focus(key) if after_clear else key
         self.checkpoint_snapshot = None
         self.sounds.set_rain_volume(0.0)
-        self.state = "MAP"
+        scene = self.campaign.story.clear_scene(STAGE_INFO[self.stage_idx]["id"]) if after_clear else None
+        self.open_dialogue(scene, "MAP")
+
+    def available_hero_indices(self):
+        return tuple(i for i, hero in enumerate(CHAR_ORDER) if hero in self.campaign.story.party)
+
+    def ensure_selected_hero(self):
+        choices = self.available_hero_indices()
+        if self.selected_char_idx not in choices:
+            self.selected_char_idx = choices[0]
+
+    def cycle_hero(self, step):
+        self.ensure_selected_hero()
+        choices = self.available_hero_indices()
+        self.selected_char_idx = choices[(choices.index(self.selected_char_idx) + step) % len(choices)]
+
+    def open_dialogue(self, scene, continuation):
+        self.dialogue = scene
+        self.dialogue_index = 0
+        self.dialogue_return = continuation if scene else None
+        self.state = "DIALOGUE" if scene else continuation
+
+    def advance_dialogue(self):
+        if self.state != "DIALOGUE" or self.dialogue is None:
+            return
+        self.sounds.play("select")
+        if self.dialogue_index + 1 < len(self.dialogue.lines):
+            self.dialogue_index += 1
+            return
+        scene = self.dialogue
+        self.campaign.story.finish(scene)
+        self.state = self.dialogue_return
+        self.dialogue = None
+        self.dialogue_return = None
+        self.dialogue_index = 0
 
     def new_campaign(self):
         self.campaign = Campaign()
         self.total_score = 0
         self.stage_idx = self.selected_char_idx = 0
         self.checkpoint_snapshot = None
-        self.state = "MAP"
+        self.open_dialogue(None, "MAP")
 
     def capture_checkpoint(self):
         """Retrato consistente: cenário, itens, inimigos e pontuação."""
@@ -163,7 +204,7 @@ class Game:
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
                         self.state = "MAP"
-                    elif ev.key == pygame.K_n and self.campaign.completed:
+                    elif ev.key == pygame.K_n and (self.campaign.completed or self.campaign.story.seen):
                         self.new_campaign()
                 elif self.state == "MAP":
                     directions = {
@@ -181,12 +222,15 @@ class Game:
                         self.enter_map_node()
                     elif ev.key == pygame.K_ESCAPE:
                         self.state = "TITLE"
+                elif self.state == "DIALOGUE":
+                    if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.advance_dialogue()
                 elif self.state == "SELECT":
                     if ev.key in (pygame.K_LEFT, pygame.K_a):
-                        self.selected_char_idx = (self.selected_char_idx - 1) % len(CHAR_ORDER)
+                        self.cycle_hero(-1)
                         self.sounds.play("select")
                     elif ev.key in (pygame.K_RIGHT, pygame.K_d):
-                        self.selected_char_idx = (self.selected_char_idx + 1) % len(CHAR_ORDER)
+                        self.cycle_hero(1)
                         self.sounds.play("select")
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
@@ -238,7 +282,16 @@ class Game:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
-            if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "MAP" and ev.button == 1:
+            if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "DIALOGUE" and ev.button == 1:
+                if self.dialogue_view.next_rect.collidepoint(ev.pos):
+                    self.advance_dialogue()
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SELECT" and ev.button == 1:
+                for i in self.available_hero_indices():
+                    if pygame.Rect(95 + i * 372, 155, 345, 465).collidepoint(ev.pos):
+                        self.selected_char_idx = i
+                        self.sounds.play("select")
+                        break
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "MAP" and ev.button == 1:
                 node = self.map_view.hit_node(self.campaign, ev.pos)
                 if node is not None:
                     self.campaign.focus = node
@@ -490,7 +543,7 @@ class Game:
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
         d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • Mouse Dir. especial • E secundário • Q esquiva • Shift guarda", True, (205, 200, 185))
-        p = self.f_ui.render("ENTER para abrir o mapa" + ("  •  N: nova campanha" if self.campaign.completed else ""), True, WHITE)
+        p = self.f_ui.render("ENTER para abrir o mapa" + ("  •  N: nova campanha" if self.campaign.completed or self.campaign.story.seen else ""), True, WHITE)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 195))
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
@@ -498,30 +551,41 @@ class Game:
         if self.art_preview:
             notice = self.f_sm.render("Comparação técnica — protótipo de Happidoh (v0.08.1)", True, GOLD)
             self.screen.blit(notice, (WIDTH // 2 - notice.get_width() // 2, 455))
-        for i, cid in enumerate(CHAR_ORDER):
+        party = self.campaign.story.party
+        for i, cid in enumerate(party):
             spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
-            self.screen.blit(spr, (WIDTH // 2 - 245 + i * 175, 495))
+            self.screen.blit(spr, (WIDTH // 2 - (len(party)-1)*175//2 - 70 + i*175, 495))
 
     def draw_select(self):
         st = STAGE_INFO[self.stage_idx]
         self.screen.fill((20, 24, 32))
         hdr = self.f_sub.render(f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
-        sub = self.f_ui.render("Escolha seu herói (← / → ou A / D) • ENTER jogar • ESC mapa", True, WHITE)
+        self.ensure_selected_hero()
+        sub = self.f_ui.render("Escolha um membro do grupo (← / → ou clique) • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
         for i, cid in enumerate(CHAR_ORDER):
             c = CHARACTERS[cid]
             card = pygame.Rect(95 + i * 372, 155, 345, 465)
-            selected = (i == self.selected_char_idx)
+            unlocked = cid in self.campaign.story.party
+            selected = unlocked and (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
             st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle_front")
             spr = get_assets().scaled_hero(cid, 1, st_anim, self.time_s + i, (148, 128))
+            if not unlocked:
+                spr = spr.copy()
+                spr.set_alpha(90)
             self.screen.blit(spr, (card.centerx - 74, card.y + 18))
             nm = self.f_sub.render(c["name"], True, GOLD if selected else WHITE)
             rl = self.f_sm.render(c["role"], True, (186, 206, 224))
             self.screen.blit(nm, (card.centerx - nm.get_width() // 2, card.y + 158))
             self.screen.blit(rl, (card.centerx - rl.get_width() // 2, card.y + 188))
+            if not unlocked:
+                for j, value in enumerate(("Ainda não recrutado", "Encontre este herói durante a jornada.")):
+                    label = self.f_sm.render(value, True, (157, 159, 164))
+                    self.screen.blit(label, (card.centerx-label.get_width()//2, card.y+260+j*30))
+                continue
             for j, ln in enumerate([
                 f"Vida: {c['hp']}",
                 f"Velocidade: {c['speed']}",
@@ -697,6 +761,9 @@ class Game:
                 self.draw_title()
             elif self.state == "MAP":
                 self.map_view.draw(self.screen, self.campaign)
+            elif self.state == "DIALOGUE":
+                self.map_view.draw(self.screen, self.campaign)
+                self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
             elif self.state == "SELECT":
                 self.draw_select()
             elif self.state in ("PLAY","CELEBRATE"):
@@ -710,7 +777,7 @@ class Game:
                 self.draw_overlay(
                     "FASE CONCLUÍDA",
                     f"{st['name']} — +{self.last_reward} pontos • Total: {self.total_score}",
-                    "Pressione ENTER para voltar ao mapa"
+                    "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
             elif self.state == "GAME_OVER":
                 self.draw_play()

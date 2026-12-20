@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 import pygame
 from main import Game
+from constants import CHAR_ORDER
 from test_regressions import SilentSounds
 
 
@@ -21,12 +22,41 @@ class CampaignIntegration(unittest.TestCase):
         pygame.event.post(pygame.event.Event(pygame.KEYDOWN,key=key,mod=0))
         self.g.handle_events()
 
-    def select(self,node):
+    def drain_dialogue(self):
+        g = self.g
+        if g.state != "DIALOGUE":
+            return None
+        scene = g.dialogue
+        original_party = g.campaign.story.party
+        for i in range(len(scene.lines)):
+            self.assertEqual(g.state, "DIALOGUE")
+            self.assertEqual(g.dialogue_index, i)
+            self.assertEqual(g.campaign.story.party, original_party)
+            g.map_view.draw(g.screen, g.campaign)
+            g.dialogue_view.draw(g.screen, scene, i, g.time_s)
+            if i == 0:
+                pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                                       pos=g.dialogue_view.next_rect.center))
+                g.handle_events()
+            else:
+                self.press(pygame.K_RETURN)
+        self.assertIn(scene.id, g.campaign.story.seen)
+        self.assertIsNone(g.dialogue)
+        return scene.id
+
+    def select(self,node, hero=None):
+
         self.g.campaign.focus = node
         self.press(pygame.K_RETURN)
+        scene = self.drain_dialogue()
         self.assertEqual(self.g.state,"SELECT")
+        if hero:
+            self.g.selected_char_idx = CHAR_ORDER.index(hero)
         self.press(pygame.K_RETURN)
         self.assertEqual(self.g.state,"PLAY")
+        if hero:
+            self.assertEqual(self.g.player.char_id, hero)
+        return scene
 
     def finish(self,points=100):
         self.g.player.score += points
@@ -35,8 +65,10 @@ class CampaignIntegration(unittest.TestCase):
             self.g.update(1/60)
         self.assertEqual(self.g.state,"STAGE_CLEAR")
         self.press(pygame.K_RETURN)
+        scene = self.drain_dialogue()
         self.assertEqual(self.g.state,"MAP")
         self.g.map_view.draw(self.g.screen,self.g.campaign)
+        return scene
 
     def test_campaign_flow_with_optional_branch_and_replay(self):
         g=self.g
@@ -51,24 +83,34 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(g.campaign.focus,"aurenval")
         pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=g.map_view.start_rect.center))
         g.handle_events()
+        self.assertEqual(self.drain_dialogue(),"intro")
         self.assertEqual(g.state,"SELECT")
+        self.press(pygame.K_RIGHT)
+        self.assertEqual(g.selected_char_idx,0)
+        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(600,250)))
+        g.handle_events()
+        self.assertEqual(g.selected_char_idx,0)
         self.press(pygame.K_RETURN)
-        self.finish()
+        self.assertEqual(g.player.char_id,"happidoh")
+        self.assertEqual(self.finish(),"routes")
         self.assertEqual(g.campaign.completed,{"aurenval"})
         self.assertEqual(g.total_score,600)
         self.select("dunas")
+        self.assertEqual(g.campaign.story.party,("happidoh",))
+        self.assertEqual(self.finish(),"forty")
+        self.assertEqual(g.campaign.story.party,("happidoh","forty"))
+        self.select("estreito", "forty")
         self.finish()
-        self.select("estreito")
-        self.finish()
-        self.select("nogard")
-        self.finish()
+        self.assertEqual(self.select("nogard","form"),"form")
+        self.assertEqual(g.campaign.story.party,("happidoh","forty","form"))
+        self.assertEqual(self.finish(),"ending")
         self.assertTrue(g.campaign.finished)
         self.assertEqual(g.total_score,2400)
-        self.select("aurenval")
-        self.finish(0)
+        self.assertIsNone(self.select("aurenval","happidoh"))
+        self.assertIsNone(self.finish(0))
         self.assertEqual(g.total_score,2400)
         self.select("clareiras")
-        self.finish()
+        self.assertIsNone(self.finish())
         self.assertEqual(g.total_score,3000)
         self.assertEqual(len(g.campaign.completed),5)
 
@@ -89,3 +131,34 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(g.state,"MAP")
         self.assertFalse(g.campaign.completed)
         self.assertEqual(g.total_score,0)
+
+    def test_other_route_unlocks_same_party_and_checkpoint_preserves_hero(self):
+        g = self.g
+        self.press(pygame.K_RETURN)
+        self.select("aurenval")
+        self.finish()
+        self.select("clareiras")
+        self.assertEqual(self.finish(),"forty")
+        self.assertEqual(g.campaign.story.party,("happidoh","forty"))
+        self.select("estreito","forty")
+        g.level["checkpoint_active"] = True
+        g.capture_checkpoint()
+        g.state = "GAME_OVER"
+        self.press(pygame.K_RETURN)
+        self.assertEqual(g.player.char_id,"forty")
+        self.assertEqual(g.campaign.story.party,("happidoh","forty"))
+        self.finish()
+        self.assertEqual(self.select("nogard","form"),"form")
+        self.finish()
+        self.press(pygame.K_ESCAPE)
+        self.press(pygame.K_n)
+        self.assertEqual(g.campaign.story.party,("happidoh",))
+        self.assertFalse(g.campaign.story.seen)
+        self.assertEqual(g.state,"MAP")
+
+    def test_unrecruited_hero_cannot_start(self):
+        g = self.g
+        g.selected_char_idx = CHAR_ORDER.index("form")
+        g.start_stage()
+        self.assertEqual(g.player.char_id,"happidoh")
+        self.assertEqual(g.available_hero_indices(),(0,))
