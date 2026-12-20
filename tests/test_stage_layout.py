@@ -1,0 +1,45 @@
+"""Validação sem SDL da planta procedural e das sementes de campanha."""
+import unittest
+from campaign import Campaign
+from stage_layout import (make_layout,TUNNEL_NAMES,LEVEL_WIDTH,LOWER_Y,DECK_DEPTH,
+                          MAX_GAP,MAX_STEP,MIN_HEADROOM)
+
+
+class LayoutTests(unittest.TestCase):
+    def test_reproducible_and_diverse(self):
+        for stage, theme in enumerate(TUNNEL_NAMES,1):
+            a = make_layout(stage,theme,10)
+            self.assertEqual(a, make_layout(stage,theme,10))
+            self.assertNotEqual(a, make_layout(stage,theme,11))
+            self.assertGreater(len({seg.kind for seg in a}), 3)
+
+    def test_geometry_many_seeds(self):
+        for stage,theme in enumerate(TUNNEL_NAMES,1):
+            for seed in range(100):
+                layout = make_layout(stage,theme,seed)
+                self.assertEqual(layout[0].x,0)
+                self.assertEqual(layout[-1].right,LEVEL_WIDTH)
+                self.assertGreater(layout[-1].width,920)
+                self.assertTrue(any(seg.lift for seg in layout))
+                self.assertIn("bridge",{seg.kind for seg in layout})
+                self.assertIn("lookout",{seg.kind for seg in layout})
+                for a,b in zip(layout,layout[1:]):
+                    self.assertEqual(a.right+a.gap,b.x)
+                    self.assertLessEqual(a.gap,MAX_GAP)
+                    self.assertLessEqual(abs(a.y-b.y),MAX_STEP)
+                tunnels=[seg for seg in layout if seg.kind=="tunnel"]
+                self.assertEqual(len(tunnels), 1 if stage<3 else 2)
+                for t in tunnels:
+                    prev=layout[t.index-1]
+                    self.assertFalse(prev.lift or t.lift)
+                    self.assertGreaterEqual(min(prev.gap,t.gap)-42, 40)
+                    self.assertGreaterEqual(LOWER_Y-t.y-DECK_DEPTH,MIN_HEADROOM)
+
+    def test_campaign_seed_stable_per_stage(self):
+        c=Campaign(seed=786)
+        self.assertEqual(c.seed_for_stage(3),Campaign(seed=786).seed_for_stage(3))
+        self.assertNotEqual(c.seed_for_stage(3),c.seed_for_stage(4))
+        self.assertNotEqual(c.seed_for_stage(3),Campaign(seed=787).seed_for_stage(3))
+        seed=c.seed_for_stage(1)
+        c.complete("aurenval",500)
+        self.assertEqual(c.seed_for_stage(1),seed)

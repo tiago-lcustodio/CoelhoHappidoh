@@ -212,7 +212,7 @@ class WeatherSystem:
 
         sounds.set_rain_volume(self.rain_intensity)
 
-    def draw(self, surf):
+    def draw(self, surf, sheltered=()):
         if self.intensity <= 0.02 and self.flash_alpha <= 0:
             return
         ov = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
@@ -254,6 +254,8 @@ class WeatherSystem:
         if self.flash_alpha > 0:
             ov.fill((245, 248, 255, int(min(180, self.flash_alpha))))
 
+        for area in sheltered:
+            ov.fill((0,0,0,0),area)
         surf.blit(ov, (0, 0))
 
 

@@ -107,13 +107,15 @@ def draw_props(surf,props,cam_x):
     return True
 
 
-def draw_foreground(surf,cam_x):
+def draw_foreground(surf,cam_x,sheltered=()):
     if not available():
         return
     h=surf.get_height()
     grass=get_assets().scenery_region("grass",(135,63))
     for i in range(-1,surf.get_width()//154+3):
         x=round(i*154-(cam_x*.72%154))
+        if any(x < room.right and x+grass.get_width() > room.left for room in sheltered):
+            continue
         surf.blit(grass,(x,h-34))
 
 

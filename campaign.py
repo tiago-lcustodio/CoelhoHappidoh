@@ -5,6 +5,7 @@ interpretações de gameplay, não novos assentamentos canônicos.
 """
 from dataclasses import dataclass
 import math
+import random
 from story import StoryProgress
 
 
@@ -56,7 +57,7 @@ ROUTES = (
 
 class Campaign:
     """Desbloqueio por grafo; recorde por fase evita acumular pontos repetidos."""
-    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="nogard"):
+    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="nogard", seed=None):
         nodes = tuple(nodes)
         self.nodes = {n.id:n for n in nodes}
         self.routes = tuple(routes)
@@ -84,9 +85,13 @@ class Campaign:
         visit(start)
         if visited != set(self.nodes) or self.incoming[start] or self.outgoing[goal]:
             raise ValueError("Grafo deve ser alcançável desde o início e ter final sem saída")
+        self.seed = random.SystemRandom().getrandbits(64) if seed is None else int(seed)
         self.records = {}
         self.story = StoryProgress()
         self.focus = start
+
+    def seed_for_stage(self, stage_id):
+        return random.Random(f"{self.seed}:{stage_id}").getrandbits(32)
 
     @property
     def completed(self):

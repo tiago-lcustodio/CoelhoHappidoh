@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.11.0 — A formação do grupo)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.12.0 — Trilhas e segredos)."""
 
 import sys
 from copy import deepcopy
@@ -16,7 +16,8 @@ from campaign_view import CampaignView
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
-from levels import build_level, draw_background, draw_platform, draw_props, draw_structures
+from levels import (build_level, draw_background, draw_platform, draw_props, draw_structures,
+                    active_tunnel, draw_tunnel_backdrops, tunnel_platform_tints)
 
 
 class Game:
@@ -76,7 +77,7 @@ class Game:
         if snapshot is None:
             self.attempt_base_score = self.total_score
             self.checkpoint_snapshot = None
-            self.level = build_level(stage_meta["id"])
+            self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]))
             self.respawn_pos = self.level["spawn"]
             self.weather = WeatherSystem(WIDTH, HEIGHT, stage_meta["theme"])
             self.motes = [AmbientMote(WIDTH, HEIGHT, stage_meta["theme"]) for _ in range(28)]
@@ -390,7 +391,7 @@ class Game:
         for hz in self.level["hazards"]:
             hz.update(dt, self.player)
 
-        wind_push = self.weather.wind_push if self.weather else 0.0
+        wind_push = self.weather.wind_push if self.weather and not active_tunnel(self.level,self.player.rect) else 0.0
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
         self.player.update(
@@ -398,6 +399,13 @@ class Game:
             self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
             wind_push, self.sounds, self.projectiles
         )
+        tunnel = active_tunnel(self.level,self.player.rect)
+        if tunnel and tunnel["deck"].left <= self.player.rect.centerx <= tunnel["deck"].right:
+            discovered = self.level.setdefault("discovered_tunnels",set())
+            if tunnel["index"] not in discovered:
+                discovered.add(tunnel["index"])
+                self.floating_texts.append(FloatingText(self.player.rect.centerx,self.player.rect.top-8,
+                                                        tunnel["name"], GOLD, 1.6))
         for hz in self.level["hazards"]:
             if hz.state == "fall" and hz.rect.colliderect(self.player.rect):
                 # Rochas/cargas que caem não são bloqueáveis pela guarda frontal.
@@ -607,9 +615,11 @@ class Game:
         shake_cam = self.cam_x + shake_ox
 
         draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s)
+        sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s)
         draw_structures(self.screen,self.level,st["theme"],shake_cam)
+        tints = tunnel_platform_tints(self.level)
         for p in self.level["platforms"]:
-            draw_platform(self.screen, p, st["theme"], shake_cam)
+            draw_platform(self.screen, p, st["theme"], shake_cam, tint=tints.get(id(p)))
         for mp in self.level["moving_plats"]:
             draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving")
         for cp in self.level["crumble_plats"]:
@@ -645,11 +655,11 @@ class Game:
             pt.draw(self.screen, shake_cam)
 
         if st["theme"] == "deep_forest":
-            forest_art.draw_foreground(self.screen,shake_cam)
+            forest_art.draw_foreground(self.screen,shake_cam,sheltered)
         for m in self.motes:
             m.draw(self.screen)
         if self.weather:
-            self.weather.draw(self.screen)
+            self.weather.draw(self.screen,sheltered)
         if self.state != "CELEBRATE":
             for ft in self.floating_texts:
                 ft.draw(self.screen, self.f_pop, shake_cam)

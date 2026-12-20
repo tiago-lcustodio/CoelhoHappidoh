@@ -18,7 +18,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.09.2 | Folgas e contexto das plataformas, itens identificáveis, animação de vitória |
 | 0.10.0 | Mapa não linear, rotas, seleção e desbloqueio de fases; cinco nós provisórios implementados |
 | 0.11.0 | Recrutamento narrativo e diálogos implementados: Happidoh inicial, Forty ao fim da primeira rota alternativa, Form antes da fase 5 |
-| 0.12 | Gerador procedural por segmentos, rotas elevadas, inferiores, secretas, interiores |
+| 0.12.0 | Gerador por segmentos, galerias inferiores transitáveis, mirantes, ruínas, sementes por campanha e recompensas de exploração |
 | 0.13 | IA, novos adversários, tropas de Nogard, cavalaria, armamento pesado, chefes |
 | 0.14 | Experiência, níveis e atributos individuais simples |
 | 0.15 | Inventário leve, equipamentos, consumíveis, moedas, comerciantes e pergaminhos úteis |

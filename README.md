@@ -1,4 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.11.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.12.0)
+
+## v0.12.0 — Trilhas e segredos
+
+- Planta procedural separada da montagem Pygame, com seis módulos: clareira de descanso, passarela frágil, terraços, mirante, galeria inferior e ruínas perigosas (a partir da fase 3), além do trecho final.
+- A altura de referência do terreno passou de 600 para 550 px para reservar espaço visível às galerias sob as plataformas. Os saltos principais continuam limitados aos mesmos desníveis e vãos.
+- Galerias físicas em todos os cinco biomas, com teto, piso, poços e dois degraus de saída. Uma nas fases iniciais e duas a partir da fase 3. Raízes, terraços, arenito, porões e alvenaria têm materiais próprios e lanternas; sinais discretos indicam as entradas.
+- Todos os heróis podem atravessar os caminhos inferiores nas duas direções, sem especiais. As galerias abrigam do vento e os efeitos atmosféricos não cobrem seu interior. Nas etapas 3–5, há inimigos adicionais nas rotas inferiores.
+- Pergaminhos e maçãs recompensam exploração; mirantes altos valorizam o salto duplo de Happidoh. Outros heróis continuam capazes de concluir qualquer fase e explorar os terraços e galerias.
+- Cada nova campanha sorteia uma semente-mãe. Geradores por fase são reproduzíveis nessa campanha, inclusive em reinícios e revisitas; checkpoints preservam itens, descoberta de galerias e pontuação. Nova campanha produz outras combinações. Não há salva em disco nesta versão.
+- Testes de planta com 500 sementes/cenários, travessia física bidirecional das galerias e salto duplo; nenhuma rota secundária é necessária para o objetivo. O conteúdo de cinco fases continua provisório.
 
 ## v0.11.0 — A formação do grupo
 
