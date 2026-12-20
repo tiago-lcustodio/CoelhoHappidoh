@@ -22,6 +22,16 @@ CATALOG = {
 CONSUMABLES = {"bandage": ("hp", 45), "tonic": ("stamina", 50)}
 EQUIPMENT = tuple(k for k, item in CATALOG.items() if item.stat)
 REPORT_PRICE = 12
+# Relatos comuns, ordens militares e mercadorias têm compradores explícitos.
+TRADE_GOODS = {
+    "dispatch": Article("Ordem militar", "Documento de Nogard • venda", 24),
+    "amber": Article("Âmbar de Aurenval", "Mercadoria de coleta • venda", 20),
+    "relic": Article("Relíquia antiga", "Objeto de valor • venda", 30),
+}
+RESOURCE_NAMES = {"coin":"moedas","scroll":"relato","bandage":"kit","tonic":"tônico",
+                  "dispatch":"ordem militar","amber":"âmbar","relic":"relíquia",
+                  "key":"chave do abrigo","chart":"croqui"}
+PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart")
 CLEAR_COINS = 35
 POUCH_COINS = 12
 
@@ -31,6 +41,7 @@ class Inventory:
         self.coins = 20
         self.scrolls = 0
         self.supplies = {"bandage": 1, "tonic": 0}
+        self.goods = dict.fromkeys(TRADE_GOODS, 0)
         self.equipment = {hero: set() for hero in CHARACTERS}
         self._claimed = set()
 
@@ -46,6 +57,11 @@ class Inventory:
             self.scrolls += amount
         elif kind in CONSUMABLES:
             self.supplies[kind] += amount
+        elif kind in TRADE_GOODS:
+            self.goods[kind] += amount
+        elif kind in ("key", "chart"):
+            # As próprias reivindicações identificam a região e persistem no save.
+            pass
         else:
             raise ValueError("Recompensa desconhecida")
         self._claimed.add((stage, event))
@@ -72,6 +88,39 @@ class Inventory:
         self.scrolls -= 1
         self.coins += REPORT_PRICE
         return True, f"Relato entregue • +{REPORT_PRICE} moedas."
+
+    def sell_good(self, kind):
+        if kind not in TRADE_GOODS or not self.goods[kind]:
+            return False, "Não há unidades desse artigo na bolsa."
+        price = TRADE_GOODS[kind].price
+        self.goods[kind] -= 1
+        self.coins += price
+        return True, f"Mercadoria entregue • +{price} moedas."
+
+    def has_key(self, stage):
+        return self.claimed(stage,"treasure:key") and not self.claimed(stage,"chest:surface")
+
+    def has_chart(self, stage):
+        return self.claimed(stage,"chest:upper:chart")
+
+    def has_dispatch(self, stage):
+        return any(self.claimed(stage,chest+":dispatch") for chest in ("chest:upper","chest:surface","chest:gallery"))
+
+    def open_chest(self, stage, chest):
+        if self.claimed(stage,chest.id):
+            return False, "Baú já aberto."
+        if chest.locked and not self.has_key(stage):
+            return False, "Trancado — procure a chave desta fase."
+        # Validar todos os artigos antes de aplicar a transação.
+        if not chest.loot or len({kind for kind,_ in chest.loot}) != len(chest.loot) or any(
+            kind not in RESOURCE_NAMES or type(amount) is not int or amount<=0
+            or self.claimed(stage,chest.id+":"+kind) for kind,amount in chest.loot
+        ):
+            return False, "Conteúdo do baú indisponível."
+        for kind,amount in chest.loot:
+            self.collect(stage,chest.id+":"+kind,kind,amount)
+        self._claimed.add((stage,chest.id))
+        return True, "Baú aberto!"
 
     def stat_bonuses(self, hero):
         return {CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}

@@ -9,6 +9,7 @@ import forest_art
 import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
 from exploration import install
+from treasure import install_chests
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
@@ -255,6 +256,7 @@ def build_level(stage_id, seed=None):
         "goal":goal,"spawn":(90,GROUND_Y-72),
     }
     install(level,theme)
+    install_chests(level)
     return level
 
 

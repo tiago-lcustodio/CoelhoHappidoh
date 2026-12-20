@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.22.0 — Passagens de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.23.0 — Tesouros de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -15,7 +15,8 @@ from audio import SoundManager
 from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
-from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS
+from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
+from treasure import Chest
 from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
@@ -176,7 +177,7 @@ class Game:
         self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id),
                              inv.stat_bonuses(char_id))
         for pk in self.level["pickups"]:
-            if pk.kind in ("coin", *CONSUMABLES) and inv.claimed(stage_meta["id"], getattr(pk, "xp_key", None)):
+            if pk.kind in PERSISTENT_PICKUPS and inv.claimed(stage_meta["id"], getattr(pk, "xp_key", None)):
                 pk.collected = True
             if pk.kind == "record" and f"record:{pk.record_index}" in self.campaign.journal.facts[stage_meta["id"]]:
                 pk.collected = True
@@ -317,7 +318,7 @@ class Game:
         p = self.player
         if p.attachment is not None:
             return p.attachment
-        for obj in (*self.level["portals"], *self.level["ladders"], *self.level["vines"]):
+        for obj in (*self.level["portals"], *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"]):
             if obj.nearby(p):
                 return obj
         return None
@@ -329,9 +330,31 @@ class Game:
         if p.attachment is not None:
             return release(p)
         obj = self.nearby_exploration()
+        if isinstance(obj, Chest):
+            self.open_treasure(obj)
+            return True
         if isinstance(obj, Portal):
             return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
         return bool(obj and attach(p, obj, self.collision_platforms()))
+
+    def open_treasure(self, chest):
+        stage = self.level["stage_id"]
+        inv = self.campaign.inventory
+        if self.state != "PLAY" or self.player.hp<=0 or not chest.nearby(self.player):
+            return False
+        ok, message = inv.open_chest(stage, chest)
+        if ok:
+            self.attempt_coins += sum(n for kind,n in chest.loot if kind=="coin")
+            self.award_xp(chest.id, 20)
+            self.spawn_burst(chest.x, chest.feet-30, GOLD, 12)
+            self.sounds.play("checkpoint")
+            message = "Baú: " + " • ".join(f"{n} {RESOURCE_NAMES[kind]}" for kind,n in chest.loot)
+            if any(kind=="chart" for kind,_ in chest.loot):
+                message += " (J: pista)"
+            self.save_campaign()
+        self.quest_notice = message
+        self.quest_notice_timer = 4.5
+        return ok
 
     def reset_passage_motion(self, x, feet):
         p = self.player
@@ -424,7 +447,7 @@ class Game:
         if gained:
             if kind == "coin":
                 self.attempt_coins += gained
-            name = {"coin":"moedas", "scroll":"pergaminho", "bandage":"kit", "tonic":"tônico"}[kind]
+            name = RESOURCE_NAMES[kind]
             self.floating_texts.append(FloatingText(x,y,f"+{gained} {name}",GOLD,1.25))
         return gained
 
@@ -457,6 +480,8 @@ class Game:
         inv = self.campaign.inventory
         if kind == "trade":
             ok, self.shop_message = inv.trade_scroll()
+        elif kind.startswith("sell:"):
+            ok, self.shop_message = inv.sell_good(kind[5:])
         else:
             ok, self.shop_message = inv.buy(kind, CHAR_ORDER[self.selected_char_idx], self.campaign.story.party)
         if ok:
@@ -917,7 +942,12 @@ class Game:
                             self.quest_notice_timer=3.5
                             self.spawn_burst(pk.rect.centerx,pk.rect.centery,TEAL,12)
                             self.check_quest()
-                    elif pk.kind in ("coin", *CONSUMABLES):
+                    elif pk.kind == "key":
+                        if self.collect_resource(pk.xp_key,"key",1,pk.rect.centerx,pk.rect.top-12):
+                            self.quest_notice = "Chave recuperada! Abre o baú do abrigo desta fase."
+                            self.quest_notice_timer = 4.5
+                            self.save_campaign()
+                    elif pk.kind in PERSISTENT_PICKUPS:
                         self.collect_resource(getattr(pk, "xp_key", None), pk.kind, POUCH_COINS if pk.kind=="coin" else 1, pk.rect.centerx, pk.rect.top-12)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
                     elif pk.kind == "berry":
@@ -1135,6 +1165,8 @@ class Game:
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         draw_objects(self.screen, self.level, shake_cam, cam_y)
+        for chest in self.level.get("chests", ()):
+            chest.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(self.level["stage_id"],chest.id))
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
@@ -1235,6 +1267,9 @@ class Game:
             self.screen.blit(item_symbol(kind,23),(x,y))
             self.screen.blit(self.f_sm.render(value,True,WHITE),(x+24,y+3))
         self.screen.blit(self.f_sm.render(f"Pontos: {p.score}", True, WHITE), (310, 149))
+        if inv.has_key(self.level["stage_id"]):
+            self.screen.blit(item_symbol("key",24),(29,124))
+            self.screen.blit(self.f_sm.render("1",True,GOLD),(57,128))
         for i in range(3):
             pygame.draw.circle(self.screen, GOLD if i < p.combo_step else (67, 70, 80),
                                (37+i*15, 106), 5)
@@ -1306,6 +1341,15 @@ class Game:
             hint = None
             if p.attachment is not None:
                 hint = "W/S subir/descer • ESPAÇO saltar • R soltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
+            elif isinstance(obj, Chest):
+                inv = self.campaign.inventory
+                stage = self.level["stage_id"]
+                if inv.claimed(stage,obj.id):
+                    hint = "Baú vazio"
+                elif obj.locked and not inv.has_key(stage):
+                    hint = "R • Baú trancado (chave desta fase)"
+                else:
+                    hint = "R • Abrir baú" + (" com chave" if obj.locked else "")
             elif isinstance(obj, Portal):
                 hint = "R • "+obj.name
             elif obj is not None:

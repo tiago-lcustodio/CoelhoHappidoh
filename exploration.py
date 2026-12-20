@@ -168,6 +168,7 @@ def follow(p,dt,keys,platforms):
 
 def build_room(stage_id,portal,seed,theme):
     from entities import Pickup
+    from treasure import room_chests
     width=1280
     ground=pygame.Rect(0,550,width,240)
     platforms=[ground]
@@ -187,7 +188,7 @@ def build_room(stage_id,portal,seed,theme):
         transition_steps=[],moving_plats=[],crumble_plats=[],hazards=[],props=[],enemies=[],
         pickups=items,npc=None,checkpoint=pygame.Rect(-200,0,0,0),checkpoint_active=False,
         goal=pygame.Rect(-200,0,0,0),spawn=(145,478),ladders=[],vines=[],
-        portals=[exit_portal],room_id=portal.id,room_name=portal.name)
+        portals=[exit_portal],chests=room_chests(stage_id,portal,seed),room_id=portal.id,room_name=portal.name)
 
 
 def draw_room_background(surf,cam_y,theme):

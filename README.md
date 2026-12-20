@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.22.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.23.0)
+
+## v0.23.0 — Tesouros de Oleakia
+
+- Baús opcionais com abertura por **R**, desenho fechado/aberto e ferragens visíveis nos trancados. Um baú no primeiro patamar de cada fase, outro no abrigo a partir da fase 3 e um nas câmaras das galerias a partir da fase 11. A recompensa é creditada diretamente à bolsa, com XP uma vez por baú e aviso dos itens.
+- A partir da fase 4, o baú superior guarda um croqui. **J** mostra a pista: a chave está na primeira galeria inferior e abre o baú trancado no abrigo do início da mesma fase. A chave fica guardada até abrir seu baú, inclusive entre revisitas; não pode ser vendida nem gasta em outro lugar. Nenhuma chave bloqueia a progressão principal.
+- Relatos comuns continuam concedendo XP e valem 12 moedas; ordens militares valem 24 moedas e registram informações sobre o setor no diário mesmo após a entrega; croquis revelam pistas permanentes, e registros de missão continuam separados e não negociáveis.
+- Âmbar de Aurenval (20 moedas) e relíquias antigas (30 moedas) são tesouros negociáveis. Kits, tônicos e moedas também aparecem em baús; a roupa e o armamento continuam sendo aprimorados pela bolsa. Tela de comércio ampliada para distinguir compra e venda, exibir quantidades e indicar chaves/croquis. A crônica contabiliza baús únicos.
+- Saves 1 e 2 continuam legíveis, com novas mercadorias inicialmente vazias; ao salvar migram para o esquema 3. As recompensas antigas, IDs, cenários e sementes permanecem intactos. As novas recompensas são determinísticas e finitas, ainda em balanceamento. Entrepostos físicos e comércio regional (próximo marco), chaves entre fases e portas narrativas (v0.26) ainda não implementados.
 
 ## v0.22.0 — Passagens de Oleakia
 

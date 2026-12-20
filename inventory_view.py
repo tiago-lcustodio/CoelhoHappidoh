@@ -1,23 +1,23 @@
 """Tela de provisões e comércio entre as fases."""
 import pygame
 from constants import CHARACTERS, GOLD, WHITE, UI_BG, UI_BORDER
-from inventory import CATALOG, REPORT_PRICE, EQUIPMENT
+from inventory import CATALOG, REPORT_PRICE, EQUIPMENT, TRADE_GOODS
 from item_art import item_symbol
 from assets import make_portrait
 
 
 class InventoryView:
-    rows = (*CATALOG, "trade")
+    rows = (*CATALOG, "trade", *("sell:"+kind for kind in TRADE_GOODS))
 
     def __init__(self):
         self.title = pygame.font.SysFont("georgia", 32, bold=True)
         self.heading = pygame.font.SysFont("georgia", 23, bold=True)
         self.body = pygame.font.SysFont("georgia", 19)
         self.small = pygame.font.SysFont("georgia", 16)
-        self.row_rects = [pygame.Rect(658, 150+i*73, 566, 65) for i in range(len(self.rows))]
+        self.row_rects = [pygame.Rect(658, 150+i*50, 566, 46) for i in range(len(self.rows))]
         self.back_rect = pygame.Rect(56, 632, 180, 43)
-        self.left_rect = pygame.Rect(56, 244, 45, 45)
-        self.right_rect = pygame.Rect(553, 244, 45, 45)
+        self.left_rect = pygame.Rect(56, 290, 45, 45)
+        self.right_rect = pygame.Rect(553, 290, 45, 45)
 
     def label(self, screen, text, pos, color=WHITE, font=None):
         screen.blit((font or self.body).render(text, True, color), pos)
@@ -33,48 +33,60 @@ class InventoryView:
         pygame.draw.rect(screen,UI_BORDER,(40,118,575,490),2,border_radius=12)
         self.label(screen,"Bolsa do grupo",(57,133),GOLD,self.heading)
         for i, (kind, count, name) in enumerate((
-            ("bandage",inv.supplies["bandage"],"Kits de curativos"),
+            ("bandage",inv.supplies["bandage"],"Kits"),
             ("tonic",inv.supplies["tonic"],"Tônicos"),
-            ("scroll",inv.scrolls,"Pergaminhos"))):
-            x = 57 + i*183
-            screen.blit(item_symbol(kind,35),(x,174))
-            self.label(screen,f"{count} • {name}",(x+38,184),WHITE,self.small)
-        pygame.draw.line(screen,UI_BORDER,(57,225),(598,225))
+            ("scroll",inv.scrolls,"Relatos"),
+            ("dispatch",inv.goods["dispatch"],"Ordens"),
+            ("amber",inv.goods["amber"],"Âmbar"),
+            ("relic",inv.goods["relic"],"Relíquias"))):
+            x = 57 + (i%3)*183
+            y = 168 + (i//3)*38
+            screen.blit(item_symbol(kind,30),(x,y))
+            self.label(screen,f"{count} • {name}",(x+33,y+7),WHITE,self.small)
+        keys=sum(inv.has_key(stage) for stage in range(1,21))
+        charts=sum(inv.has_chart(stage) for stage in range(1,21))
+        self.label(screen,f"Chaves: {keys}  •  Croquis: {charts} (pistas no diário J)",(57,244),GOLD,self.small)
+        pygame.draw.line(screen,UI_BORDER,(57,276),(598,276))
         for rect, symbol in ((self.left_rect,"‹"),(self.right_rect,"›")):
             pygame.draw.rect(screen,(44,54,63),rect,border_radius=6)
             self.label(screen,symbol,(rect.x+16,rect.y+7),GOLD,self.heading)
-        screen.blit(make_portrait(hero,74),(120,246))
-        self.label(screen,CHARACTERS[hero]["name"],(210,251),GOLD,self.heading)
-        self.label(screen,f"Nível {campaign.progress.level(hero)} • equipamento individual",(210,281),WHITE,self.small)
+        screen.blit(make_portrait(hero,74),(120,290))
+        self.label(screen,CHARACTERS[hero]["name"],(210,292),GOLD,self.heading)
+        self.label(screen,f"Nível {campaign.progress.level(hero)} • equipamento individual",(210,324),WHITE,self.small)
         stats = inv.stats(hero,campaign.progress.stats(hero))
-        self.label(screen,f"Vida {stats['hp']}  •  Ataque {stats['attack_dmg']}  •  Stamina {stats['stamina']}",(58,334))
+        self.label(screen,f"Vida {stats['hp']}  •  Ataque {stats['attack_dmg']}  •  Stamina {stats['stamina']}",(58,368))
         for i, kind in enumerate(EQUIPMENT):
             item = CATALOG[kind]
-            y=380+i*65
+            y=404+i*62
             screen.blit(item_symbol(kind,46),(58,y))
             self.label(screen,item.name,(115,y+1))
             owned=kind in inv.equipment[hero]
             self.label(screen,item.detail if owned else "Sem aprimoramento",(115,y+28),(149,213,173) if owned else (171,173,179),self.small)
-        self.label(screen,"Mercadorias",(658,118),GOLD,self.heading)
+        self.label(screen,"Mercadorias • compra e venda",(658,118),GOLD,self.heading)
         for i, kind in enumerate(self.rows):
             rect=self.row_rects[i]
             pygame.draw.rect(screen,(45,55,65) if focus==i else UI_BG,rect,border_radius=7)
             pygame.draw.rect(screen,GOLD if focus==i else (76,78,77),rect,2 if focus==i else 1,border_radius=7)
             if kind=="trade":
-                name,detail,price="Entregar pergaminho","Relatos de exploração • 1 pergaminho",f"+{REPORT_PRICE} moedas"
+                name,detail,price="Entregar relato","Relato de exploração • 1 unidade",f"+{REPORT_PRICE} moedas"
                 icon="scroll"
                 color=GOLD if inv.scrolls else (153,153,153)
+            elif kind.startswith("sell:"):
+                icon=kind[5:]
+                item=TRADE_GOODS[icon]
+                name,detail,price="Vender "+item.name.lower(), f"Na bolsa: {inv.goods[icon]}",f"+{item.price} moedas"
+                color=GOLD if inv.goods[icon] else (153,153,153)
             else:
                 item=CATALOG[kind]
                 name,detail,icon=item.name,item.detail,kind
                 owned=kind in inv.equipment[hero]
                 price="Equipado" if owned else f"{item.price} moedas"
                 color=(149,213,173) if owned else GOLD if inv.coins>=item.price else (153,153,153)
-            screen.blit(item_symbol(icon,43),(rect.x+9,rect.y+11))
-            self.label(screen,name,(rect.x+63,rect.y+7))
-            self.label(screen,detail,(rect.x+63,rect.y+35),(186,197,206),self.small)
+            screen.blit(item_symbol(icon,35),(rect.x+8,rect.y+5))
+            self.label(screen,name,(rect.x+52,rect.y+2))
+            self.label(screen,detail,(rect.x+52,rect.y+25),(186,197,206),self.small)
             rendered=self.small.render(price,True,color)
-            screen.blit(rendered,(rect.right-rendered.get_width()-15,rect.y+23))
+            screen.blit(rendered,(rect.right-rendered.get_width()-15,rect.y+15))
         pygame.draw.rect(screen,(44,54,63),self.back_rect,border_radius=7)
         self.label(screen,"ESC • Voltar",(74,644),GOLD)
         self.label(screen,"← → herói  |  ↑ ↓ mercadoria  |  ENTER negociar ou clique",(254,646),WHITE,self.small)

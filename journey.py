@@ -29,6 +29,8 @@ def totals(campaign):
         "galleries": sum(event.startswith("tunnel:") for _, event in campaign.inventory._claimed),
         "secrets": sum(event.startswith("secret:") and event.endswith(":discovery")
                        for _, event in campaign.inventory._claimed),
+        "chests": sum(event in ("chest:upper","chest:surface","chest:gallery")
+                      for _,event in campaign.inventory._claimed),
         "enemies": sum(event.startswith("enemy:") for _, event in claims),
         "score": campaign.total_score,
     }

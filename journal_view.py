@@ -70,6 +70,20 @@ class JournalView:
                 self.text(screen,title,x,y,self.small,GOLD);y+=22
                 y=self.wrap(screen,body,x,y,680,self.small)+8
             if not j.records(selected): self.text(screen,"Nenhum registro encontrado.",x,y,self.small)
+        inv=campaign.inventory
+        if available and inv.has_dispatch(selected):
+            intel=("Patrulhas procuram vigiar as trilhas e os depósitos de Aurenval.",
+                   "O comando prioriza os caminhos de abastecimento pela costa.",
+                   "Ordens reforçam as guarnições nos acessos meridionais.",
+                   "A guarnição da ponta registra a movimentação rumo ao estreito.")[(selected-1)//5]
+            self.text(screen,"Ordem militar • "+intel,530,96,self.small,GOLD)
+        if available and inv.has_chart(selected):
+            status=("Baú do abrigo já aberto." if inv.claimed(selected,"chest:surface") else
+                    "Chave na bolsa: volte ao abrigo do início." if inv.has_key(selected) else
+                    "Procure a chave no fundo da primeira galeria; volte ao abrigo inicial.")
+            self.text(screen,"Croqui • "+status,530,622,self.small,GOLD)
+        elif available and inv.has_key(selected):
+            self.text(screen,"Chave do abrigo na bolsa • volte ao início da fase.",530,622,self.small,GOLD)
         pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
         self.text(screen,"↑ ↓ Selecionar fase • J fechar diário",260,649,self.small)

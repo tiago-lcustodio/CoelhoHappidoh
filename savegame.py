@@ -10,12 +10,12 @@ from pathlib import Path
 import tempfile
 from campaign import Campaign
 from constants import CHARACTERS, FPS
-from inventory import CONSUMABLES, EQUIPMENT
+from inventory import CONSUMABLES, EQUIPMENT, TRADE_GOODS
 from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 2
+SCHEMA = 3
 MAX_BYTES = 2_000_000
 SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending"}
 
@@ -33,7 +33,7 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "records": dict(campaign.records), "hero": hero,
         "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
         "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
-        "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),
+        "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
                       "claimed":sorted(i._claimed)},
         "journal": {"accepted":sorted(j.accepted),"completed":sorted(j.completed),
@@ -78,7 +78,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,SCHEMA):
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -105,6 +105,8 @@ def restore(data):
     inv.supplies={k:integer(v) for k,v in exact_keys(i["supplies"],CONSUMABLES).items()}
     inv.equipment={h:subset(v,EQUIPMENT) for h,v in exact_keys(i["equipment"],CHARACTERS).items()}
     inv._claimed=claims(i["claimed"])
+    if data["schema"] >= 3:
+        inv.goods={k:integer(v) for k,v in exact_keys(i["goods"],TRADE_GOODS).items()}
     j=data["journal"]; journal=c.journal
     journal.accepted=subset(j["accepted"],QUESTS)
     journal.completed=subset(j["completed"],journal.accepted)
