@@ -9,7 +9,7 @@ class Article:
     detail: str
     price: int
     stat: str = ""
-    bonus: int = 0
+    bonus: int | float = 0
 
 
 CATALOG = {
@@ -21,7 +21,44 @@ CATALOG = {
     "armor_coastal": Article("Couraça dos ancoradouros", "+24 vida máxima", 142, "hp", 24),
     "charm_deep": Article("Amuleto meridional", "+20 stamina máxima", 135, "stamina", 20),
     "weapon_fine": Article("Arma dos estaleiros", "+6 ataque", 150, "attack_dmg", 6),
+    "weapon_personal": Article("Arma de confiança", "+4 ataque", 0, "attack_dmg", 4),
+    "weapon_master": Article("Arma magistral", "+9 ataque", 245, "attack_dmg", 9),
+    "technique": Article("Técnica aprimorada", "Especial E: +0,20 no multiplicador", 0, "secondary_mult", .20),
+
 }
+# Os IDs antigos representam faixas de equipamento, não um tipo único de arma.
+WEAPON_NAMES={
+    "happidoh":("Adaga do batedor","Adaga reforçada","Adaga de confiança","Adaga dos estaleiros","Adaga magistral"),
+    "forty":("Escudo de viagem","Escudo reforçado","Escudo das tocas","Escudo dos estaleiros","Escudo magistral"),
+    "form":("Dardos de viagem","Dardos equilibrados","Dardos de confiança","Dardos dos estaleiros","Dardos magistrais"),
+}
+ARMOR_NAMES={
+    "happidoh":("Traje leve","Gibão reforçado","Gibão costeiro"),
+    "forty":("Colete de defesa","Brunea reforçada","Couraça costeira"),
+    "form":("Casaco de viagem","Casaco reforçado","Casaco costeiro"),
+}
+TECHNIQUE_NAMES={"happidoh":"Corte de Aurenval","forty":"Investida precisa","form":"Dardo de precisão"}
+
+def article_for(hero,kind):
+    item=CATALOG[kind]
+    wkeys=("weapon","weapon_personal","weapon_fine","weapon_master")
+    if kind in wkeys:name=WEAPON_NAMES[hero][wkeys.index(kind)+1]
+    elif kind in ("armor","armor_coastal"):name=ARMOR_NAMES[hero][("armor","armor_coastal").index(kind)+1]
+    elif kind=="technique":name=TECHNIQUE_NAMES[hero]
+    else:return item
+    return Article(name,item.detail,item.price,item.stat,item.bonus)
+
+def base_article(hero,basic):
+    if basic=="weapon":return WEAPON_NAMES[hero][0]
+    if basic=="armor":return ARMOR_NAMES[hero][0]
+    if basic=="charm":return "Sem amuleto"
+    return CHARACTERS[hero]["secondary_name"]
+
+def equipment_icon(hero,kind):
+    if kind.startswith("weapon"):
+        return {"happidoh":"weapon","forty":"shield","form":"dart"}[hero]
+    return kind
+
 CONSUMABLES = {"bandage": ("hp", 45), "tonic": ("stamina", 50)}
 EQUIPMENT = tuple(k for k, item in CATALOG.items() if item.stat)
 REPORT_PRICE = 12
@@ -33,8 +70,8 @@ TRADE_GOODS = {
 }
 RESOURCE_NAMES = {"coin":"moedas","scroll":"relato","bandage":"kit","tonic":"tônico",
                   "dispatch":"ordem militar","amber":"âmbar","relic":"relíquia",
-                  "key":"chave do abrigo","chart":"croqui"}
-PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart")
+                  "key":"chave do abrigo","chart":"croqui","keepsake":"objeto da missão pessoal"}
+PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart", "keepsake")
 CLEAR_COINS = 35
 POUCH_COINS = 12
 
@@ -62,7 +99,7 @@ class Inventory:
             self.supplies[kind] += amount
         elif kind in TRADE_GOODS:
             self.goods[kind] += amount
-        elif kind in ("key", "chart"):
+        elif kind in ("key", "chart", "keepsake"):
             # As próprias reivindicações identificam a região e persistem no save.
             pass
         else:
@@ -72,7 +109,7 @@ class Inventory:
 
     def buy(self, kind, hero, party, price=None):
         item = CATALOG.get(kind)
-        if item is None or hero not in party or hero not in self.equipment:
+        if item is None or item.price<=0 or hero not in party or hero not in self.equipment:
             return False, "Artigo ou herói indisponível."
         previous = self.equipped_for(hero,item.stat) if item.stat else None
         if previous and CATALOG[previous].bonus >= item.bonus:
@@ -89,6 +126,15 @@ class Inventory:
         else:
             self.supplies[kind] += 1
         return True, "Equipado!" if item.stat else "Guardado na bolsa."
+
+    def grant_equipment(self,kind,hero,party):
+        item=CATALOG.get(kind)
+        if not item or not item.stat or hero not in party:return False
+        previous=self.equipped_for(hero,item.stat)
+        if previous and CATALOG[previous].bonus>=item.bonus:return False
+        if previous:self.equipment[hero].remove(previous)
+        self.equipment[hero].add(kind)
+        return True
 
     def trade_scroll(self, price=REPORT_PRICE):
         if type(price) is not int or price<=0:return False,"Preço indisponível."

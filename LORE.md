@@ -37,3 +37,13 @@ canônicas confirmadas. Rima e Tima retornam como interlocutoras provisórias;
 mercadores e demais moradores têm papéis genéricos. As falas são originais e
 refletem reservas comunitárias, passagens, pesca e abastecimento; não são citações
 do Registro Geral.
+
+A v0.40 introduz Ima Olek como interlocutora provisória nas Tocas do Bosque.
+O papel de coordenação, sem substituir competências comunitárias, vem do
+registro já descrito acima. Sua visita em 786, visual e falas são adaptação.
+Maelis Varen é mencionada por Rima em relação às observações de 785; não se
+afirma sua presença em 786. A nova busca na Wikia não retornou a fonte
+pertinente, portanto não se acrescentam biografias ou datas não verificadas.
+As jornadas pessoais, objetos, diálogos e nomes dos equipamentos são
+ficção de gameplay inspirada nas funções de Happidoh, Forty e Form e nos
+temas da crise. Não são fatos genealógicos ou eventos canônicos.

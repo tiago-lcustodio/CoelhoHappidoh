@@ -1,4 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.37.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.40.0)
+
+## v0.40.0 — Caminhos de Oleakia (0.38 + 0.39 + 0.40)
+- **0.38 — Equipamentos:** armas e trajes identificados por herói: adaga/gibão de Happidoh, escudo/brunea de Forty, dardos/casaco de Form. IDs e bônus anteriores mantidos; arma magistral (+9 ataque) no entreposto da Ponta. Equipamento melhor substitui automaticamente o anterior, sem destruir melhorias superiores. P mostra as quatro posições; TAB em vilarejos muda o herói presente.
+- **0.39 — Jornadas pessoais:** seis missões, duas por herói. Conversar com o contato correto usando o protagonista indicado, recuperar um objeto novo da câmara exclusiva e retornar ao contato. Cada missão é opcional e paga uma vez. Primeiro capítulo concede arma pessoal (+4 ataque, se superior); segundo aprimora a técnica E (+0,20 no multiplicador de dano). Registros no diário J → TAB duas vezes e na crônica. Objetos não negociáveis, sem ocupar suprimentos ou chaves.
+- **0.40 — Continuidade:** Ima Olek é uma interlocutora nas Tocas do Bosque, com fala sobre coordenação e autonomia das comunidades; Rima lembra as observações de Maelis Varen em 785. A presença e as falas de 786 são adaptações de gameplay, não novo cânone. Nenhuma nova localidade ou rota necessária.
+- Save schema 4 mantido; recompensas, missões pessoais e melhorias persistem usando IDs de eventos existentes. As seis câmaras anteriores não perdem entradas nem tesouros; objetos pessoais aparecem só após aceitar a missão. Não é necessário reiniciar a campanha.
 
 ## v0.37.0 — Companheiros de Oleakia (0.35 + 0.36 + 0.37)
 - **0.35 — Acampamentos:** os checkpoints intermediários se tornam áreas protegidas com tenda, braseiro e aliados recrutados. Preferência por clareiras, evitando túneis e cavalaria. R abre o acampamento; sem desviar a câmera ou carregar outra fase.

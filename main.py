@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.37.0 — Companheiros de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.40.0 — Caminhos de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -16,7 +16,8 @@ from music_context import BOSS_TRACKS, context as music_context
 from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
-from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
+from personal_quests import dialogue as personal_dialogue, finish_dialogue as finish_personal, install_token, BY_SECRET
+from inventory import article_for, base_article, CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
 from treasure import Chest
 from discoveries import HiddenDoor, build_secret_room, learn, mastery_awards
 from settlements import SITES, SITE_BY_ID, nearest_market
@@ -323,6 +324,8 @@ class Game:
             site=self.street.site
             self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
             learn(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx])
+            notice=finish_personal(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
+            if notice:self.save_notice=notice;self.save_notice_timer=5
             self.settlement_resident=None
         else:
             self.campaign.story.finish(scene)
@@ -456,6 +459,7 @@ class Game:
         stage = self.level["stage_id"]
         self.room_return = (self.level, portal, self.cam_x, self.cam_y)
         self.level = (build_secret_room if isinstance(portal,HiddenDoor) else build_room)(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
+        if isinstance(portal,HiddenDoor):install_token(self.level,self.campaign,portal.id,self.player.char_id)
         for item in self.level["pickups"]:
             item.collected = self.campaign.inventory.claimed(stage, item.xp_key)
         sx, sy = self.level["spawn"]
@@ -610,7 +614,8 @@ class Game:
             self.save_campaign()
         else:
             self.settlement_resident=resident
-            self.dialogue=site.scene(self.campaign,resident,CHAR_ORDER[self.selected_char_idx])
+            hero=CHAR_ORDER[self.selected_char_idx]
+            self.dialogue=personal_dialogue(self.campaign,site,resident,hero,site.scene(self.campaign,resident,hero))
             self.dialogue_index=0
             self.dialogue_return="SETTLEMENT"
             self.state="SETTLEMENT_DIALOGUE"
@@ -881,7 +886,7 @@ class Game:
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
                         self.state = self.journal_return
                     elif ev.key == pygame.K_TAB:
-                        self.journal_discoveries=not self.journal_discoveries
+                        self.journal_discoveries=(int(self.journal_discoveries)+1)%3
                     elif not self.journal_discoveries and ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
                         stages = list(QUESTS)
                         step = -1 if ev.key in (pygame.K_UP,pygame.K_w) else 1
@@ -900,12 +905,16 @@ class Game:
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.shop_action()
                 elif self.state == "PARTY":
-                    if ev.key == pygame.K_i:
+                    if ev.key in (pygame.K_LEFT,pygame.K_a):self.cycle_hero(-1);self.save_campaign()
+                    elif ev.key in (pygame.K_RIGHT,pygame.K_d):self.cycle_hero(1);self.save_campaign()
+                    elif ev.key == pygame.K_i:
                         self.open_shop()
                     elif ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
                         self.state = "MAP"
                 elif self.state == "SETTLEMENT":
                     if ev.key==pygame.K_r:self.interact_settlement()
+                    elif ev.key==pygame.K_TAB:self.cycle_hero(1);self.save_campaign()
+                    elif ev.key==pygame.K_j:self.open_journal()
                     elif ev.key==pygame.K_ESCAPE:self.leave_settlement()
                 elif self.state in ("DIALOGUE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE"):
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
@@ -1011,7 +1020,7 @@ class Game:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
                 elif self.journal_view.tab.collidepoint(ev.pos):
-                    self.journal_discoveries=not self.journal_discoveries
+                    self.journal_discoveries=(int(self.journal_discoveries)+1)%3
                 elif not self.journal_discoveries:
                     for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
@@ -1039,7 +1048,7 @@ class Game:
                             if self.camp_focus==hero:self.swap_camp(hero)
                             else:self.camp_focus=hero;self.camp_lines=()
                             break
-            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SELECT" and ev.button == 1:
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("SELECT","PARTY") and ev.button == 1:
                 for i in self.available_hero_indices():
                     if pygame.Rect(95 + i * 372, 155, 345, 465).collidepoint(ev.pos):
                         self.selected_char_idx = i
@@ -1293,6 +1302,11 @@ class Game:
                             self.quest_notice = ("Chave de passagem recuperada! Consulte J → Descobertas." if pk.xp_key.startswith("route:key:") else "Chave recuperada! Abre o baú do abrigo desta fase.")
                             self.quest_notice_timer = 4.5
                             self.save_campaign()
+                    elif pk.kind=="keepsake":
+                        if self.collect_resource(pk.xp_key,"keepsake",1,pk.rect.centerx,pk.rect.top-30):
+                            self.quest_notice="Objeto pessoal recuperado! Volte ao contato • J / TAB"
+                            self.quest_notice_timer=5
+                            self.save_campaign()
                     elif pk.kind in PERSISTENT_PICKUPS:
                         self.collect_resource(getattr(pk, "xp_key", None), pk.kind, POUCH_COINS if pk.kind=="coin" else 1, pk.rect.centerx, pk.rect.top-12)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
@@ -1442,13 +1456,13 @@ class Game:
         hdr = self.f_sub.render("Evolução do grupo" if party_only else f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
         self.ensure_selected_hero()
-        sub = self.f_ui.render("XP individual • I: provisões • ESC ou P voltar" if party_only else "Escolha um herói (← / → ou clique) • I: provisões • ENTER jogar • ESC mapa", True, WHITE)
+        sub = self.f_ui.render("← / → escolher líder • I: provisões • ESC ou P voltar" if party_only else "Escolha um herói (← / → ou clique) • I: provisões • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
         for i, cid in enumerate(CHAR_ORDER):
             c = self.campaign.inventory.stats(cid,self.campaign.progress.stats(cid))
             card = pygame.Rect(95 + i * 372, 155, 345, 465)
             unlocked = cid in self.campaign.story.party
-            selected = not party_only and unlocked and (i == self.selected_char_idx)
+            selected = unlocked and (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
             st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle_front")
@@ -1481,15 +1495,19 @@ class Game:
                 f"Pulos: {c['max_jumps']} • Stamina: {c['stamina']}",
             ]):
                 self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 254 + j * 24))
-            primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
-            for j, ln in enumerate([
-                f"Dir.  {c['special_name']}",
-                primary_cost,
-                f"E  {c['secondary_name']} ({c['secondary_cost']})",
-            ]):
-                self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
-            equipped = len(self.campaign.inventory.equipment[cid])
-            self.screen.blit(self.f_sm.render(f"Equipamentos: {equipped}/3 • I: provisões",True,GOLD),(card.x+18,card.y+437))
+            if party_only:
+                inv=self.campaign.inventory
+                for j,basic in enumerate(("weapon","armor","charm","technique")):
+                    kind=inv.equipped_for(cid,CATALOG[basic].stat)
+                    name=article_for(cid,kind).name if kind else base_article(cid,basic)
+                    self.screen.blit(self.f_sm.render(name,True,GOLD if kind else WHITE),(card.x+18,card.y+355+j*24))
+            else:
+                primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
+                for j, ln in enumerate([f"Dir.  {c['special_name']}",primary_cost,f"E  {c['secondary_name']} ({c['secondary_cost']})"]):
+                    self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
+                weapon=self.campaign.inventory.equipped_for(cid,"attack_dmg")
+                name=article_for(cid,weapon).name if weapon else base_article(cid,"weapon")
+                self.screen.blit(self.f_sm.render(name,True,GOLD),(card.x+18,card.y+437))
         if party_only:
             training=self.f_sm.render("Ao recrutar ou vencer uma fase, o treino aproxima os membros até três níveis do líder.",True,WHITE)
             self.screen.blit(training,training.get_rect(center=(WIDTH//2,660)))

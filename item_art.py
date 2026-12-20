@@ -12,8 +12,22 @@ def item_symbol(kind, size=32):
     d = pygame.draw
     ink = (53,43,35)
     gold = (228,184,83)
-    if kind in ("armor_coastal","charm_deep","weapon_fine"):
-        base={"armor_coastal":"armor","charm_deep":"charm","weapon_fine":"weapon"}[kind]
+    if kind=="shield":
+        d.polygon(s,ink,[(7,6),(41,6),(39,29),(24,44),(9,29)])
+        d.polygon(s,(125,149,134),[(11,10),(37,10),(35,28),(24,39),(13,28)])
+        d.line(s,gold,(24,12),(24,34),4)
+        d.line(s,gold,(15,22),(33,22),4)
+    elif kind=="dart":
+        for ox in (0,10):
+            d.line(s,ink,(8+ox,39),(34+ox,7),6)
+            d.line(s,(181,205,217),(8+ox,39),(34+ox,7),3)
+            d.polygon(s,gold,[(33+ox,5),(29+ox,17),(40+ox,10)])
+    elif kind in ("technique","keepsake"):
+        d.polygon(s,ink,[(8,6),(40,6),(36,34),(24,43),(12,34)])
+        d.polygon(s,(116,166,155),[(12,10),(36,10),(32,32),(24,37),(16,32)])
+        d.circle(s,gold,(24,21),7,3)
+    elif kind in ("armor_coastal","charm_deep","weapon_fine","weapon_master","weapon_personal"):
+        base={"armor_coastal":"armor","charm_deep":"charm","weapon_fine":"weapon","weapon_master":"weapon","weapon_personal":"weapon"}[kind]
         s.blit(item_symbol(base,48),(0,0))
         d.circle(s,(58,45,31),(39,8),8)
         d.circle(s,gold,(39,8),6)

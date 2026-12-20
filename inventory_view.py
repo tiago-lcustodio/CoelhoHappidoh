@@ -1,7 +1,7 @@
 """Tela de provisões e comércio entre as fases."""
 import pygame
 from constants import CHARACTERS, GOLD, WHITE, UI_BG, UI_BORDER
-from inventory import CATALOG, REPORT_PRICE, EQUIPMENT, TRADE_GOODS
+from inventory import CATALOG, REPORT_PRICE, EQUIPMENT, TRADE_GOODS, article_for, base_article, equipment_icon
 from item_art import item_symbol
 from assets import make_portrait
 from settlements import BASE_MARKET
@@ -65,14 +65,14 @@ class InventoryView:
         self.label(screen,f"Nível {campaign.progress.level(hero)} • equipamento individual",(210,324),WHITE,self.small)
         stats = inv.stats(hero,campaign.progress.stats(hero))
         self.label(screen,f"Vida {stats['hp']}  •  Ataque {stats['attack_dmg']}  •  Stamina {stats['stamina']}",(58,368))
-        for i, basic in enumerate(("weapon","armor","charm")):
-            kind=inv.equipped_for(hero,CATALOG[basic].stat) or basic
-            item=CATALOG[kind]
-            y=404+i*62
-            screen.blit(item_symbol(kind,46),(58,y))
-            self.label(screen,item.name,(115,y+1))
-            owned=kind in inv.equipment[hero]
-            self.label(screen,item.detail if owned else "Sem aprimoramento",(115,y+28),(149,213,173) if owned else (171,173,179),self.small)
+        for i, basic in enumerate(("weapon","armor","charm","technique")):
+            owned=inv.equipped_for(hero,CATALOG[basic].stat)
+            kind=owned or basic
+            item=article_for(hero,kind)
+            y=402+i*49
+            screen.blit(item_symbol(equipment_icon(hero,kind),37),(58,y))
+            self.label(screen,item.name if owned else base_article(hero,basic),(105,y),WHITE,self.body)
+            self.label(screen,item.detail if owned else "Equipamento inicial" if basic in ("weapon","armor") else "Sem aprimoramento",(105,y+23),(149,213,173) if owned else (171,173,179),self.small)
         self.label(screen,"Mercadorias • compra e venda",(658,118),GOLD,self.heading)
         for i, kind in enumerate(self.rows):
             rect=self.row_rects[i]
@@ -88,8 +88,8 @@ class InventoryView:
                 name,detail,price="Vender "+item.name.lower(), f"Na bolsa: {inv.goods[icon]}",f"+{self.market.price(kind)} moedas"
                 color=GOLD if inv.goods[icon] else (153,153,153)
             else:
-                item=CATALOG[kind]
-                name,detail,icon=item.name,item.detail,kind
+                item=article_for(hero,kind)
+                name,detail,icon=item.name,item.detail,equipment_icon(hero,kind)
                 previous=inv.equipped_for(hero,item.stat) if item.stat else None
                 price_value=self.market.price(kind)
                 owned=bool(previous and CATALOG[previous].bonus>=item.bonus)
@@ -104,4 +104,4 @@ class InventoryView:
         pygame.draw.rect(screen,(44,54,63),self.back_rect,border_radius=7)
         self.label(screen,"ESC • Voltar",(74,644),GOLD)
         self.label(screen,"← → herói  |  ↑ ↓ mercadoria  |  ENTER negociar ou clique",(254,646),WHITE,self.small)
-        self.label(screen,message,(658,600),GOLD,self.small)
+        self.label(screen,message,(658,605),GOLD,self.small)

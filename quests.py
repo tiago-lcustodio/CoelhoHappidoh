@@ -14,7 +14,7 @@ class Quest:
     records: tuple
 
 
-NPC_NAMES = {"rima":"Rima Vel", "tima":"Tima Oren", "fisher":"Pescador da costa",
+NPC_NAMES = {"ima":"Ima Olek", "rima":"Rima Vel", "tima":"Tima Oren", "fisher":"Pescador da costa",
              "lookout":"Vigia costeiro", "refuge":"Refugiado oleake"}
 
 NPC_NAMES.update({"merchant_forest":"Mercadora de Aurenval", "merchant_east":"Comerciante dos Cais",

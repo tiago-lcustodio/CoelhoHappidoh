@@ -452,7 +452,7 @@ class Pickup:
             pygame.draw.circle(surf, (105,185,190), (x+11,y+11), 15, 2)
             surf.blit(item_symbol('scroll',28),(x-3,y-3))
             return
-        if self.kind in ('coin', 'bandage', 'tonic', 'key', 'chart', 'dispatch', 'amber', 'relic'):
+        if self.kind in ('coin', 'bandage', 'tonic', 'key', 'chart', 'dispatch', 'amber', 'relic', 'keepsake'):
             surf.blit(item_symbol(self.kind, 28), (x-3, y-3))
             return
         glow = _pickup_glow(self.kind)

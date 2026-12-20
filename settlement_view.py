@@ -11,7 +11,7 @@ from animation import resting_pose
 
 STREET_WIDTH=1660
 FLOOR=550
-ACTOR_X=(490,1180)
+ACTOR_X=(490,1180,835)
 
 
 @dataclass
@@ -170,6 +170,11 @@ class SettlementView:
             img=npc_sprite(res.key,(75,100),time_s,res==nearby)
             d.ellipse(screen,(52,44,35),(vx-28,FLOOR-7,56,12))
             screen.blit(img,img.get_rect(midbottom=(vx,FLOOR+4)))
+            from personal_quests import contact
+            mission=contact(campaign,site,res,hero)
+            if mission and mission.status(campaign) in ("open","ready"):
+                d.circle(screen,GOLD,(vx,FLOOR-142),9)
+                self.label(screen,"!",(vx-3,FLOOR-152),self.small,(43,43,40))
             name=NPC_NAMES[res.key]
             label=self.small.render(name,True,WHITE)
             box=label.get_rect(midbottom=(vx,FLOOR-106)).inflate(16,8)
@@ -184,7 +189,7 @@ class SettlementView:
         d.rect(screen,UI_BG,(20,17,690,84),border_radius=10)
         d.rect(screen,UI_BORDER,(20,17,690,84),1,border_radius=10)
         self.label(screen,site.name,(37,28),self.title,GOLD)
-        self.label(screen,"Local seguro • A/D ou setas para caminhar",(38,70),self.small)
+        self.label(screen,"Local seguro • A/D caminhar • TAB trocar herói",(38,70),self.small)
         d.rect(screen,UI_BG,self.exit_rect,border_radius=7)
         d.rect(screen,UI_BORDER,self.exit_rect,1,border_radius=7)
         self.label(screen,"ESC • Mapa",(1094,33),self.body,GOLD)

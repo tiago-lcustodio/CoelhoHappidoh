@@ -35,7 +35,7 @@ class JournalView:
 
     def draw_tab(self,screen,discoveries):
         pygame.draw.rect(screen,(48,58,66),self.tab,border_radius=6)
-        self.text(screen,"TAB • "+("Missões e registros" if discoveries else "Descobertas e heróis"),self.tab.x+12,self.tab.y+12,self.small,GOLD)
+        self.text(screen,"TAB • "+("Missões e registros" if discoveries==2 else "Missões pessoais" if discoveries else "Descobertas e heróis"),self.tab.x+12,self.tab.y+12,self.small,GOLD)
 
     def draw_discoveries(self,screen,c):
         from discoveries import SECRETS, clear_count
@@ -66,7 +66,35 @@ class JournalView:
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
         self.draw_tab(screen,True)
 
+    def draw_personal(self,screen,c):
+        from personal_quests import QUESTS_PERSONAL
+        from settlements import SITE_BY_ID
+        from inventory import article_for
+        from constants import CHARACTERS
+        screen.fill((20,26,34))
+        self.text(screen,"Jornadas pessoais",44,24,self.title,GOLD)
+        self.text(screen,"Converse com o contato usando o herói indicado; visite a câmara e retorne com o objeto.",44,72,self.small)
+        status_names={"locked":"Bloqueada","open":"A encontrar","active":"Em andamento","ready":"Retornar ao contato","complete":"Concluída"}
+        for i,q in enumerate(QUESTS_PERSONAL):
+            x=44+(i%2)*610;y=122+(i//2)*161
+            r=pygame.Rect(x,y,582,152)
+            pygame.draw.rect(screen,UI_BG,r,border_radius=9)
+            pygame.draw.rect(screen,UI_BORDER,r,1,border_radius=9)
+            status=q.status(c)
+            self.text(screen,f"{CHARACTERS[q.hero]['name']} • {q.title}",x+12,y+9,self.head,GOLD)
+            self.text(screen,status_names[status],x+12,y+38,self.small,(145,207,165) if status in ("ready","complete") else WHITE)
+            self.text(screen,f"{NPC_NAMES[q.npc]} • {SITE_BY_ID[q.site].name}",x+12,y+62,self.small)
+            self.text(screen,f"Fase {q.stage} • {q.token}",x+12,y+85,self.small)
+            reward=article_for(q.hero,q.gear)
+            self.text(screen,f"{reward.name} • {q.coins} moedas • {q.xp} XP",x+12,y+110,self.small,GOLD)
+        pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+        self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
+        self.draw_tab(screen,2)
+
     def draw(self,screen,campaign,selected,discoveries=False):
+        if discoveries==2:
+            self.draw_personal(screen,campaign)
+            return
         if discoveries:
             self.draw_discoveries(screen,campaign)
             return
