@@ -56,7 +56,7 @@ class JourneyView:
         from discoveries import clear_count
         for i, hero in enumerate(c.story.party):
             x = 700+i*177
-            sprite = get_assets().scaled_hero(hero,1,"idle_front",time_s+i*.6,(125,108))
+            sprite = get_assets().profile(hero,(125,108),closeup=True)
             screen.blit(sprite,(x+15,270))
             self.text(screen, CHARACTERS[hero]["name"], x+10, 380)
             self.text(screen, f"Nível {c.progress.level(hero)}", x+10, 406, self.small, GOLD)

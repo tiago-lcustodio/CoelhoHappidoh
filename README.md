@@ -1,4 +1,8 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.41.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.41.1)
+
+## v0.41.1 — Retratos e câmera
+- Retratos v11 da Virtude Wikia (Happidoh, Forty e Form) nos diálogos, seleção/status, HUD, inventário, acampamento e crônica. Arquivos locais originais, carregamento com cache e fallback para a arte anterior. Sprites de jogo preservados.
+- Ao manter S/seta abaixo no chão, a câmera desce suavemente até 120 px. Ao soltar, volta à posição normal; não interfere em escadas/cipós, física ou saves.
 
 ## v0.41.0 — As águas do estreito
 - **Cinco fases novas:** 21 Partida de Oleakia, 22 Estreito de Nogard, 23 Bloqueio naval, 24 Desembarque em Nogard e 25 Fortaleza costeira. A fase 20 desbloqueia a travessia; as quatro rotas alternativas antigas continuam opcionais. Conclusão mínima: 21 de 25 fases; exploração integral: 25/25.

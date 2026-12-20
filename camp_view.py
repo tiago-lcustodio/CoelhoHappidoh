@@ -83,7 +83,7 @@ class CampView:
             r=pygame.Rect(x,190,w,273);self.cards[hero]=r
             pygame.draw.rect(surface,(34,41,50),r,border_radius=9)
             pygame.draw.rect(surface,GOLD if hero==focus else (98,107,111),r,3 if hero==focus else 1,border_radius=9)
-            sprite=get_assets().scaled_hero(hero,1,"idle_front",0,(120,116))
+            sprite=get_assets().profile(hero,(120,116),closeup=True)
             surface.blit(sprite,(x+95,197))
             self.print(surface,self.name,CHARACTERS[hero]["name"],x+15,319,GOLD)
             self.print(surface,self.small,"EM CAMPO" if hero==player.char_id else "NA RESERVA",x+15,349,GREEN if hero==player.char_id else WHITE)

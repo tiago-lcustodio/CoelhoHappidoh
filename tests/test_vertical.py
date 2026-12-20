@@ -58,6 +58,45 @@ class VerticalTests(unittest.TestCase):
         finally:
             pygame.quit()
 
+    def test_look_down_camera_smooth_return_without_drift(self):
+        from collections import defaultdict
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as tmp, patch("main.SoundManager",return_value=SilentSounds()):
+            g=Game(save_path=Path(tmp)/"save.json")
+            try:
+                g.start_stage()
+                g.player.on_ground=True
+                initial=g.cam_y
+                feet=g.player.rect.bottom
+                with patch("pygame.key.get_pressed",return_value=defaultdict(bool,{pygame.K_s:True})):
+                    g.update(1/60)
+                    self.assertTrue(g.player.crouching)
+                    self.assertGreater(g.camera_look_y,0)
+                    self.assertLess(g.camera_look_y,120)
+                    for _ in range(90):g.update(1/60)
+                self.assertAlmostEqual(g.camera_look_y,120,delta=.1)
+                self.assertEqual(g.player.rect.bottom,feet)
+                self.assertAlmostEqual(g.cam_y,initial)
+                g.draw_play()
+                with patch("pygame.key.get_pressed",return_value=defaultdict(bool)):
+                    g.update(1/60)
+                    self.assertGreater(g.camera_look_y,0)
+                    self.assertLess(g.camera_look_y,120)
+                    for _ in range(90):g.update(1/60)
+                self.assertEqual(g.camera_look_y,0)
+                self.assertAlmostEqual(g.cam_y,initial)
+                # Running the same camera update in the air must not look down.
+                g.player.on_ground=False
+                g.player.crouching=True
+                g.follow_vertical(1/60,look_down=True)
+                self.assertEqual(g.camera_look_y,0)
+                g.camera_look_y=100
+                g.start_stage()
+                self.assertEqual(g.camera_look_y,0)
+            finally:
+                pygame.quit()
+
     def test_platform_render_uses_world_y_without_mutating(self):
         pygame.init()
         surf=pygame.Surface((320,240),pygame.SRCALPHA)

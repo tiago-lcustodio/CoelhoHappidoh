@@ -85,6 +85,26 @@ class AssetTests(unittest.TestCase):
         forest_art.draw_weather_fog(surf,.8,2)
         self.assertIs(a.scenery_region("oak",(90,140)),a.scenery_region("oak",(90,140)))
 
+    def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
+        a=AssetManager()
+        for hero in CHAR_ORDER:
+            before=pygame.image.tobytes(a.hero(hero),"RGBA")
+            full=a.profile(hero,(240,250))
+            small=a.portrait(hero,52)
+            self.assertIs(full,a.profile(hero,(240,250)))
+            self.assertIs(small,a.portrait(hero,52))
+            self.assertIsNotNone(a._profiles[hero])
+            self.assertEqual(full.get_size(),(240,250))
+            self.assertEqual(full.get_bounding_rect().size,(167,250))
+            self.assertEqual(small.get_size(),(52,52))
+            self.assertNotEqual(pygame.image.tobytes(small,"RGBA"),
+                                pygame.image.tobytes(a._sprite_portrait(hero,52),"RGBA"))
+            self.assertEqual(before,pygame.image.tobytes(a.hero(hero),"RGBA"))
+        with tempfile.TemporaryDirectory() as directory:
+            fallback=AssetManager(directory)
+            self.assertEqual(fallback.portrait("form").get_size(),(52,52))
+            self.assertEqual(fallback.profile("form",(240,250)).get_size(),(240,250))
+
     def test_missing_asset_directory_falls_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             a=AssetManager(tmp,preview=True)

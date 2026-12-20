@@ -56,7 +56,7 @@ class DialogueView:
             elif actor in NPC_NAMES:
                 sprite = npc_sprite(actor,(174,232),time_s,active)
             else:
-                sprite = get_assets().scaled_hero(actor, 1, "idle_front", time_s, (240, 240))
+                sprite = get_assets().profile(actor, (240, 250))
             if not active:
                 sprite = sprite.copy()
                 sprite.set_alpha(112)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.41.0 — As águas do estreito)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.41.1 — Retratos e câmera)."""
 
 import sys
 from copy import deepcopy
@@ -103,6 +103,7 @@ class Game:
         self.weather = None
         self.cam_x = 0.0
         self.cam_y = 0.0
+        self.camera_look_y = 0.0
         self.time_s = 0.0
         self.hint_timer = 0.0
         self.hitstop_timer = 0.0
@@ -234,6 +235,7 @@ class Game:
         self.floating_texts = []
         self.cam_x = max(0.0, sx - WIDTH / 3.0)
         self.cam_y = self.player.rect.bottom - 550.0
+        self.camera_look_y = 0.0
         self.hint_timer = 8.0
         self.hitstop_timer = 0.0
         self.shake_timer = 0.0
@@ -465,6 +467,7 @@ class Game:
         sx, sy = self.level["spawn"]
         self.reset_passage_motion(sx+20, sy+self.player.STAND_H)
         self.cam_x = self.cam_y = 0.0
+        self.camera_look_y = 0.0
         self.sounds.set_rain_volume(0.0)
         event = f"secret:{portal.id}:discovery"
         if self.collect_resource(event, "coin", 5, self.player.rect.centerx, self.player.rect.top-30):
@@ -480,6 +483,7 @@ class Game:
         if self.room_return is None:
             return False
         self.level, portal, self.cam_x, self.cam_y = self.room_return
+        self.camera_look_y = 0.0
         self.room_return = None
         self.reset_passage_motion(portal.x, portal.feet)
         self.sounds.play("select")
@@ -1123,12 +1127,20 @@ class Game:
         p.vx = p.vy = 0.0
         self.state = "CELEBRATE"
 
-    def follow_vertical(self, dt):
+    def follow_vertical(self, dt, look_down=False):
         # Zona neutra para que saltos curtos não agitem a câmera.
         screen_feet = self.player.rect.bottom-self.cam_y
         target = self.cam_y + (screen_feet-470 if screen_feet<470 else
                                screen_feet-570 if screen_feet>570 else 0)
         self.cam_y += (target-self.cam_y)*min(1,dt*9)
+        # Offset visual independente da zona neutra: não acumula deriva e
+        # volta ao enquadramento anterior ao soltar S, mesmo sob teto baixo.
+        p = self.player
+        looking = look_down and p.crouching and p.on_ground and p.attachment is None
+        offset = 120.0 if looking else 0.0
+        self.camera_look_y += (offset-self.camera_look_y)*min(1,dt*7)
+        if abs(offset-self.camera_look_y)<.1:
+            self.camera_look_y = offset
 
     def update_celebration(self, dt):
         p = self.player
@@ -1407,7 +1419,7 @@ class Game:
         target_cam = max(0.0, min(float(self.level["width"] - WIDTH), self.player.pos_x - WIDTH / 3.0))
         self.cam_x += (target_cam - self.cam_x) * min(1.0, dt * 10.0)
 
-        self.follow_vertical(dt)
+        self.follow_vertical(dt, look_down=bool(keys[pygame.K_s] or keys[pygame.K_DOWN]))
 
         boss_alive = any(e.kind == "nogard_boss" for e in self.level["enemies"])
         if self.player.hp > 0 and self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
@@ -1465,8 +1477,7 @@ class Game:
             selected = unlocked and (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
-            st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle_front")
-            spr = get_assets().scaled_hero(cid, 1, st_anim, self.time_s + i, (148, 128))
+            spr = get_assets().profile(cid, (148, 128), closeup=True)
             if not unlocked:
                 spr = spr.copy()
                 spr.set_alpha(90)
@@ -1516,7 +1527,7 @@ class Game:
         st = STAGE_INFO[self.stage_idx]
         shake_ox = random.randint(-self.shake_mag, self.shake_mag) if self.shake_timer > 0 else 0
         shake_cam = self.cam_x + shake_ox
-        cam_y = self.cam_y
+        cam_y = self.cam_y + self.camera_look_y
 
         if self.room_return is not None:
             draw_room_background(self.screen, cam_y, st["theme"])

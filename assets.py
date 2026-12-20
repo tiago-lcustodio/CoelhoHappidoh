@@ -60,6 +60,7 @@ class AssetManager:
         self.errors = []
         self.scenery = None
         self.scenery_regions = {}
+        self._profiles = {}
         self._load()
         self._load_scenery()
 
@@ -222,7 +223,47 @@ class AssetManager:
         rig_name = self.actors.get("hero:"+char_id)
         return (self.rigs[rig_name].ground_y or 90) if rig_name else 90
 
+    def profile(self, char_id, size, closeup=False):
+        """Retrato original da Wikia, sem deformação; fallback para o sprite."""
+        size = tuple(size)
+        if char_id not in self._profiles:
+            try:
+                path = self.directory / "portraits" / (char_id + ".webp")
+                source = pygame.image.load(str(path))
+                if pygame.display.get_surface() is not None:
+                    source = source.convert()
+                # Cópia moderada em RAM, suficiente para os painéis.
+                ratio = min(1.0, 600 / source.get_height())
+                self._profiles[char_id] = pygame.transform.smoothscale(
+                    source, (round(source.get_width()*ratio), round(source.get_height()*ratio)))
+            except (OSError, pygame.error):
+                self._profiles[char_id] = None
+        source = self._profiles[char_id]
+        if source is None:
+            if closeup and size[0] == size[1]:
+                return self._sprite_portrait(char_id, size[0])
+            return self.scaled_hero(char_id, 1, "idle_front", 0, size)
+        def create():
+            photo = source
+            if closeup:
+                # Rosto e orelhas na metade superior; os originais ficam intactos.
+                w,h = source.get_size()
+                aspect = size[0] / size[1]
+                crop_h = min(h, round(w / aspect))
+                crop_w = min(w, round(crop_h * aspect))
+                photo = source.subsurface(((w-crop_w)//2, 0, crop_w, crop_h))
+            ratio = min(size[0]/photo.get_width(), size[1]/photo.get_height())
+            fitted = pygame.transform.smoothscale(photo, (max(1, round(photo.get_width()*ratio)),
+                                                         max(1, round(photo.get_height()*ratio))))
+            result = pygame.Surface(size, pygame.SRCALPHA)
+            result.blit(fitted, fitted.get_rect(center=result.get_rect().center))
+            return result
+        return self.cache.get(("profile",char_id,size,closeup),create)
+
     def portrait(self, char_id, size=52):
+        return self.profile(char_id, (size,size), closeup=True)
+
+    def _sprite_portrait(self, char_id, size=52):
         key = ("portrait", char_id, size)
         def create():
             sprite = self.hero(char_id, state="idle_front")
