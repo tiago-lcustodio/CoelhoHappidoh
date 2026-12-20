@@ -75,7 +75,7 @@ class CampaignIntegration(unittest.TestCase):
         self.press(pygame.K_RETURN)
         self.assertEqual(g.state,"MAP")
         g.map_view.draw(g.screen,g.campaign)
-        g.campaign.focus="nogard"
+        g.campaign.focus="forte_aurenval"
         self.press(pygame.K_RETURN)
         self.assertEqual(g.state,"MAP")
         pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=g.map_view.point(g.campaign.nodes["aurenval"].position)))
@@ -95,16 +95,16 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(self.finish(),"routes")
         self.assertEqual(g.campaign.completed,{"aurenval"})
         self.assertEqual(g.total_score,600)
-        self.select("dunas")
+        self.select("margens")
         self.assertEqual(g.campaign.story.party,("happidoh",))
         self.assertEqual(self.finish(),"forty")
         self.assertEqual(g.campaign.story.party,("happidoh","forty"))
-        self.select("estreito", "forty")
+        self.select("depositos", "forty")
         self.finish()
-        self.assertEqual(self.select("nogard","form"),"form")
+        self.assertEqual(self.select("forte_aurenval","form"),"form")
         self.assertEqual(g.campaign.story.party,("happidoh","forty","form"))
-        self.assertEqual(self.finish(),"ending")
-        self.assertTrue(g.campaign.finished)
+        self.assertEqual(self.finish(),"forte5")
+        self.assertFalse(g.campaign.finished)
         self.assertEqual(g.total_score,2400)
         self.assertIsNone(self.select("aurenval","happidoh"))
         self.assertIsNone(self.finish(0))
@@ -113,6 +113,12 @@ class CampaignIntegration(unittest.TestCase):
         self.assertIsNone(self.finish())
         self.assertEqual(g.total_score,3000)
         self.assertEqual(len(g.campaign.completed),5)
+        for stage in (6,7,9,10,11,12,14,15,16,17,19,20):
+            self.select(g.campaign.node_for_stage(stage),"form")
+            scene=self.finish()
+            self.assertEqual(scene,{10:"forte10",15:"forte15",20:"ending"}.get(stage))
+        self.assertTrue(g.campaign.finished)
+        self.assertEqual(len(g.campaign.completed),17)
 
     def test_cancel_attempt_and_reset(self):
         g=self.g
@@ -140,7 +146,7 @@ class CampaignIntegration(unittest.TestCase):
         self.select("clareiras")
         self.assertEqual(self.finish(),"forty")
         self.assertEqual(g.campaign.story.party,("happidoh","forty"))
-        self.select("estreito","forty")
+        self.select("depositos","forty")
         g.level["checkpoint_active"] = True
         g.capture_checkpoint()
         g.state = "GAME_OVER"
@@ -148,7 +154,7 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(g.player.char_id,"forty")
         self.assertEqual(g.campaign.story.party,("happidoh","forty"))
         self.finish()
-        self.assertEqual(self.select("nogard","form"),"form")
+        self.assertEqual(self.select("forte_aurenval","form"),"form")
         self.finish()
         self.press(pygame.K_ESCAPE)
         self.press(pygame.K_n)

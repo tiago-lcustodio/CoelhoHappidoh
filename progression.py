@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from constants import CHARACTERS
 
-MAX_LEVEL = 10
+MAX_LEVEL = 20
 # Curva cumulativa crescente: 0, 160, 380, 660, ...
 THRESHOLDS = tuple(160 * n + 30 * n * (n - 1) for n in range(MAX_LEVEL))
 GROWTH = {"happidoh": (5, 1, 4), "form": (6, 2, 3), "forty": (8, 2, 3)}

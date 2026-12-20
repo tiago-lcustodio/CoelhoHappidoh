@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.16.0"
+VERSION = "0.17.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -107,40 +107,7 @@ CHARACTERS = {
 
 CHAR_ORDER = ["happidoh", "forty", "form"]
 
-STAGE_INFO = [
-    {
-        "id": 1,
-        "name": "Bosque de Aurenval",
-        "subtitle": "Floresta Fechada — Coração da União das Tocas",
-        "theme": "deep_forest",
-        "diff": {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0},
-    },
-    {
-        "id": 2,
-        "name": "Clareiras de Oleakia",
-        "subtitle": "Floresta Aberta e Gramados",
-        "theme": "meadow",
-        "diff": {"hp": 1.15, "spd": 1.08, "dmg": 1.10, "windup": 0.92},
-    },
-    {
-        "id": 3,
-        "name": "Dunas Meridionais",
-        "subtitle": "Dunas litorâneas do sul da Península de Oleakia",
-        "theme": "desert",
-        "diff": {"hp": 1.30, "spd": 1.16, "dmg": 1.22, "windup": 0.85},
-    },
-    {
-        "id": 4,
-        "name": "Estreito de Nogard",
-        "subtitle": "Convés dos Navios e Passagens Marítimas",
-        "theme": "ships",
-        "diff": {"hp": 1.48, "spd": 1.24, "dmg": 1.34, "windup": 0.78},
-    },
-    {
-        "id": 5,
-        "name": "Castelo de Nogard",
-        "subtitle": "Florestas Sombrias e Fortaleza da Corte do Estreito",
-        "theme": "dark_castle",
-        "diff": {"hp": 1.65, "spd": 1.30, "dmg": 1.45, "windup": 0.72},
-    },
-]
+from stage_catalog import STAGES, difficulty
+
+STAGE_INFO = [dict(id=s.id,name=s.name,subtitle=s.subtitle,theme=s.theme,
+                   diff=difficulty(s.id)) for s in STAGES]

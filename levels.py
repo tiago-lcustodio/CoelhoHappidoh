@@ -7,7 +7,7 @@ import pygame
 from constants import STAGE_INFO
 import forest_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
-from enemy_design import PROFILES, roster, forced_unit
+from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
                           RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES)
@@ -64,6 +64,7 @@ def _draw_birds(surf, width, time_s, cam_x, color, y_base=110):
 
 CONTEXT = {
     "deep_forest": ("galhos", "passarela de madeira", "elevador de cordas"),
+    "wetland": ("barrancos", "passarela sobre o brejo", "guincho de estacas"),
     "meadow": ("terraços", "ponte de tábuas", "guincho de madeira"),
     "desert": ("arenito costeiro", "passarela de ruínas", "guincho costeiro"),
     "ships": ("conveses", "passarela de navio", "guincho naval"),
@@ -193,12 +194,12 @@ def build_level(stage_id, seed=None):
             kind, eh = ("scorpion",30) if theme=="desert" else ("nogard_scout",64)
             enemies.append(Enemy(kind,deck.centerx,LOWER_Y-eh,deck.left+50,deck.right-50,diff=diff))
 
-    if stage_id == 5:
+    if stage_id in BOSSES:
         for ox,dy in ((180,116),(590,116),(390,210)):
             stable(pygame.Rect(x+ox,final_y-dy,150,22),final_y)
         loot(pygame.Rect(x+220,final_y-116,22,22),"berry")
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
-        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,LEVEL_WIDTH-240,diff=diff))
+        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,LEVEL_WIDTH-240,diff=diff,boss_spec=BOSSES[stage_id]))
 
     # Provisões e bolsas junto a caminhos estáveis; nenhuma mudança na
     # geração de plataformas, inimigos ou nos IDs anteriores.
@@ -289,6 +290,21 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
         for i in range(-1, 8):
             tx = int((i * 290 - cam_x * 0.30) % (width + 320)) - 120
             _draw_organic_tree(surf, tx, 580, 220 + (i % 2) * 40, 22, (82, 56, 36), (44, 98, 46), (68, 134, 58), (112, 174, 78), i)
+    elif theme == "wetland":
+        surf.fill(_lerp_color((108,143,145),(74,100,107),progress))
+        for i in range(-1,9):
+            x=int((i*245-cam_x*.15)%(width+300))-130
+            pygame.draw.ellipse(surf,(83,116,107),(x,330,350,235))
+        pygame.draw.rect(surf,(65,111,113),(0,490,width,height-490))
+        for i in range(20):
+            x=int((i*89-cam_x*.38)%(width+100))-50
+            y=514+i%4*21
+            pygame.draw.line(surf,(113,153,150),(x,y),(x+48,y),2)
+            for j in range(4):
+                tip=x+j*7+int(math.sin(time_s*1.8+i+j)*5)
+                pygame.draw.line(surf,(71,94,66),(x+j*7,y),(tip,y-38-j*7),3)
+                pygame.draw.ellipse(surf,(92,73,55),(tip-3,y-46-j*7,6,12))
+        _draw_birds(surf,width,time_s,cam_x,(51,74,76),140)
     elif theme == "desert":
         surf.fill(_lerp_color((164, 202, 208), (224, 173, 129), progress))
         pygame.draw.circle(surf, (255, 228, 148), (940, int(130 + progress * 140)), 49)
@@ -428,6 +444,7 @@ def draw_structures(surf, level, theme, cam_x):
 
 TUNNEL_PALETTE = {
     "deep_forest": ((38,48,37),(77,59,43),(113,91,62)),
+    "wetland": ((39,53,50),(73,76,57),(111,126,91)),
     "meadow": ((49,51,41),(87,77,57),(131,115,82)),
     "desert": ((77,54,42),(130,88,53),(191,141,85)),
     "ships": ((43,39,36),(86,62,42),(140,104,68)),
@@ -553,9 +570,9 @@ def draw_platform(surf, rect, theme, cam_x, tint=None):
             for gx in range(r.x + 6, r.right - 10, 22):
                 pygame.draw.circle(surf, (62, 124, 56), (gx, r.y + 15), 6)
             pygame.draw.rect(surf, (24, 18, 16), r, 2, border_radius=4)
-    elif theme == "meadow":
-        pygame.draw.rect(surf, (108, 76, 48), r, border_radius=6 if is_floating else 4)
-        pygame.draw.rect(surf, (78, 158, 72), (r.x, r.y, r.width, min(14, r.height)), border_radius=5)
+    elif theme in ("meadow","wetland"):
+        pygame.draw.rect(surf, (83,67,52) if theme=="wetland" else (108, 76, 48), r, border_radius=6 if is_floating else 4)
+        pygame.draw.rect(surf, (92,120,78) if theme=="wetland" else (78, 158, 72), (r.x, r.y, r.width, min(14, r.height)), border_radius=5)
         if not is_floating:
             for gx in range(r.x + 8, r.right - 10, 24):
                 pygame.draw.circle(surf, (92, 174, 82), (gx, r.y + 14), 6)

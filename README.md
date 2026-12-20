@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.16.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.17.0)
+
+## v0.17.0 — Campanha de Oleakia
+
+- Vinte fases procedurais na península, divididas em quatro setores: interior de Aurenval, costa oriental, sul e ponta. Cada setor tem duas rotas alternativas que convergem antes da fortaleza (fases 5, 10, 15, 20). É possível terminar após 16 fases e revisitar as quatro alternativas; a ilha de Nogard fica reservada para um próximo arco.
+- Mapa aproximado da península, com vinte pontos numerados e detalhes da etapa selecionada. A costa é a do atlas original; os nomes dos postos, ruínas e caminhos são provisórios de gameplay.
+- Novo bioma de baixios e brejos, com água, juncos, névoa e chuva. Cais e estaleiros representam embarcações ancoradas na península. Três galerias inferiores a partir da fase 11, e mais módulos de ruínas.
+- Quatro comandantes de duas fases, com ciclos, rajadas, vida, investidas e tempo de preparação próprios. Cavalaria somente em trechos firmes; presença militar cresce conforme a campanha.
+- Vinte missões opcionais, quarenta registros, diário paginado, contatos locais e diálogos nas quatro fortalezas. Recrutamento anterior preservado; progressão individual até o nível 20.
+- Arte dos chefes preserva a silhueta-base com cores distintivas; revisão artística abrangente na 0.18. Salvamento em disco previsto na 0.19.
 
 ## v0.16.0 — Vozes de Oleakia
 

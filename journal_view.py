@@ -11,8 +11,12 @@ class JournalView:
         self.head=pygame.font.SysFont("georgia",23,bold=True)
         self.body=pygame.font.SysFont("georgia",18)
         self.small=pygame.font.SysFont("georgia",16)
-        self.rows=[pygame.Rect(44,130+i*92,440,80) for i in range(len(QUESTS))]
+        self.rows=[pygame.Rect(44,130+i*92,440,80) for i in range(5)]
         self.back=pygame.Rect(44,636,178,44)
+
+    def visible_stages(self,selected):
+        stages=list(QUESTS); start=stages.index(selected)//5*5
+        return stages[start:start+5]
 
     def text(self,screen,value,x,y,font=None,color=WHITE):
         screen.blit((font or self.body).render(value,True,color),(x,y))
@@ -33,7 +37,8 @@ class JournalView:
         screen.fill((20,26,34))
         self.text(screen,"Diário de Oleakia",44,24,self.title,GOLD)
         self.text(screen,f"Missões concluídas: {len(j.completed)}/{len(QUESTS)} • Registros: {sum(len(j.records(s)) for s in QUESTS)}/{sum(len(q.records) for q in QUESTS.values())}",44,72)
-        for i,(stage,q) in enumerate(QUESTS.items()):
+        for i,stage in enumerate(self.visible_stages(selected)):
+            q=QUESTS[stage]
             r=self.rows[i];state=j.status(stage)
             available=campaign.available(campaign.node_for_stage(stage))
             label={"complete":"Concluída","active":"Em andamento","open":"A encontrar" if available else "Região bloqueada"}[state]
@@ -41,6 +46,7 @@ class JournalView:
             pygame.draw.rect(screen,GOLD if stage==selected else (82,83,79),r,2,border_radius=8)
             self.text(screen,f"Fase {stage} • {q.title if available else 'Ainda desconhecida'}",r.x+14,r.y+12,self.body,GOLD if stage==selected else WHITE)
             self.text(screen,label,r.x+14,r.y+43,self.small,(140,207,166) if state=="complete" else WHITE)
+        self.text(screen,f"Página {(selected-1)//5+1}/{(len(QUESTS)+4)//5}",44,596,self.small,GOLD)
         q=QUESTS[selected];available=campaign.available(campaign.node_for_stage(selected))
         panel=pygame.Rect(508,118,728,500)
         pygame.draw.rect(screen,UI_BG,panel,border_radius=10);pygame.draw.rect(screen,UI_BORDER,panel,2,border_radius=10)

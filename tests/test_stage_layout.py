@@ -1,20 +1,21 @@
 """Validação sem SDL da planta procedural e das sementes de campanha."""
 import unittest
 from campaign import Campaign
+from stage_catalog import STAGES
 from stage_layout import (make_layout,TUNNEL_NAMES,LEVEL_WIDTH,LOWER_Y,DECK_DEPTH,
                           MAX_GAP,MAX_STEP,MIN_HEADROOM)
 
 
 class LayoutTests(unittest.TestCase):
     def test_reproducible_and_diverse(self):
-        for stage, theme in enumerate(TUNNEL_NAMES,1):
+        for stage,theme in ((s.id,s.theme) for s in STAGES):
             a = make_layout(stage,theme,10)
             self.assertEqual(a, make_layout(stage,theme,10))
             self.assertNotEqual(a, make_layout(stage,theme,11))
             self.assertGreater(len({seg.kind for seg in a}), 3)
 
     def test_geometry_many_seeds(self):
-        for stage,theme in enumerate(TUNNEL_NAMES,1):
+        for stage,theme in ((s.id,s.theme) for s in STAGES):
             for seed in range(100):
                 layout = make_layout(stage,theme,seed)
                 self.assertEqual(layout[0].x,0)
@@ -28,7 +29,7 @@ class LayoutTests(unittest.TestCase):
                     self.assertLessEqual(a.gap,MAX_GAP)
                     self.assertLessEqual(abs(a.y-b.y),MAX_STEP)
                 tunnels=[seg for seg in layout if seg.kind=="tunnel"]
-                self.assertEqual(len(tunnels), 1 if stage<3 else 2)
+                self.assertEqual(len(tunnels), 1 if stage<3 else 2 if stage<11 else 3)
                 for t in tunnels:
                     prev=layout[t.index-1]
                     self.assertFalse(prev.lift or t.lift)

@@ -83,7 +83,7 @@ class InventoryIntegration(unittest.TestCase):
         self.assertEqual(g.campaign.inventory.coins,20)
 
     def test_provisions_procedural_placement(self):
-        for stage in range(1,6):
+        for stage in range(1,21):
             level=build_level(stage,seed=42)
             kinds={pk.kind for pk in level["pickups"]}
             self.assertTrue({"bandage","tonic","coin"}.issubset(kinds))

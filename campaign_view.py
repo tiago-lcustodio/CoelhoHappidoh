@@ -16,7 +16,8 @@ class CampaignView:
         self.body = pygame.font.SysFont("georgia", 18)
         self.small = pygame.font.SysFont("georgia", 15)
         self.marker = pygame.font.SysFont("consolas", 17, bold=True)
-        self.art = pygame.image.load(str(Path(__file__).resolve().parent / "art" / "oleakia.png")).convert()
+        full = pygame.image.load(str(Path(__file__).resolve().parent / "art" / "oleakia.png")).convert()
+        self.art = pygame.transform.smoothscale(full.subsurface((80,70,660,440)),self.rect.size)
         self.stage_info = {s["id"]: s for s in STAGE_INFO}
 
     def point(self, xy):
@@ -24,7 +25,7 @@ class CampaignView:
 
     def hit_node(self, campaign, pos):
         for key, node in campaign.nodes.items():
-            if pygame.Vector2(pos).distance_to(self.point(node.position)) <= 24:
+            if pygame.Vector2(pos).distance_to(self.point(node.position)) <= 17:
                 return key
         return None
 
@@ -71,20 +72,19 @@ class CampaignView:
             status = campaign.status(key)
             col = {"locked": (115, 110, 103), "open": (238, 190, 83), "complete": (82, 155, 123)}[status]
             if key == campaign.focus:
-                pygame.draw.circle(screen, (255, 242, 173), (x, y), 25, 3)
-            pygame.draw.circle(screen, (65, 46, 34), (x, y), 18)
+                pygame.draw.circle(screen, (255, 242, 173), (x, y), 20, 3)
+            pygame.draw.circle(screen, (65, 46, 34), (x, y), 15)
             if node.fortress:
-                pygame.draw.rect(screen, (65, 46, 34), (x-15, y-17, 30, 14))
-                for dx in (-12, 0, 12):
-                    pygame.draw.rect(screen, col, (x+dx-3, y-19, 6, 10))
-            pygame.draw.circle(screen, col, (x, y), 14)
+                pygame.draw.rect(screen, (65, 46, 34), (x-12, y-15, 24, 12))
+                for dx in (-9, 0, 9):
+                    pygame.draw.rect(screen, col, (x+dx-3, y-17, 6, 8))
+            pygame.draw.circle(screen, col, (x, y), 12)
             num = self.marker.render(str(node.stage_id), True, (32, 32, 33))
             screen.blit(num, num.get_rect(center=(x,y)))
-            label = self.small.render(node.short_name, True, (51, 37, 28))
-            lx, ly = node.label_offset
-            box = label.get_rect(center=(x+lx, y+ly)).inflate(8, 4)
-            pygame.draw.rect(screen, (239, 218, 170), box, border_radius=3)
-            screen.blit(label, label.get_rect(center=box.center))
+        # Números mantêm o mapa legível; nomes e detalhes ficam no painel.
+        legend = self.small.render("Oleakia • rotas terrestres e cais locais • 786",True,(56,44,32))
+        pygame.draw.rect(screen,(232,211,168),(34,648,legend.get_width()+16,27),border_radius=5)
+        screen.blit(legend,(42,653))
         panel = pygame.Rect(936, 84, 336, 600)
         pygame.draw.rect(screen, (28, 35, 44), panel, border_radius=10)
         pygame.draw.rect(screen, UI_BORDER, panel, 1, border_radius=10)
@@ -109,7 +109,7 @@ class CampaignView:
             exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id]]
             y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)
         if campaign.finished:
-            self._wrap(screen, "Arco provisório concluído! Você pode explorar as rotas restantes.", x, max(y+12, 507), 304, self.small, GOLD)
+            self._wrap(screen, "Arco concluído! A ilha de Nogard aguarda uma expansão. Explore as rotas restantes.", x, max(y+12, 507), 304, self.small, GOLD)
         for index, (label,col) in enumerate((("Bloqueada",(115,110,103)),("Disponível",(238,190,83)),("Concluída",(82,155,123)))):
             xx = x + index*103
             pygame.draw.circle(screen,col,(xx+5,607),5)

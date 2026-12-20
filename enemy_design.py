@@ -1,5 +1,6 @@
 """Perfis e distribuição de inimigos em terreno de Oleakia."""
 from dataclasses import dataclass
+from stage_catalog import CAVALRY_STAGES, STAGE_BY_ID
 
 
 @dataclass(frozen=True)
@@ -26,20 +27,46 @@ PROFILES = {
 ADVANCED = {"nogard_lancer","nogard_heavy","nogard_cavalry","nogard_boss"}
 
 
+@dataclass(frozen=True)
+class BossSpec:
+    name: str
+    patterns: tuple
+    phase2_patterns: tuple
+    hp: float
+    windup: float
+    volley: int
+    charge: float
+    color: tuple
+
+
+BOSSES = {
+    5: BossSpec("Capitão de Aurenval",("sweep","charge"),("charge","sweep","volley"),1.18,1.08,2,6.5,(162,186,126)),
+    10: BossSpec("Marechal dos Ancoradouros",("volley","sweep","volley"),("volley","charge","volley"),1.22,1.0,3,7.0,(112,179,211)),
+    15: BossSpec("Comandante Meridional",("charge","sweep","charge"),("charge","charge","volley"),1.26,.95,3,8.0,(219,152,92)),
+    20: BossSpec("Guardião da Ponta",("sweep","volley","charge"),("volley","charge","sweep","charge"),1.34,.90,4,8.4,(197,141,209)),
+}
+
+
 def roster(stage, progress):
+    theme=STAGE_BY_ID[stage].theme
+    fauna="scorpion" if theme=="desert" else "wolf"
     if stage == 1:
         return ("wolf","wolf","nogard_scout") if progress < .5 else ("wolf","nogard_scout","nogard_guard")
     if stage == 2:
         return ("wolf","nogard_scout") if progress < .45 else ("nogard_scout","nogard_guard","wolf","nogard_lancer")
     if stage == 3:
-        return ("scorpion","scorpion","nogard_scout","nogard_lancer") if progress < .45 else ("scorpion","nogard_scout","nogard_guard","nogard_lancer")
-    if stage == 4:
+        return (fauna,fauna,"nogard_scout","nogard_lancer") if progress < .45 else (fauna,"nogard_scout","nogard_guard","nogard_lancer")
+    if stage <= 5:
         return ("nogard_scout","nogard_guard","nogard_archer","nogard_lancer","nogard_heavy")
-    return ("nogard_guard","nogard_archer","nogard_lancer","nogard_heavy")
+    if stage <= 10:
+        return ("nogard_scout","nogard_guard","nogard_archer","nogard_lancer","nogard_heavy",fauna)
+    if stage <= 15:
+        return ("nogard_guard","nogard_archer","nogard_lancer","nogard_lancer","nogard_heavy")
+    return ("nogard_guard","nogard_archer","nogard_lancer","nogard_heavy","nogard_heavy")
 
 
 def forced_unit(stage, index, cavalry_index):
-    if stage in (3,5) and index == cavalry_index:
+    if stage in CAVALRY_STAGES and index == cavalry_index:
         return "nogard_cavalry"
     if stage >= 2 and index == 5:
         return "nogard_lancer"

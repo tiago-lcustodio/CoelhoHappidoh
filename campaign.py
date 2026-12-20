@@ -32,35 +32,22 @@ class Route:
     bends: tuple = ()
 
 
-NODES = (
-    CampaignNode("aurenval", 1, (286, 215), "Aurenval", "Interior de Oleakia",
-                 "O bosque ocupa o interior da península. A jornada começa nas trilhas da União das Tocas.",
-                 label_offset=(-18, -31)),
-    CampaignNode("clareiras", 2, (405, 248), "Clareiras", "Leste de Oleakia",
-                 "Caminho por terrenos abertos na direção da costa oriental. Rota terrestre alternativa.",
-                 label_offset=(12, -32)),
-    CampaignNode("dunas", 3, (471, 361), "Dunas", "Sul de Oleakia",
-                 "Desça pelo interior até as praias meridionais. As dunas são uma interpretação da costa.",
-                 label_offset=(-16, 24)),
-    CampaignNode("estreito", 4, (572, 414), "Estreito", "Estreito de Nogard",
-                 "As rotas de Oleakia convergem na passagem marítima que separa a península de Nogard.",
-                 label_offset=(-16, -32)),
-    CampaignNode("nogard", 5, (628, 471), "Fortaleza", "Ilha de Nogard",
-                 "Fortaleza do arco provisório. A travessia precisa ser concluída antes de enfrentar o comandante.",
-                 fortress=True, label_offset=(12, 23)),
-)
-ROUTES = (
-    Route("aurenval", "clareiras", ((332,225),(363,242))),
-    Route("aurenval", "dunas", ((303,254),(344,287),(400,316),(449,340))),
-    Route("clareiras", "estreito", ((445,282),(491,303),(538,354),(547,387))),
-    Route("dunas", "estreito", ((509,375),(545,403))),
-    Route("estreito", "nogard", ((598,437),(618,447))),
-)
+from stage_catalog import STAGES, STAGE_BY_ID, ROUTE_IDS
+
+# Coordenadas transformadas para o recorte da península (80,70,660,440).
+def project(position):
+    return (round((position[0]-80)*900/660),round((position[1]-70)*600/440))
+
+
+NODES = tuple(CampaignNode(s.key,s.id,project(s.position),s.name,s.region,
+              s.subtitle+". Local de gameplay da crise naval de 786.",
+              fortress=s.id%5==0) for s in STAGES)
+ROUTES = tuple(Route(STAGE_BY_ID[a].key,STAGE_BY_ID[b].key) for a,b in ROUTE_IDS)
 
 
 class Campaign:
     """Desbloqueio por grafo; recorde por fase evita acumular pontos repetidos."""
-    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="nogard", seed=None):
+    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="forte_ponta", seed=None):
         nodes = tuple(nodes)
         self.nodes = {n.id:n for n in nodes}
         self.routes = tuple(routes)

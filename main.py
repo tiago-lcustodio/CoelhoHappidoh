@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.16.0 — Vozes de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.17.0 — Campanha de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -478,7 +478,7 @@ class Game:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
                 else:
-                    for stage,rect in zip(QUESTS,self.journal_view.rows):
+                    for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
                             self.journal_focus=stage
                             break
@@ -1006,7 +1006,7 @@ class Game:
             if fill.width:pygame.draw.rect(self.screen,RED,fill,border_radius=5)
             pygame.draw.rect(self.screen,UI_BORDER,bar,1,border_radius=5)
             phase = 2 if boss.hp<=boss.max_hp*.5 else 1
-            label = self.f_sm.render(f"Comandante de Nogard • {phase}/2",True,GOLD)
+            label = self.f_sm.render(f"{boss.boss_name} • {phase}/2",True,GOLD)
             self.screen.blit(label,(bar.centerx-label.get_width()//2,bar.y-21))
             if boss.ai_state=="windup":
                 pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada"}.get(boss.attack_pattern,"")

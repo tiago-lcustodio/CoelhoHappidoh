@@ -1,6 +1,7 @@
 """Planta determinística de trechos; sem dependência de Pygame."""
 from dataclasses import dataclass
 import random
+from stage_catalog import CAVALRY_STAGES
 
 LEVEL_WIDTH = 10400
 GROUND_Y = 550
@@ -17,6 +18,7 @@ TUNNEL_NAMES = {
     "desert": "Gruta de arenito",
     "ships": "Passagem pelo porão",
     "dark_castle": "Galeria da fortaleza",
+    "wetland": "Refúgio sob os baixios",
 }
 
 
@@ -46,11 +48,15 @@ def make_layout(stage_id, theme, seed):
     if stage_id >= 3:
         tunnels.add(rng.choice((6, 7)))
     fixed = {0: "quiet", 1: "bridge", 4: "ruins" if stage_id >= 3 else "terraces", 5: "lookout"}
-    if stage_id in (3,5):
+    if stage_id >= 11:
+        tunnels.add(9)
+    if stage_id in CAVALRY_STAGES:
         fixed[8] = "quiet"  # faixa de carga, sem teto baixo
     modules = ("quiet", "terraces", "bridge", "lookout")
     if stage_id >= 3:
         modules += ("ruins", "terraces")
+    if stage_id >= 11:
+        modules += ("ruins","ruins","bridge")
     result = []
     x, y, i = 0, GROUND_Y, 0
     while x < LEVEL_WIDTH - 1900:

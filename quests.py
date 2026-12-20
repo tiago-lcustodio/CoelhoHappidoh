@@ -15,7 +15,7 @@ class Quest:
 
 
 NPC_NAMES = {"rima":"Rima Vel", "tima":"Tima Oren", "fisher":"Pescador da costa",
-             "lookout":"Vigia do estreito", "refuge":"Refugiado oleake"}
+             "lookout":"Vigia costeiro", "refuge":"Refugiado oleake"}
 
 # Cada registro contém título e anotação original de gameplay, não uma citação
 # literal de documentos históricos. Ver LORE.md para as referências.
@@ -31,13 +31,13 @@ QUESTS = {
         (("Contas de estoque","Famílias podem preferir depósitos próximos; reservas dispersas reduzem perdas."),
          ("Mandatos das tocas","A União articula assembleias e matriarcas, mas cada comunidade conserva competências."))),
     3: Quest(3,"fisher","Uma passagem segura",
-        "Os barcos de pesca precisam de passagem. Afaste um lanceiro da patrulha e encontre a anotação deixada na gruta. Não confunda pescadores com soldados.",
-        (("defeat:nogard_lancer","Derrotar um lanceiro"),("record:1","Localizar nota na gruta")),45,85,
+        "Os barcos de pesca precisam de passagem. Afaste um lanceiro da patrulha e encontre a anotação deixada na galeria. Não confunda pescadores com soldados.",
+        (("defeat:nogard_lancer","Derrotar um lanceiro"),("record:1","Localizar nota na galeria")),45,85,
         (("Caderno de marés","O acesso aos canais depende da maré e do conhecimento de quem navega."),
          ("Relato costeiro","Uma cobrança contestada deve ser registrada, sem tomar civis por combatentes."))),
-    4: Quest(4,"lookout","Relatos do estreito",
+    4: Quest(4,"lookout","Relatos dos depósitos",
         "A disputa pelos ancoradouros não é simples. Reúna os dois relatos de acesso; será preciso distinguir as ordens de patrulha dos acordos entre comunidades.",
-        (("record:0","Localizar relato do convés"),("record:1","Localizar relato do porão")),50,95,
+        (("record:0","Localizar relato da passarela"),("record:1","Localizar relato da galeria")),50,95,
         (("Ancoradouros","Taxas, passagens e retenções de embarcações estão no centro da tensão naval."),
          ("Registros de acesso","O registro de uma cobrança não equivale à aceitação de sua legitimidade."))),
     5: Quest(5,"refuge","A rota dos refúgios",
@@ -46,6 +46,35 @@ QUESTS = {
         (("Vozes do porto","Os interesses de comandos, comerciantes e moradores de Nogard não são idênticos."),
          ("Resguardar a passagem","A defesa das comunidades deve preservar acessos, refúgios e a circulação civil."))),
 }
+
+# Contatos locais sem atribuir novos personagens ao cânone.
+NPC_NAMES.update({"carrier":"Carregador", "healer":"Curandeira", "dockworker":"Trabalhador do cais",
+                  "tracker":"Guia das trilhas", "farmer":"Cultivadora", "carpenter":"Carpinteiro"})
+_EXTRA = (
+    (6,"tracker","Trilhas interrompidas","Encontre os caminhos de refúgio fora da estrada principal.","Mapa das trilhas","Abrigos entre árvores","gallery"),
+    (7,"dockworker","Cargas retidas","Reúna as anotações de carga sem hostilizar os trabalhadores.","Manifesto do cais","Lista de retenções","record:0"),
+    (8,"healer","Passagem pelo brejo","Encontre a galeria que permite levar provisões durante as chuvas.","Caminho seco","Abrigo das provisões","gallery"),
+    (9,"carrier","Estrada interrompida","Afaste um lanceiro e recupere a nota sobre a estrada.","Caderno de cargas","Interdição da estrada","defeat:nogard_lancer"),
+    (10,"lookout","Ordens da guarnição","Reúna os dois relatos antes de levar notícias às assembleias.","Lista de patrulhas","Ordem de retenção","record:0"),
+    (11,"tracker","Refúgios meridionais","Procure uma passagem protegida para quem deixou as trilhas.","Trilhas meridionais","Abrigo comunitário","gallery"),
+    (12,"farmer","Reservas sob o vento","Localize os registros de provisões escondidos na costa.","Conta de provisões","Marca de abrigo","record:0"),
+    (13,"fisher","Pequenos ancoradouros","Reúna os relatos de quem usa os cais locais.","Lista de embarcações","Passagem de pesca","record:0"),
+    (14,"carrier","As pedras antigas","Procure uma passagem baixa junto às ruínas e recolha a nota.","Esboço das ruínas","Passagem sob as pedras","gallery"),
+    (15,"refuge","Saída da guarnição","Afaste um infante pesado e localize o registro de refúgio.","Lista de abrigos","Relato meridional","defeat:nogard_heavy"),
+    (16,"healer","Água e abrigo","Localize uma galeria protegida para o transporte de suprimentos.","Caminho dos brejos","Ponto de abrigo","gallery"),
+    (17,"carpenter","Madeira e reparos","Recupere os registros de materiais dos estaleiros.","Conta de madeira","Lista de reparos","record:0"),
+    (18,"tracker","Entre as falésias","Encontre a passagem baixa e a anotação do acesso costeiro.","Esboço das falésias","Trilha resguardada","gallery"),
+    (19,"dockworker","Vigília dos cais","Reúna os últimos relatos de navegação antes da ponta.","Registro de saída","Retenções contestadas","record:0"),
+    (20,"lookout","Antes do estreito","Afaste um infante pesado e recupere a nota final sobre a passagem.","Ordens da ponta","Relato para as assembleias","defeat:nogard_heavy"),
+)
+_EVENT_LABELS={"gallery":"Explorar uma galeria","record:0":"Recuperar registro da passarela",
+               "defeat:nogard_lancer":"Derrotar um lanceiro","defeat:nogard_heavy":"Derrotar um infante pesado"}
+for stage,npc,title,brief,r0,r1,event in _EXTRA:
+    QUESTS[stage]=Quest(stage,npc,title,brief,
+        ((event,_EVENT_LABELS[event]),("record:1","Recuperar registro da galeria")),
+        45+stage*2,75+stage*3,
+        ((r0,f"Anotação local: {r0.lower()}. Reunir os relatos antes de decidir sobre os acessos."),
+         (r1,f"Registro de campo: {r1.lower()}. Preservar a circulação civil e os refúgios.")))
 
 
 class QuestJournal:

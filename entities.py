@@ -115,6 +115,7 @@ class WeatherSystem:
     MODES = {
         "deep_forest": ["clear", "rain", "fog"],
         "meadow": ["clear", "leaves", "rain"],
+        "wetland": ["fog", "rain", "clear"],
         "desert": ["clear", "sandstorm", "wind"],
         "ships": ["clear", "storm", "spray", "fog"],
         "dark_castle": ["storm", "embers", "fog"],
@@ -906,15 +907,17 @@ class Player:
 
 class Enemy:
     """IA reativa com escalonamento de dificuldade, knockback, arqueiros e chefe de 2 fases."""
-    def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None):
+    def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None,boss_spec=None):
         self.kind = kind
         self.patrol_left = patrol_left
         self.patrol_right = patrol_right
         diff = diff or {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0}
-        self.windup_mult = diff["windup"]
+        self.boss_spec = boss_spec
+        self.boss_name = boss_spec.name if boss_spec else "Comandante de Nogard"
+        self.windup_mult = diff["windup"] * (boss_spec.windup if boss_spec else 1)
         profile = PROFILES[kind]
         w, h, hp, spd, dmg, pts = (profile.width,profile.height,profile.hp,profile.speed,profile.damage,profile.points)
-        hp = int(round(hp * diff["hp"]))
+        hp = int(round(hp * diff["hp"] * (boss_spec.hp if boss_spec else 1)))
         spd = spd * diff["spd"]
         dmg = int(round(dmg * diff["dmg"]))
         self.pos_x = float(x)
@@ -961,16 +964,16 @@ class Enemy:
             self.facing = self.attack_facing
             if self.ai_timer <= 0:
                 durations = {"thrust":.24,"smash":.28,"charge":.66 if kind=="nogard_boss" else .82,
-                             "sweep":.34,"volley":.65 if phase2 else .38}
+                             "sweep":.34,"volley":max(.65,.19*(self.boss_spec.volley if self.boss_spec else 3)+.08) if phase2 else .38}
                 self._set_state("attack",durations[self.attack_pattern])
                 if self.attack_pattern == "volley":
-                    self.volley_remaining = 3 if phase2 else 1
+                    self.volley_remaining = (self.boss_spec.volley if self.boss_spec else 3) if phase2 else 1
                     self.volley_timer = 0.0
             return
         if self.ai_state == "attack":
             self.facing = self.attack_facing
             if self.attack_pattern == "charge":
-                speed = 7.0 if kind=="nogard_boss" else 8.3
+                speed = self.boss_spec.charge if self.boss_spec else 7.0 if kind=="nogard_boss" else 8.3
                 self.pos_x += self.attack_facing * speed * dt*60
             elif self.attack_pattern == "volley":
                 self.volley_timer -= dt
@@ -1007,7 +1010,8 @@ class Enemy:
                 self._prepare("charge",direction,.68)
                 return
             if kind == "nogard_boss" and dist < 610:
-                pattern = ("sweep","volley","charge")[self.pattern_index%3]
+                patterns = (self.boss_spec.phase2_patterns if phase2 else self.boss_spec.patterns) if self.boss_spec else ("sweep","volley","charge")
+                pattern = patterns[self.pattern_index%len(patterns)]
                 # A varredura só é iniciada perto do jogador; não desperdiçar
                 # a aproximação, nem causar dano passivo ao persegui-lo.
                 if pattern == "sweep" and dist > 130:
@@ -1179,6 +1183,9 @@ class Enemy:
             x = self.rect.x - int(round(cam_x)) - 6
             y = self.rect.y - 6
         surf.blit(spr, (x, y))
+        if self.boss_spec:
+            cx=self.rect.centerx-int(round(cam_x))
+            pygame.draw.polygon(surf,self.boss_spec.color,[(cx-8,self.rect.y+40),(cx+8,self.rect.y+40),(cx,self.rect.y+52)])
 
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))

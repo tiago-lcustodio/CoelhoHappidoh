@@ -27,13 +27,13 @@ INTRO = Scene("intro", "O chamado da costa", "Bosque de Aurenval", (
     Line("vigia", "As tocas têm suas próprias assembleias. Defenda os acessos, mas não ataque pescadores nem moradores."),
 ))
 ROUTES = Scene("routes", "Uma decisão no caminho", "Saída de Aurenval", (
-    Line("happidoh", "O bosque ficou para trás. Posso seguir pelas clareiras a leste ou descer até as dunas do sul."),
+    Line("happidoh", "O bosque ficou para trás. Posso seguir pelas clareiras a leste ou seguir pelas margens das tocas."),
     Line("happidoh", "Ambas as trilhas levam à costa. Vou escolher pelo mapa e voltar se precisar explorar a outra."),
 ))
 
 
 def forty_scene(stage_id):
-    location = {2: "Clareiras de Oleakia", 3: "Dunas Meridionais"}[stage_id]
+    location = {2: "Clareiras de Oleakia", 3: "Margens das Tocas"}[stage_id]
     return Scene("forty", "Um escudo para a jornada", location, (
         Line("forty", "Happidoh! Estou ajudando a proteger as comunidades daqui. As patrulhas estão chegando cada vez mais longe."),
         Line("happidoh", "Precisamos chegar ao estreito, mas não sabemos o que nos espera pelo caminho."),
@@ -42,16 +42,28 @@ def forty_scene(stage_id):
     ), "forty")
 
 
-FORM = Scene("form", "O peso dos relatos", "Antes da fortaleza de Nogard", (
+FORM = Scene("form", "O peso dos relatos", "Antes da Fortaleza de Aurenval", (
     Line("form", "Enfim encontrei vocês. Cruzei os relatos sobre a presença de Nogard: há uma guarnição adiante."),
     Line("forty", "Precisamos descobrir como passar pelas defesas da fortaleza."),
     Line("form", "Posso ajudar com meus dardos. À distância, consigo abrir oportunidades que não teríamos no combate próximo."),
     Line("happidoh", "Agora somos três. Vamos decidir quem lidera a investida."),
 ), "form")
-ENDING = Scene("ending", "O primeiro arco", "Fortaleza de Nogard", (
-    Line("forty", "A fortaleza foi vencida. Por enquanto, podemos respirar."),
+FORT_5 = Scene("forte5", "Aurenval resiste", "Fortaleza de Aurenval", (
+    Line("forty", "A primeira guarnição recuou. As comunidades podem reabrir as trilhas."),
+    Line("form", "Os relatos apontam para os ancoradouros do leste. Há outras patrulhas por lá."),
+))
+FORT_10 = Scene("forte10", "Os ancoradouros", "Fortaleza dos Ancoradouros", (
+    Line("form", "Encontramos registros de retenções e cobranças. Precisamos conferir os acessos do sul."),
+    Line("happidoh", "Seguiremos pela península. Os pescadores precisam voltar a circular."),
+))
+FORT_15 = Scene("forte15", "Rumo à ponta", "Fortaleza Meridional", (
+    Line("forty", "A guarnição do sul recuou. Mas a ponta continua bloqueada."),
+    Line("happidoh", "Vamos assegurar a última passagem antes do estreito."),
+))
+ENDING = Scene("ending", "O primeiro arco", "Fortaleza da Ponta", (
+    Line("forty", "A passagem na península foi liberada. Ainda não atravessamos o estreito."),
     Line("form", "Ainda há muito a investigar. Precisamos verificar as cobranças, as retenções e as passagens contestadas."),
-    Line("happidoh", "Vamos guardar o que aprendemos e voltar ao mapa. As outras trilhas ainda podem esconder respostas."),
+    Line("happidoh", "Vamos levar os relatos às assembleias. A travessia para Nogard fica para o próximo arco. Ainda podemos explorar as outras trilhas."),
 ))
 
 
@@ -77,7 +89,7 @@ class StoryProgress:
         if stage_id in (2, 3):
             scene = forty_scene(stage_id)
         else:
-            scene = {1: ROUTES, 5: ENDING}.get(stage_id)
+            scene = {1: ROUTES, 5: FORT_5, 10: FORT_10, 15: FORT_15, 20: ENDING}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 
     def finish(self, scene):

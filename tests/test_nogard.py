@@ -5,7 +5,8 @@ os.environ.setdefault("SDL_AUDIODRIVER","dummy")
 import unittest
 import pygame
 from constants import STAGE_INFO
-from enemy_design import PROFILES
+from enemy_design import PROFILES, BOSSES
+from stage_catalog import CAVALRY_STAGES
 from entities import Enemy, Player
 from levels import build_level
 from test_regressions import SilentSounds
@@ -36,8 +37,8 @@ class NogardTests(unittest.TestCase):
                 kinds={e.kind for e in level["enemies"]}
                 self.assertEqual("nogard_lancer" in kinds,stage>=2)
                 self.assertEqual("nogard_heavy" in kinds,stage>=4)
-                self.assertEqual("nogard_cavalry" in kinds,stage in (3,5))
-                self.assertEqual("nogard_boss" in kinds,stage==5)
+                self.assertEqual("nogard_cavalry" in kinds,stage in CAVALRY_STAGES)
+                self.assertEqual("nogard_boss" in kinds,stage in BOSSES)
                 for e in level["enemies"]:
                     self.assertGreaterEqual(e.rect.left,e.patrol_left)
                     self.assertLessEqual(e.rect.right,e.patrol_right)
@@ -129,3 +130,23 @@ class NogardTests(unittest.TestCase):
                 self.assertFalse(boss.deals_contact_damage)
             self.assertEqual(patterns,["sweep","volley","charge"])
             self.assertEqual(len(self.shots),1 if phase==1 else 3)
+
+
+    def test_four_commander_patterns(self):
+        self.assertEqual(len({spec.name for spec in BOSSES.values()}),4)
+        for stage,spec in BOSSES.items():
+            boss=next(e for e in build_level(stage,786)["enemies"] if e.kind=="nogard_boss")
+            self.assertEqual(boss.boss_name,spec.name)
+            for phase in (1,2):
+                boss=Enemy("nogard_boss",500,460,0,1800,boss_spec=spec)
+                if phase==2:boss.hp=boss.max_hp//2
+                hero=self.hero(590)
+                self.shots=[]
+                patterns=spec.patterns if phase==1 else spec.phase2_patterns
+                for pattern in patterns:
+                    hero.rect.x=boss.rect.right+10
+                    self.until(boss,hero,"windup")
+                    self.assertEqual(boss.attack_pattern,pattern)
+                    self.until(boss,hero,"attack")
+                    self.until(boss,hero,"recover")
+                self.assertEqual(len(self.shots),patterns.count("volley")*(spec.volley if phase==2 else 1))

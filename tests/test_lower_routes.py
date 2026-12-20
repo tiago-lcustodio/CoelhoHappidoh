@@ -56,7 +56,7 @@ class LowerRoutesTests(unittest.TestCase):
                             self.land(player,level,target,other.top,wind)
 
     def test_happidoh_double_jump_reaches_high_cache(self):
-        for stage in range(1,6):
+        for stage in range(1,21):
             level=build_level(stage,10)
             high=level["lookouts"][0]
             base=next(b for b in level["ground"] if b.left<=high.left and high.right<=b.right)

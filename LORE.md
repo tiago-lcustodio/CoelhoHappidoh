@@ -22,9 +22,11 @@ ser acessada nas buscas realizadas. O registro confirma:
   provisório posterior. Não confundir todos os moradores de Nogard com
   seus comandos militares. Os registros do diário são anotações ficcionais
   sobre esses temas; não são transcrições da Wikia nem documentos canônicos.
-- A fortaleza da fase 5 e a travessia atual continuam cenários provisórios.
-  A expansão de 20 fases deverá conciliar o mapa e a cronologia, reservando
-  a ilha de Nogard quando adequado e não estabelecendo conquista definitiva.
+- Os quatro fortes e os caminhos das 20 fases ficam na península de Oleakia.
+  São locais provisórios de gameplay, não novos topônimos canônicos. A ilha
+  de Nogard e sua travessia ficam reservadas para um próximo arco; a defesa
+  das passagens não implica conquista definitiva. Os novos contatos são
+  genéricos, ligados às atividades dos moradores.
 - O contador de moedas é uma abstração de troca, não moeda soberana oleake.
 
 O material de referência privado não foi copiado para o repositório.
