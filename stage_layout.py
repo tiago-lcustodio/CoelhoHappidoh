@@ -46,6 +46,8 @@ def make_layout(stage_id, theme, seed):
     if stage_id >= 3:
         tunnels.add(rng.choice((6, 7)))
     fixed = {0: "quiet", 1: "bridge", 4: "ruins" if stage_id >= 3 else "terraces", 5: "lookout"}
+    if stage_id in (3,5):
+        fixed[8] = "quiet"  # faixa de carga, sem teto baixo
     modules = ("quiet", "terraces", "bridge", "lookout")
     if stage_id >= 3:
         modules += ("ruins", "terraces")

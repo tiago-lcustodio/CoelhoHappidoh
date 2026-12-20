@@ -68,6 +68,9 @@ class PhysicsTests(unittest.TestCase):
         self.assertFalse(archer.deals_contact_damage)
         boss = Enemy("nogard_boss", 0, 100, 0, 400)
         boss.ai_state = "chase"
+        self.assertFalse(boss.deals_contact_damage)
+        boss.ai_state = "attack"
+        boss.attack_pattern = "sweep"
         self.assertTrue(boss.deals_contact_damage)
 
     def test_guard_damage_reflects_reduction_and_clamps_hp(self):

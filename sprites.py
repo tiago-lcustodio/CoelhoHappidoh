@@ -288,6 +288,21 @@ def make_portrait(char_id, size=52):
 
 
 def make_enemy_sprite(kind, facing=-1, frame=0, ai_state="patrol"):
+    if kind == "nogard_lancer":
+        kind = "nogard_scout"
+    elif kind == "nogard_heavy":
+        kind = "nogard_guard"
+    elif kind == "nogard_cavalry":
+        surf = pygame.Surface((144,108),pygame.SRCALPHA)
+        bob = -2 if frame%2 else 0
+        pygame.draw.ellipse(surf,(103,77,57),(12,51+bob,94,34))
+        pygame.draw.polygon(surf,(103,77,57),[(83,65),(94,40),(118,40),(132,58),(118,72)])
+        for x in (27,45,83,99):
+            pygame.draw.line(surf,(77,60,47),(x,77),(x+(4 if frame%2 else -4),103),9)
+        pygame.draw.rect(surf,(69,87,119),(48,20+bob,27,37),border_radius=5)
+        pygame.draw.ellipse(surf,(123,135,139),(51,5+bob,26,23))
+        pygame.draw.line(surf,(204,209,202),(66,39+bob),(135,36+bob),3)
+        return pygame.transform.flip(surf,True,False) if facing<0 else surf
     bob = -2 if (frame % 2 == 1) else 0
     if ai_state == "windup":
         bob = 2

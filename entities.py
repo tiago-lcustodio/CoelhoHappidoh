@@ -7,6 +7,7 @@ import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
+from enemy_design import PROFILES, ADVANCED
 import forest_art
 
 
@@ -879,15 +880,8 @@ class Enemy:
         self.patrol_right = patrol_right
         diff = diff or {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0}
         self.windup_mult = diff["windup"]
-        stats = {
-            "wolf": (46, 34, 42, 2.0, 14, 150),
-            "scorpion": (44, 30, 36, 1.5, 12, 140),
-            "nogard_scout": (44, 64, 65, 2.2, 18, 240),
-            "nogard_archer": (44, 64, 58, 1.4, 16, 280),
-            "nogard_guard": (48, 68, 105, 1.6, 22, 320),
-            "nogard_boss": (68, 90, 460, 2.3, 28, 2500),
-        }
-        w, h, hp, spd, dmg, pts = stats[kind]
+        profile = PROFILES[kind]
+        w, h, hp, spd, dmg, pts = (profile.width,profile.height,profile.hp,profile.speed,profile.damage,profile.points)
         hp = int(round(hp * diff["hp"]))
         spd = spd * diff["spd"]
         dmg = int(round(dmg * diff["dmg"]))
@@ -907,6 +901,95 @@ class Enemy:
         self.visual_attack_t = 0.0
         self.ai_state = "patrol"
         self.ai_timer = 0.0
+        self.attack_pattern = ""
+        self.attack_claimed = False
+        self.pattern_index = 0
+        self.attack_facing = self.facing
+        self.volley_remaining = 0
+        self.volley_timer = 0.0
+
+    def _set_state(self, state, duration=0.0):
+        if self.ai_state != state:
+            self.state_t = 0.0
+        self.ai_state = state
+        self.ai_timer = duration
+
+    def _prepare(self, pattern, facing, duration):
+        self.attack_pattern = pattern
+        self.attack_facing = self.facing = facing
+        self.attack_claimed = False
+        self._set_state("windup", duration*self.windup_mult)
+
+    def _update_advanced(self, dt, player, projectiles, sounds, dist, dy, direction):
+        """Ataques anunciados, direção travada e recuperação vulnerável."""
+        kind = self.kind
+        phase2 = kind == "nogard_boss" and self.hp <= self.max_hp*.5
+        self.ai_timer = max(0.0,self.ai_timer-dt)
+        if self.ai_state == "windup":
+            self.facing = self.attack_facing
+            if self.ai_timer <= 0:
+                durations = {"thrust":.24,"smash":.28,"charge":.66 if kind=="nogard_boss" else .82,
+                             "sweep":.34,"volley":.65 if phase2 else .38}
+                self._set_state("attack",durations[self.attack_pattern])
+                if self.attack_pattern == "volley":
+                    self.volley_remaining = 3 if phase2 else 1
+                    self.volley_timer = 0.0
+            return
+        if self.ai_state == "attack":
+            self.facing = self.attack_facing
+            if self.attack_pattern == "charge":
+                speed = 7.0 if kind=="nogard_boss" else 8.3
+                self.pos_x += self.attack_facing * speed * dt*60
+            elif self.attack_pattern == "volley":
+                self.volley_timer -= dt
+                if self.volley_remaining and self.volley_timer <= 0:
+                    self.volley_remaining -= 1
+                    self.volley_timer = .19
+                    projectiles.append(Projectile(self.rect.centerx+self.facing*22,self.rect.bottom-45,
+                                                  self.facing*7.5,0,self.dmg,False,(246,158,78),1.9,8))
+                    sounds.play("boss_roar")
+            if self.ai_timer <= 0:
+                self._set_state("recover", .64 if phase2 else .92 if kind=="nogard_boss" else .83)
+            return
+        if self.ai_state == "recover":
+            if self.ai_timer <= 0:
+                self._set_state("patrol")
+            return
+        if self.ai_state == "guard":
+            if self.ai_timer <= 0:
+                if dist < 155 and dy < 85:
+                    self._prepare("smash",direction,.7)
+                else:
+                    self._set_state("patrol")
+            return
+
+        if dy < (100 if kind=="nogard_boss" else 78):
+            if kind == "nogard_lancer" and dist < 120:
+                self._prepare("thrust",direction,.50)
+                return
+            if kind == "nogard_heavy" and dist < 125:
+                self.facing = direction
+                self._set_state("guard",.55)
+                return
+            if kind == "nogard_cavalry" and dist < 350:
+                self._prepare("charge",direction,.68)
+                return
+            if kind == "nogard_boss" and dist < 610:
+                pattern = ("sweep","volley","charge")[self.pattern_index%3]
+                # A varredura só é iniciada perto do jogador; não desperdiçar
+                # a aproximação, nem causar dano passivo ao persegui-lo.
+                if pattern == "sweep" and dist > 130:
+                    self.facing = direction
+                    self._set_state("chase")
+                    self.pos_x += direction*self.speed*(1.25 if phase2 else 1)*dt*60
+                    return
+                self.pattern_index += 1
+                self._prepare(pattern,direction, (.58 if phase2 else .78) if pattern!="charge" else (.68 if phase2 else .90))
+                return
+            if dist < 400:
+                self.facing = direction
+        self._set_state("patrol")
+        self.pos_x += self.facing*self.speed*dt*60
 
     def update(self, dt, player, projectiles, sounds):
         if self.hit_flash > 0:
@@ -926,30 +1009,28 @@ class Enemy:
         dist = abs(dx)
         dir_to_player = 1 if dx >= 0 else -1
 
-        if self.kind == "nogard_boss":
-            phase2 = self.hp <= self.max_hp * 0.5
-            spd_mult = 1.35 if phase2 else 0.9
-            self.ai_state = "chase" if dist < 720 else "patrol"
-            self.facing = dir_to_player if dist < 720 else self.facing
-            self.pos_x += self.facing * self.speed * spd_mult * dt * 60
-            self.shoot_cd -= dt
-            if self.shoot_cd <= 0 and dist < 720:
-                self.shoot_cd = 1.05 if phase2 else 1.65
-                col = (255, 72, 48) if phase2 else (255, 138, 48)
-                projectiles.append(Projectile(self.rect.centerx, self.rect.centery - 10, dir_to_player * (8.6 if phase2 else 7.2), 0, self.dmg, False, col, 2.0, 9))
-                sounds.play("boss_roar")
+        if self.kind in ADVANCED:
+            self._update_advanced(dt, player, projectiles, sounds, dist, dy, dir_to_player)
         elif self.kind == "nogard_archer":
-            self.facing = dir_to_player if dist < 520 else self.facing
-            self.shoot_cd -= dt
-            if dist < 480 and dy < 160 and self.shoot_cd <= 0:
-                self.shoot_cd = 2.0 * self.windup_mult
-                self.ai_state = "attack"
-                self.visual_attack_t = .25
-                projectiles.append(Projectile(self.rect.centerx + dir_to_player * 16, self.rect.centery - 8, dir_to_player * 7.8, 0, self.dmg, False, (242, 198, 72), 1.6, 5))
-                sounds.play("dart")
+            self.shoot_cd = max(0.0,self.shoot_cd-dt)
+            self.ai_timer -= dt
+            if self.ai_state == "windup":
+                if self.ai_timer <= 0:
+                    self._set_state("attack",.25)
+                    self.visual_attack_t = .25
+                    self.shoot_cd = 1.55*self.windup_mult
+                    projectiles.append(Projectile(self.rect.centerx+self.facing*16,self.rect.centery-8,self.facing*7.8,0,self.dmg,False,(242,198,72),1.6,5))
+                    sounds.play("dart")
+            elif self.ai_state == "attack":
+                if self.ai_timer <= 0:self._set_state("recover",.35)
+            elif self.ai_state == "recover":
+                if self.ai_timer <= 0:self._set_state("patrol")
+            elif dist < 480 and dy < 100 and self.shoot_cd <= 0:
+                self.facing = dir_to_player
+                self._set_state("windup",.50*self.windup_mult)
             else:
-                self.ai_state = "patrol"
-                self.pos_x += self.facing * (self.speed * 0.6) * dt * 60
+                self.facing = dir_to_player if dist < 520 else self.facing
+                self.pos_x += self.facing*self.speed*.6*dt*60
         else:
             if self.ai_timer > 0:
                 self.ai_timer -= dt
@@ -990,35 +1071,67 @@ class Enemy:
         if self.rect.left <= self.patrol_left:
             self.rect.left = self.patrol_left
             self.pos_x = float(self.rect.x)
-            self.facing = 1
-            if self.ai_state in ("retreat", "attack"):
-                self.ai_state = "patrol"
+            if (self.kind in ADVANCED or self.kind=="nogard_archer") and self.ai_state in ("windup","attack","recover"):
+                if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
+            else:
+                self.facing = 1
+                if self.ai_state in ("retreat","attack"):self._set_state("patrol")
         elif self.rect.right >= self.patrol_right:
             self.rect.right = self.patrol_right
             self.pos_x = float(self.rect.x)
-            self.facing = -1
-            if self.ai_state in ("retreat", "attack"):
-                self.ai_state = "patrol"
+            if (self.kind in ADVANCED or self.kind=="nogard_archer") and self.ai_state in ("windup","attack","recover"):
+                if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
+            else:
+                self.facing = -1
+                if self.ai_state in ("retreat","attack"):self._set_state("patrol")
         self.state_t = self.state_t + dt if self.ai_state == previous_state else 0.0
 
     @property
     def deals_contact_damage(self):
-        # Arqueiros atacam à distância; chefe mantém ameaça por contato
-        # durante perseguição. Outros só ferem durante o golpe ativo.
-        return (self.ai_state == "chase" if self.kind == "nogard_boss"
-                else self.kind != "nogard_archer" and self.ai_state == "attack")
+        return self.ai_state == "attack" and self.kind != "nogard_archer" and self.attack_pattern != "volley"
+
+    @property
+    def attack_rect(self):
+        if not self.deals_contact_damage:
+            return None
+        if self.kind not in ADVANCED:
+            return self.rect
+        reach = {"thrust":68,"smash":64,"charge":24,"sweep":66}.get(self.attack_pattern,0)
+        if self.attack_pattern == "charge":
+            r = self.rect.copy()
+            r.width += reach
+            if self.attack_facing < 0:r.x -= reach
+            return r
+        # Golpes frontais podem ser evitados por distância ou salto.
+        x = self.rect.centerx if self.attack_facing > 0 else self.rect.centerx-self.rect.width//2-reach
+        return pygame.Rect(x,self.rect.bottom-60,self.rect.width//2+reach,49)
+
+    def claim_player_hit(self, player):
+        hitbox = self.attack_rect
+        if hitbox is None or not hitbox.colliderect(player.rect):
+            return False
+        if self.kind in ADVANCED:
+            if self.attack_claimed:return False
+            self.attack_claimed = True
+        return True
 
     def take_damage(self, dmg, knock_dir=0, knock_strength=4.5):
-        if self.kind == "nogard_guard" and self.ai_state == "guard":
-            dmg = max(4, int(dmg * 0.45))
-        self.hp = max(0, self.hp - dmg)
-        self.hit_flash = 0.14
+        front = not knock_dir or knock_dir*self.facing < 0
+        if self.ai_state == "guard" and front and self.kind in ("nogard_guard","nogard_heavy"):
+            dmg = max(4,int(dmg*(.35 if self.kind=="nogard_heavy" else .45)))
+        self.hp = max(0,self.hp-dmg)
+        self.hit_flash = .14
         if self.kind != "nogard_boss":
-            self.knockback_vx = knock_dir * knock_strength
+            resistance = .35 if self.kind=="nogard_heavy" and self.ai_state!="recover" else .55 if self.kind=="nogard_cavalry" and self.ai_state=="attack" else 1.0
+            self.knockback_vx = knock_dir*knock_strength*resistance
         return self.hp <= 0
 
     def draw(self, surf, cam_x):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
+        if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
+            visual_state = self.ai_state+"_"+self.attack_pattern
+        elif self.ai_state == "recover" and self.kind not in ADVANCED:
+            visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
         spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time)
         if self.hit_flash > 0:
@@ -1036,7 +1149,14 @@ class Enemy:
         surf.blit(spr, (x, y))
 
         if self.ai_state == "windup":
-            pygame.draw.circle(surf, GOLD, (self.rect.centerx - int(round(cam_x)), self.rect.y - 20), 6)
+            cx = self.rect.centerx-int(round(cam_x))
+            pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16),6)
+            if self.kind in ADVANCED:
+                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120}.get(self.attack_pattern,50)
+                tip = cx+self.attack_facing*distance
+                y = self.rect.bottom-5
+                pygame.draw.line(surf,(211,157,73),(cx,y),(tip,y),2)
+                pygame.draw.polygon(surf,GOLD,[(tip,y),(tip-self.attack_facing*8,y-4),(tip-self.attack_facing*8,y+4)])
 
         if self.hp < self.max_hp:
             bw = self.rect.width + 10

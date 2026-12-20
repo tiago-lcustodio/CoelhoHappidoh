@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.12.0 — Trilhas e segredos)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.13.0 — As tropas de Nogard)."""
 
 import sys
 from copy import deepcopy
@@ -520,7 +520,7 @@ class Game:
                     self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
                     self.level["enemies"].remove(en)
                     continue
-            if en.deals_contact_damage and self.player.rect.colliderect(en.rect):
+            if en.claim_player_hit(self.player):
                 if self.player.take_damage(en.dmg, self.sounds, en.rect.centerx):
                     self.trigger_hitfeel(0.045, 0.16, 6)
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
@@ -719,6 +719,22 @@ class Game:
         ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 124)
         if p.char_id == "forty":
             ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 102)
+        boss = next((enemy for enemy in self.level["enemies"] if enemy.kind=="nogard_boss"
+                     and abs(enemy.rect.centerx-p.rect.centerx)<850),None)
+        if boss:
+            bar = pygame.Rect(495,78,410,21)
+            pygame.draw.rect(self.screen,UI_BG,bar,border_radius=5)
+            fill = bar.copy()
+            fill.width = round(bar.width*max(0,boss.hp/boss.max_hp))
+            if fill.width:pygame.draw.rect(self.screen,RED,fill,border_radius=5)
+            pygame.draw.rect(self.screen,UI_BORDER,bar,1,border_radius=5)
+            phase = 2 if boss.hp<=boss.max_hp*.5 else 1
+            label = self.f_sm.render(f"Comandante de Nogard • {phase}/2",True,GOLD)
+            self.screen.blit(label,(bar.centerx-label.get_width()//2,bar.y-21))
+            if boss.ai_state=="windup":
+                pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada"}.get(boss.attack_pattern,"")
+                hint = self.f_sm.render(pattern,True,GOLD)
+                self.screen.blit(hint,(bar.centerx-hint.get_width()//2,bar.bottom+5))
         if p.notice_timer > 0:
             notice = self.f_ui.render(p.combat_notice, True, GOLD)
             self.screen.blit(notice, (16, 162))

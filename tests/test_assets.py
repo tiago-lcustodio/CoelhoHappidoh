@@ -42,7 +42,8 @@ class AssetTests(unittest.TestCase):
         self.assertIs(a.region("torso"),a.region("torso"))
         self.assertEqual(set(a.actors), {"hero:"+cid for cid in CHAR_ORDER} |
                          {"enemy:"+kind for kind in ("wolf","scorpion","nogard_scout",
-                                                    "nogard_archer","nogard_guard","nogard_boss")})
+                                                    "nogard_archer","nogard_guard","nogard_boss",
+                                                    "nogard_lancer","nogard_heavy","nogard_cavalry")})
         self.assertEqual(a.hero("happidoh").get_size(),(144,122))
         self.assertIs(a.hero("happidoh",time_s=.001),a.hero("happidoh",time_s=.002))
         self.assertIs(a.enemy("wolf"),a.enemy("wolf"))

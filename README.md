@@ -1,4 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.12.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.13.0)
+
+## v0.13.0 — As tropas de Nogard
+
+- Lanceiro (fase 2 em diante): estocada frontal de alcance maior, preparação visível, direção fixada e recuperação vulnerável.
+- Infantaria pesada (fase 4 em diante): guarda frontal reduz dano, golpe lento de maça e resistência à repulsão fora da recuperação. Ataques pelas costas e durante a recuperação causam dano integral.
+- Cavalaria nas dunas e nos arredores da fortaleza: patrulha em terreno aberto, anuncia a carga e investe em direção travada até recuperar ou chegar ao limite do trecho. Nunca aparece em porões, galerias ou navios.
+- Arqueiros anunciam o disparo antes de soltar a flecha. Chefão alterna varredura, projétil e carga, sem dano passivo durante a perseguição. Na segunda metade da vida, prepara golpes mais depressa, recupera mais rápido e dispara três projéteis consecutivos.
+- Novos inimigos e chefe causam no máximo um impacto de contato por ataque; hitboxes frontais acompanham o alcance das armas. A direção da guarda importa também para os soldados. O jogador recebe uma barra de vida do chefe e indicação de golpe.
+- Atlas SVG ampliado, com lanceiro, armadura de placas, maça e cavalo articulado; novos clipes de preparação, ataque e recuperação. Fallback procedural mantido.
+- Distribuição progressiva por bioma e perfil, com presença garantida das novas unidades nas etapas adequadas e sem alterar o mapa, o recrutamento ou a campanha de cinco fases. Valores de dano e frequência ficam sujeitos ao teste manual.
 
 ## v0.12.0 — Trilhas e segredos
 

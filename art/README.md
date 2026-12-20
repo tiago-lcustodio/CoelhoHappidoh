@@ -46,3 +46,7 @@ item_scroll e item_berry são regiões independentes, reutilizadas no cenário/H
 ## Personagem de diálogo
 
 `vigia.svg` é o retrato vetorial original do NPC genérico de Aurenval, rasterizado em `vigia.png` para a tela de diálogo. Os protagonistas usam os próprios recursos articulados do atlas, evitando uma identidade visual paralela.
+
+## Tropas de Nogard (0.13.0)
+
+O atlas vetorial inclui armaduras, armas e peças articuladas de montaria. Os rigs `nogard_lancer_013`, `nogard_heavy_013` e `nogard_cavalry_013` têm poses de ataque e recuperação; o rig de comandante possui clipes específicos para varredura, investida e rajada.

@@ -7,6 +7,7 @@ import pygame
 from constants import STAGE_INFO
 import forest_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
+from enemy_design import PROFILES, roster, forced_unit
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
                           RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES)
 
@@ -142,24 +143,16 @@ def build_level(stage_id, seed=None):
 
         if x > 320:
             progress = x / LEVEL_WIDTH
-            if stage_id == 1:
-                pool = ["wolf", "wolf", "nogard_scout"] if progress < 0.5 else ["wolf", "nogard_scout", "nogard_guard"]
-            elif stage_id == 2:
-                pool = ["wolf", "nogard_scout"] if progress < 0.45 else ["nogard_scout", "nogard_guard", "wolf"]
-            elif stage_id == 3:
-                pool = ["scorpion", "scorpion", "nogard_scout"] if progress < 0.45 else ["scorpion", "nogard_scout", "nogard_guard"]
-            elif stage_id == 4:
-                pool = ["nogard_scout", "nogard_guard", "nogard_archer"]
-            else:
-                pool = ["nogard_scout", "nogard_guard", "nogard_archer", "nogard_guard"]
+            pool = roster(stage_id,progress)
+            forced = forced_unit(stage_id,seg.index,8)
             n_en = 1 if seg.kind in ("quiet","lookout") else (2 if stage_id < 4 else 3)
             for j in range(n_en):
-                kind = rng.choice(pool)
-                eh = {"wolf": 34, "scorpion": 30, "nogard_scout": 64, "nogard_archer": 64, "nogard_guard": 68}[kind]
-                # Separate patrol spawns: avoid beginning the same fight stacked.
+                kind = forced if j==0 and forced else rng.choice(pool)
+                profile = PROFILES[kind]
+                # A cavalaria tem faixa livre, nunca nasce no porão/navio.
                 cell = (seg_w-120)//n_en
-                ex = x+60+j*cell+rng.randint(0,max(0,cell-60))
-                enemies.append(Enemy(kind, ex, gy-eh, x+20, x+seg_w-20, diff=diff))
+                ex = x+60+j*cell+rng.randint(0,max(0,cell-profile.width-10))
+                enemies.append(Enemy(kind,ex,gy-profile.height,x+20,x+seg_w-20,diff=diff))
 
         if seg.lift:
             mp = MovingPlatform(base.right+8,gy+42,gap-16,20,dx=0,dy=20,speed=1.4)
