@@ -75,6 +75,9 @@ class AssetManager:
                 for bone in rig.bones.values():
                     if bone["region"] not in regions:
                         raise ValueError(f"Região ausente: {bone['region']}")
+                for mapping in rig.state_regions.values():
+                    if any(region not in regions for region in mapping.values()):
+                        raise ValueError("Região alternativa ausente")
             actors = dict(data.get("actors", {}))
             if self.preview:
                 actors.update(data.get("preview_actors", {}))
@@ -128,7 +131,8 @@ class AssetManager:
         for name in rig.order:
             bone = rig.bones[name]
             x,y,angle = world[name]
-            original = self.region(bone["region"])
+            region = rig.state_regions.get(state, {}).get(name, bone["region"])
+            original = self.region(region)
             angle = round(angle, 2)
             rotated = pygame.transform.rotate(original, angle)
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
@@ -168,17 +172,39 @@ class AssetManager:
 
     def scaled_hero(self, char_id, facing, state, time_s, size):
         key = self._hero_key(char_id, facing, state, time_s, None)
-        return self.cache.get(("scaled", key, tuple(size)), lambda:
-                              pygame.transform.smoothscale(self.hero(char_id, facing, state, time_s), size))
+        def create():
+            sprite = self.hero(char_id, facing, state, time_s)
+            # A margem das poses de jogo não deve reduzir a silhueta na seleção.
+            if self.hero_ground_y(char_id) != 90:
+                bounds = sprite.get_bounding_rect()
+                if bounds.w and bounds.h:
+                    sprite = sprite.subsurface(bounds)
+                    ratio = min((size[0]-8)/bounds.w, (size[1]-8)/bounds.h)
+                    fitted = pygame.transform.smoothscale(sprite, (max(1, round(bounds.w*ratio)),
+                                                                  max(1, round(bounds.h*ratio))))
+                    result = pygame.Surface(size, pygame.SRCALPHA)
+                    result.blit(fitted, fitted.get_rect(center=(size[0]//2, size[1]//2)))
+                    return result
+            return pygame.transform.smoothscale(sprite, size)
+        return self.cache.get(("scaled", key, tuple(size)), create)
+
+    def hero_ground_y(self, char_id):
+        rig_name = self.actors.get("hero:"+char_id)
+        return (self.rigs[rig_name].ground_y or 90) if rig_name else 90
 
     def portrait(self, char_id, size=52):
         key = ("portrait", char_id, size)
         def create():
-            sprite = self.hero(char_id)
+            sprite = self.hero(char_id, state="idle_front")
             # Enquadramento histórico das artes legadas; demonstração usa cabeça central.
-            crop = (30,1,52,52) if "hero:"+char_id in self.actors else (20,0,52,52)
+            crop = ((sprite.get_width()//2-26, self.hero_ground_y(char_id)-89, 52, 52)
+                    if "hero:"+char_id in self.actors else (20,0,52,52))
             return pygame.transform.smoothscale(sprite.subsurface(crop), (size,size))
         return self.cache.get(key, create)
+
+    def enemy_ground_y(self, kind):
+        rig_name = self.actors.get("enemy:"+kind)
+        return self.rigs[rig_name].ground_y if rig_name else None
 
     def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
         rig_name = self.actors.get("enemy:"+kind)

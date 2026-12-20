@@ -1,8 +1,8 @@
-# Pipeline gráfico — v0.08.2
+# Pipeline gráfico — v0.09.1
 
-A arte original de Happidoh e do batedor de Nogard usa rigs articulados por padrão.
-Aurenval usa um atlas de cenário separado. Form, Forty e os demais inimigos
-e biomas continuam com a arte procedural, como fallback e base da migração.
+Os três heróis e os seis inimigos existentes usam arte original articulada por padrão.
+Aurenval usa um atlas de cenário separado; outros biomas e o fallback de atores
+continuam procedurais.
 Para comparar o protótipo anterior de Happidoh:
 ```bash
 python main.py --art-preview
@@ -27,7 +27,10 @@ Em actors, mapear os identificadores dos atores para o nome do rig ativo.
 preview_actors substitui apenas os rigs listados no modo de comparação.
 render_scale=2 permite exportar as peças em dobro da resolução lógica, com
 o mesmo sistema de coordenadas e suavização na composição final.
-Os atores seguem a âncora de desenho histórica do jogo; manter o canvas
-112x98 e pés em torno de y=90 para preservar o alinhamento com colisões.
+Os novos atores possuem canvas transparente com margem para os movimentos.
+ground_y determina a linha dos pés/patas em coordenadas lógicas; a renderização
+usa essa âncora em relação ao bottom da hitbox, sem alterar o tamanho de colisão.
+state_regions permite substituir uma peça em um clipe específico (por exemplo
+cabeça frontal em idle_front), preservando o pivô e o esqueleto.
 A escala de menu e retrato usam o mesmo gerenciador. Não alterar superfícies
 compartilhadas do cache; copiar antes de aplicar efeitos destrutivos.

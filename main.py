@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.0 — Combate e stamina)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.1 — Identidade visual)."""
 
 import sys
 from copy import deepcopy
@@ -399,7 +399,7 @@ class Game:
             selected = (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
-            st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle")
+            st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle_front")
             spr = get_assets().scaled_hero(cid, 1, st_anim, self.time_s + i, (148, 128))
             self.screen.blit(spr, (card.centerx - 74, card.y + 18))
             nm = self.f_sub.render(c["name"], True, GOLD if selected else WHITE)

@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.09.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.09.1)
+
+## v0.09.1 — Identidade visual unificada
+
+- Todos os três protagonistas e os seis inimigos atuais usam arte vetorial articulada no atlas do jogo.
+- Form usa traje azul, óculos, bolsa de investigação e dardo; Forty, pelagem ruiva, armadura verde e escudo. Happidoh mantém o traje de batedor.
+- Nogard: arqueiro com arco e aljava, guarda com elmo fechado e escudo, chefe com manto e arma longa; fauna com patas, caudas e pinças articuladas.
+- Rostos frontais para retratos, seleção e descanso; margem extra no canvas para o movimento de armas e orelhas. Âncoras de desenho por ator, sem alteração de hitboxes ou atributos.
+- A arte procedural continua disponível como fallback; o parâmetro `--art-preview` compara o protótipo de Happidoh.
+- Fases, plataformas, inventário e transição de vitória permanecem para os próximos marcos.
 
 ## v0.09.0 — Combate e stamina
 

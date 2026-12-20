@@ -21,11 +21,15 @@ class Rig:
         self.render_scale = data.get("render_scale", 1)
         if self.render_scale not in (1, 2):
             raise ValueError("Escala do rig deve ser 1 ou 2")
+        self.ground_y = data.get("ground_y")
+        self.state_regions = data.get("state_regions", {})
         self.bones = data["bones"]
         self.order = data["draw_order"]
         self.clips = data["clips"]
         if len(self.size) != 2 or any(n <= 0 for n in self.size):
             raise ValueError("Tamanho inválido do rig")
+        if self.ground_y is not None and not 0 < self.ground_y <= self.size[1]:
+            raise ValueError("Âncora vertical fora do canvas")
         if set(self.order) != set(self.bones) or len(self.order) != len(self.bones):
             raise ValueError("Ordem de desenho deve conter cada osso uma vez")
         for name, bone in self.bones.items():
@@ -40,6 +44,9 @@ class Rig:
                     raise ValueError("Ciclo na hierarquia do rig")
                 seen.add(parent)
                 parent = self.bones[parent].get("parent")
+        for state, mapping in self.state_regions.items():
+            if state not in self.clips or any(name not in self.bones for name in mapping):
+                raise ValueError(f"Substituição de região inválida: {state}")
         if "idle" not in self.clips:
             raise ValueError("Rig exige clipe idle")
         for name, clip in self.clips.items():

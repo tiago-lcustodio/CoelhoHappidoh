@@ -14,6 +14,8 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.08.1 | Gerenciador de assets, SVG originais, atlas PNG/JSON, cache, animação articulada |
 | 0.08.2 | Redesign de Happidoh, inimigo demonstrativo, trecho de Aurenval, direção artística |
 | 0.09 | Combos, stamina, defesa e duas habilidades especiais por herói |
+| 0.09.1 | Identidade visual unificada dos três heróis e seis inimigos existentes |
+| 0.09.2 | Folgas e contexto das plataformas, itens identificáveis, animação de vitória |
 | 0.10 | Mapa não linear, rotas, seleção e desbloqueio de fases |
 | 0.11 | Recrutamento narrativo: Happidoh inicial, Forty por volta da fase 3, Form na 5; diálogos |
 | 0.12 | Gerador procedural por segmentos, rotas elevadas, inferiores, secretas, interiores |

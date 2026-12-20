@@ -44,7 +44,10 @@ class RigTests(unittest.TestCase):
             Rig(data)
 
     def test_all_gameplay_poses_resolve(self):
-        rig=Rig(DEMO)
-        for name,clip in rig.clips.items():
-            for t in (0,clip["duration"]/2,clip["duration"]):
-                self.assertEqual(set(rig.world_pose(name,t)),set(rig.bones))
+        for name,data in DATA["rigs"].items():
+            rig=Rig(data)
+            for state,clip in rig.clips.items():
+                for t in (0,clip["duration"]/2,clip["duration"]):
+                    self.assertEqual(set(rig.world_pose(state,t)),set(rig.bones), (name,state))
+            for mapping in rig.state_regions.values():
+                self.assertTrue(all(r in DATA["regions"] for r in mapping.values()))

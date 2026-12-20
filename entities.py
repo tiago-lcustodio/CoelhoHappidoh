@@ -837,8 +837,8 @@ class Player:
         if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
         spr = make_oleake_sprite(self.char_id, self.facing, self.state, self.anim_t, self.state_t)
-        draw_x = self.rect.centerx - int(round(cam_x)) - 56
-        draw_y = self.rect.bottom - 90
+        draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
+        draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)
         surf.blit(spr, (draw_x, draw_y))
         cx = self.rect.centerx - int(round(cam_x))
         cy = self.rect.centery
@@ -891,6 +891,7 @@ class Enemy:
         self.hit_flash = 0.0
         self.knockback_vx = 0.0
         self.shoot_cd = 1.6
+        self.visual_attack_t = 0.0
         self.ai_state = "patrol"
         self.ai_timer = 0.0
 
@@ -898,6 +899,7 @@ class Enemy:
         if self.hit_flash > 0:
             self.hit_flash -= dt
         self.anim_t += dt * 6
+        self.visual_attack_t = max(0.0, self.visual_attack_t - dt)
         previous_state = self.ai_state
 
         if abs(self.knockback_vx) > 0.1:
@@ -929,6 +931,7 @@ class Enemy:
             if dist < 480 and dy < 160 and self.shoot_cd <= 0:
                 self.shoot_cd = 2.0 * self.windup_mult
                 self.ai_state = "attack"
+                self.visual_attack_t = .25
                 projectiles.append(Projectile(self.rect.centerx + dir_to_player * 16, self.rect.centery - 8, dir_to_player * 7.8, 0, self.dmg, False, (242, 198, 72), 1.6, 5))
                 sounds.play("dart")
             else:
@@ -1002,15 +1005,18 @@ class Enemy:
         return self.hp <= 0
 
     def draw(self, surf, cam_x):
-        spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, self.ai_state, self.state_t)
+        visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
+        visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
+        spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time)
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
             spr = flash
-        if "enemy:"+self.kind in get_assets().actors:
-            # O canvas inclui espaço para a lança sem ampliar a hitbox.
+        ground_y = get_assets().enemy_ground_y(self.kind)
+        if ground_y is not None:
+            # Cada silhueta tem uma âncora de pés/patas; hitbox não muda.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
-            y = self.rect.bottom - 79
+            y = self.rect.bottom - ground_y
         else:
             x = self.rect.x - int(round(cam_x)) - 6
             y = self.rect.y - 6

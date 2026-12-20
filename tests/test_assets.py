@@ -40,21 +40,39 @@ class AssetTests(unittest.TestCase):
         self.assertIsNotNone(a.atlas)
         self.assertEqual(a.region("torso").get_size(),(36,40))
         self.assertIs(a.region("torso"),a.region("torso"))
-        self.assertEqual(a.actors,{"hero:happidoh":"happidoh_aurenval", "enemy:nogard_scout":"nogard_scout_aurenval"})
-        self.assertEqual(a.hero("happidoh").get_size(),(112,98))
+        self.assertEqual(set(a.actors), {"hero:"+cid for cid in CHAR_ORDER} |
+                         {"enemy:"+kind for kind in ("wolf","scorpion","nogard_scout",
+                                                    "nogard_archer","nogard_guard","nogard_boss")})
+        self.assertEqual(a.hero("happidoh").get_size(),(144,122))
         self.assertIs(a.hero("happidoh",time_s=.001),a.hero("happidoh",time_s=.002))
         self.assertIs(a.enemy("wolf"),a.enemy("wolf"))
 
     def test_new_rigs_and_scenery(self):
         a=configure_assets(False)
-        for state in a.rigs["happidoh_aurenval"].clips:
-            sprite=a.hero("happidoh",1,state,.12)
-            self.assertEqual(sprite.get_size(),(112,98))
-            self.assertGreater(sprite.get_bounding_rect().height,30)
-        for state in a.rigs["nogard_scout_aurenval"].clips:
-            sprite=a.enemy("nogard_scout",1,0,state,.12)
-            self.assertEqual(sprite.get_size(),(144,86))
-            self.assertGreater(sprite.get_bounding_rect().height,30)
+        for actor, name in a.actors.items():
+            rig = a.rigs[name]
+            kind, cid = actor.split(":")
+            for state, clip in rig.clips.items():
+                for t in (0, clip["duration"]/2):
+                    if kind == "hero":
+                        right = a.hero(cid,1,state,t)
+                        left = a.hero(cid,-1,state,t)
+                    else:
+                        right = a.enemy(cid,1,0,state,t)
+                        left = a.enemy(cid,-1,0,state,t)
+                    self.assertEqual(right.get_size(),rig.size)
+                    self.assertGreater(right.get_bounding_rect().height,20)
+                    self.assertEqual(pygame.image.tostring(left,"RGBA"),
+                                     pygame.image.tostring(pygame.transform.flip(right,True,False),"RGBA"))
+            if kind == "hero":
+                self.assertEqual(a.hero_ground_y(cid),102)
+                self.assertNotEqual(pygame.image.tostring(a.hero(cid,state="idle"),"RGBA"),
+                                    pygame.image.tostring(a.hero(cid,state="idle_front"),"RGBA"))
+                self.assertEqual(a.portrait(cid).get_size(),(52,52))
+                self.assertEqual(a.scaled_hero(cid,1,"idle_front",0,(148,128)).get_size(),(148,128))
+            else:
+                self.assertEqual(a.enemy_ground_y(cid),rig.ground_y)
+                self.assertGreater(rig.ground_y,0)
         import forest_art
         self.assertTrue(forest_art.available())
         surf=pygame.Surface((320,240),pygame.SRCALPHA)
@@ -90,7 +108,7 @@ class AssetTests(unittest.TestCase):
                             pygame.image.tostring(a.hero("happidoh",1,"attack",.07),"RGBA"))
         self.assertEqual(a.portrait("happidoh").get_size(),(52,52))
         self.assertEqual(a.scaled_hero("happidoh",1,"idle",0,(140,122)).get_size(),(140,122))
-        self.assertEqual(a.hero("forty").get_size(),(112,98))
+        self.assertEqual(a.hero("forty").get_size(),(144,122))
 
     def test_preview_smoke_preserves_gameplay(self):
         with patch("main.SoundManager",return_value=SilentSounds()):
