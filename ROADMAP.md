@@ -71,5 +71,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 
 ## Terceiro ciclo — reconstrução e aprofundamento
 - 0.32–0.34: atlas, desbloqueio por fase-âncora, verticalidade e travessia contextual (entrega conjunta).
-- Próxima entrega: acampamentos de grupo, troca segura de heróis e assistências.
+- 0.35–0.37: acampamentos, troca segura de heróis, apoios 3/4, recursos individuais, XP de participação e bônus único de cooperação (entrega conjunta).
 - Entregas seguintes: missões pessoais, NPCs canônicos, equipamento e upgrades; expansão marítima e cinco fases adicionais. Escopo detalhado sujeito à homologação.

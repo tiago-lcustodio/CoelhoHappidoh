@@ -5,6 +5,7 @@ import math
 import random
 import pygame
 from constants import STAGE_INFO
+from stage_catalog import CAVALRY_STAGES
 import forest_art
 import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
@@ -88,7 +89,15 @@ def build_level(stage_id, seed=None, legacy=False):
     platforms, ground, ledges = [], [], []
     moving_plats, crumble_plats, hazards = [], [], []
     enemies, pickups, props, tunnels, lookouts = [], [], [], [], []
-    checkpoint = None
+    # Preferir clareiras seguras próximas ao meio; nunca a faixa de cavalaria.
+    eligible=[seg for seg in layout[:-1] if seg.kind!="tunnel" and
+              not (stage_id in CAVALRY_STAGES and seg.index==8) and
+              width*.40<=seg.x<=width*.66]
+    selected=min(eligible,key=lambda seg:(seg.kind!="quiet",abs(seg.x-width*.49))) if eligible else layout[-1]
+    camp_width=230 if selected.kind in ("quiet","arena") else 140
+    camp_left=selected.x+15 if camp_width==230 else selected.right-150
+    camp=pygame.Rect(camp_left,selected.y-100,camp_width,100)
+    checkpoint=pygame.Rect(camp.centerx-14,selected.y-72,28,72)
 
     def stable(rect, base_y):
         platforms.append(rect)
@@ -109,8 +118,6 @@ def build_level(stage_id, seed=None, legacy=False):
         base = pygame.Rect(x, gy, seg_w, DECK_DEPTH if seg.kind == "tunnel" else world_bottom-gy)
         platforms.append(base)
         ground.append(base)
-        if checkpoint is None and x >= width * .43 and seg.kind != "tunnel":
-            checkpoint = pygame.Rect(x + 55, gy - 72, 28, 72)
 
         for _ in range(max(2, seg_w // 125)):
             px = rng.randint(x + 28, x + seg_w - 28)
@@ -179,8 +186,6 @@ def build_level(stage_id, seed=None, legacy=False):
     last = pygame.Rect(x,final_y,final.width,world_bottom-final_y)
     ground.append(last)
     platforms.append(last)
-    if checkpoint is None:
-        checkpoint = pygame.Rect(last.x+55,last.top-72,28,72)
 
     # Escarpas sólidas: patamar entre as duas margens, não plataforma
     # suspensa. Formam uma escada de terreno com degraus <= 72 px.
@@ -257,12 +262,14 @@ def build_level(stage_id, seed=None, legacy=False):
         "transition_steps":transition_steps,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
         "props":props,"enemies":enemies,"pickups":pickups,"npc":npc,
-        "checkpoint":checkpoint,"checkpoint_active":False,
+        "checkpoint":checkpoint,"checkpoint_active":False,"camp":camp,
         "goal":goal,"spawn":(90,GROUND_Y-72),
     }
     install(level,theme)
     install_chests(level)
     install_discoveries(level)
+    from party import install_camp
+    install_camp(level)
     return level
 
 

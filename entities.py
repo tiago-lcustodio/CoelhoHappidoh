@@ -420,8 +420,15 @@ class Projectile:
     def draw(self, surf, cam_x, cam_y=0):
         cx = self.rect.centerx - int(round(cam_x))
         cy = self.rect.centery-round(cam_y)
-        pygame.draw.circle(surf, self.color, (cx, cy), self.radius)
-        pygame.draw.circle(surf, WHITE, (cx, cy), max(2, self.radius // 2))
+        if getattr(self,"support_hero",None)=="happidoh":
+            # O corte de apoio é uma lâmina curva transitória, não um dardo.
+            facing=1 if self.vx>=0 else -1
+            blade=[(cx+facing*x,cy+y) for x,y in ((-12,-17),(5,-11),(15,0),(5,11),(-12,17),(-2,0))]
+            pygame.draw.polygon(surf,self.color,blade)
+            pygame.draw.lines(surf,WHITE,False,blade[:5],2)
+        else:
+            pygame.draw.circle(surf, self.color, (cx, cy), self.radius)
+            pygame.draw.circle(surf, WHITE, (cx, cy), max(2, self.radius // 2))
 
 
 class Pickup:
@@ -520,6 +527,9 @@ class Player:
         self.state_t = 0.0
         self.idle_time = 0.0
         self.attachment = None
+        self.safe_camp = False
+        self.assist_guard = 0.0
+        self.assist_guard_used = False
         self.traversal_cd = 0.0
         self.step_dust_cd = 0.0
         self.state = "idle"
@@ -596,6 +606,7 @@ class Player:
         self.stamina_delay = max(0.0, self.stamina_delay - dt)
         self.notice_timer = max(0.0, self.notice_timer - dt)
         self.guard_flash = max(0.0, self.guard_flash - dt)
+        self.assist_guard = max(0.,self.assist_guard-dt)
         if self.attack_active > 0:
             self.attack_active -= dt
             if self.attack_active <= 0:
@@ -836,7 +847,7 @@ class Player:
         projectiles.append(pr)
 
     def try_attack(self, projectiles, sounds):
-        if self.attachment is not None or self.blocking or self.dash_timer > 0:
+        if self.safe_camp or self.attachment is not None or self.blocking or self.dash_timer > 0:
             return False
         if self.attack_timer > 0:
             if self.attack_kind == "basic" and self.attack_timer <= .16:
@@ -859,7 +870,7 @@ class Player:
         return True
 
     def try_secondary(self, projectiles, sounds):
-        if self.attachment is not None or self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
+        if self.safe_camp or self.attachment is not None or self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
             return False
         if not self._spend_stamina(self.cfg["secondary_cost"]):
             return False
@@ -875,8 +886,14 @@ class Player:
         return True
 
     def take_damage(self, amount, sounds, source_x=None, blockable=True):
-        if self.invuln > 0:
+        if self.invuln > 0 or self.safe_camp:
             return False
+        protected=blockable and self.assist_guard>0
+        if protected:
+            self.assist_guard=0.
+            self.assist_guard_used=True
+            amount=max(1,round(amount*.30))
+            self.guard_flash=.25
         if self.attachment is not None:release(self)
         red = self.cfg["defense"]
         front = source_x is not None and (source_x - self.rect.centerx) * self.facing >= 0

@@ -5,7 +5,7 @@ BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip"}
 
 def context(game,dt):
     state=game.state
-    quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE")
+    quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE","CAMP")
     if state=="DIALOGUE" and game.dialogue and game.dialogue.id=="ending":
         return "ending",True,0.
     if state=="JOURNAL":
@@ -13,11 +13,12 @@ def context(game,dt):
         state="PAUSE" if game.journal_return=="PLAY" else game.journal_return
     if state in ("SETTLEMENT","SETTLEMENT_DIALOGUE") or (state=="SHOP" and game.shop_return=="SETTLEMENT"):
         return "village",quiet,0.
-    stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
+    stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR","CAMP")
     if not stage:return "hub",quiet,0.
     if game.room_return is not None:return "secret",quiet,0.
     from constants import STAGE_INFO
     theme=STAGE_INFO[game.stage_idx]["theme"]
+    if state=="CAMP":return theme,True,0.
     if state in ("CELEBRATE","STAGE_CLEAR","GAME_OVER"):return theme,quiet,0.
     player=game.player
     tension=0.

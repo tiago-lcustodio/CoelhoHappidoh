@@ -1,0 +1,139 @@
+"""Grupo durante uma tentativa: sem IA, sem alterar a bolsa ou as sementes."""
+from dataclasses import dataclass, field
+import pygame
+from constants import CHAR_ORDER, CHARACTERS
+from progression import hero_stats
+
+@dataclass(frozen=True)
+class Support:
+    name: str
+    cost: int
+    cooldown: float
+    color: tuple
+    description: str
+
+SUPPORT={
+    "happidoh":Support("Corte de apoio",22,12.,(110,211,189),"Golpe rápido de curto alcance"),
+    "forty":Support("Cobertura de escudo",26,16.,(230,193,104),"Reduz o próximo golpe bloqueável por 3 s"),
+    "form":Support("Dardo de apoio",24,13.,(140,195,244),"Disparo à distância; para em paredes"),
+}
+SHARED_COOLDOWN=4.
+SUPPORT_XP=15
+PARTICIPATION_XP=35
+COOP_COINS=20
+
+@dataclass
+class Vitals:
+    hp_missing: int=0
+    stamina_missing: float=0.
+    secondary_cd: float=0.
+    dash_cd: float=0.
+    stamina_delay: float=0.
+
+@dataclass
+class PartySession:
+    """Recursos individuais congelados na reserva; apenas o líder regenera."""
+    vitals: dict=field(default_factory=dict)
+    cooldowns: dict=field(default_factory=dict)
+    shared_cd: float=0.
+    contributors: set=field(default_factory=set)
+    supported: set=field(default_factory=set)
+    effects: list=field(default_factory=list)
+
+    def remember(self,p):
+        self.vitals[p.char_id]=Vitals(max(0,p.max_hp-p.hp),max(0.,p.max_stamina-p.stamina),
+                                    p.secondary_cd,p.dash_cd,p.stamina_delay)
+
+    def restore(self,p):
+        v=self.vitals.get(p.char_id,Vitals())
+        p.hp=max(1,p.max_hp-v.hp_missing)
+        p.stamina=max(0.,p.max_stamina-v.stamina_missing)
+        p.secondary_cd=v.secondary_cd
+        p.dash_cd=v.dash_cd
+        p.stamina_delay=v.stamina_delay
+
+    def resources(self,hero,campaign,active):
+        if hero==active.char_id:return active.hp,active.max_hp,active.stamina,active.max_stamina
+        cfg=campaign.inventory.stats(hero,hero_stats(hero,campaign.progress.level(hero)))
+        v=self.vitals.get(hero,Vitals())
+        return max(1,cfg["hp"]-v.hp_missing),cfg["hp"],max(0,cfg["stamina"]-v.stamina_missing),cfg["stamina"]
+
+    @staticmethod
+    def slots(party,active):
+        return tuple(h for h in CHAR_ORDER if h!=active and h in party)
+
+    def remaining(self,hero):
+        return max(self.shared_cd,self.cooldowns.get(hero,0.))
+
+    def tick(self,dt):
+        self.shared_cd=max(0.,self.shared_cd-dt)
+        for h in self.cooldowns:self.cooldowns[h]=max(0.,self.cooldowns[h]-dt)
+        for effect in self.effects:effect.elapsed+=dt
+        self.effects[:]=[e for e in self.effects if e.elapsed<.65]
+
+    def activate(self,hero,p):
+        spec=SUPPORT[hero]
+        if self.remaining(hero)>0 or not p._spend_stamina(spec.cost):return False
+        self.cooldowns[hero]=spec.cooldown
+        self.shared_cd=SHARED_COOLDOWN
+        self.effects.append(Appearance(hero,p.rect.centerx,p.rect.bottom,p.facing))
+        return True
+
+@dataclass
+class Appearance:
+    hero: str
+    x: int
+    feet: int
+    facing: int
+    elapsed: float=0.
+
+
+def camp_zone(level):
+    if not level or level.get("room_id") or "camp" not in level:return None
+    return level["camp"]
+
+
+def in_camp(level,p):
+    zone=camp_zone(level)
+    return bool(zone and p and p.hp>0 and p.attachment is None and
+                zone.left+12<=p.rect.centerx<=zone.right-12 and abs(p.rect.bottom-zone.bottom)<=7)
+
+
+def install_camp(level):
+    """Usa a primeira faixa livre do segmento do checkpoint, sem mudar loot/IDs."""
+    cp=level["checkpoint"]
+    base=next(g for g in level["ground"] if g.left<=cp.x<g.right)
+    zone=level["camp"]
+    left_side=zone.centerx<base.centerx
+    # Manter patrulhas fora da área de descanso; não remover adversários.
+    for e in level["enemies"]:
+        if e.rect.bottom!=base.top or not base.left<=e.rect.centerx<base.right:continue
+        if e.kind in ("nogard_cavalry","nogard_boss"):continue
+        if left_side:
+            e.patrol_left=max(e.patrol_left,zone.right+100)
+        else:
+            e.patrol_right=min(e.patrol_right,zone.left-100)
+        e.rect.x=max(e.patrol_left,min(e.rect.x,e.patrol_right-e.rect.width))
+        e.pos_x=float(e.rect.x)
+
+
+# Conversas de campo, sem acrescentar biografias ou personagens não canônicos.
+def camp_conversation(active,other,stage):
+    from stage_catalog import STAGE_BY_ID
+    theme=STAGE_BY_ID[stage].theme
+    settings={
+        "deep_forest":"O bosque guarda passagens que não se veem de longe.",
+        "meadow":"Nas clareiras somos visíveis. Convém observar os acessos.",
+        "wetland":"Nos baixios, o terreno firme pode esconder a entrada de uma galeria.",
+        "ships":"As cargas e passadiços oferecem abrigo, mas não podemos baixar a guarda.",
+        "desert":"O vento muda o alcance dos saltos. Vamos usar os patamares.",
+        "dark_castle":"A fortaleza adiante terá uma defesa mais forte. Guardemos recursos.",
+    }
+    setting=settings[theme]
+    if stage>=16:setting+=" O estreito está próximo."
+    answer={
+        "happidoh":"Posso reconhecer um caminho alto. Se necessário, chame meu corte de apoio.",
+        "forty":"Não precisam avançar sozinhos. Meu escudo pode cobrir um golpe perigoso.",
+        "form":"Vou observar os sinais e as distâncias. Posso lançar um dardo quando precisar.",
+    }[other]
+    return f"{CHARACTERS[active]['name']}: {setting}",f"{CHARACTERS[other]['name']}: {answer}"

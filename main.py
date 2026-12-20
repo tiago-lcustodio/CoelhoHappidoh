@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.34.0 — Geografia e travessia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.37.0 — Companheiros de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -32,9 +32,11 @@ from npc_art import npc_sprite
 from story import Scene, Line
 from item_art import item_symbol
 from campaign_view import CampaignView
+from party import PartySession, SUPPORT, SUPPORT_XP, PARTICIPATION_XP, COOP_COINS, in_camp, camp_zone, camp_conversation
+from camp_view import CampView, draw_camp, draw_appearances
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
-from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
+from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects, Projectile
 from exploration import Portal, Ladder, Vine, contextual_attach, attach, release, position, build_room, draw_room_background, draw_objects
 from levels import (build_level, draw_background, draw_platform, draw_props, draw_structures,
                     active_tunnel, draw_tunnel_backdrops, tunnel_platform_tints)
@@ -109,6 +111,10 @@ class Game:
         self.pause_idx = 0
         self.respawn_pos = None
         self.checkpoint_snapshot = None
+        self.party_session=PartySession()
+        self.camp_view=CampView()
+        self.camp_focus=None
+        self.camp_lines=()
         self.celebration_t = 0.0
         self.save_store = SaveStore(save_path) if save_path is not None else None
         self.low_effects = False
@@ -188,6 +194,7 @@ class Game:
         char_id = CHAR_ORDER[self.selected_char_idx]
         snapshot = self.checkpoint_snapshot if from_checkpoint else None
         if snapshot is None:
+            self.party_session=PartySession()
             self.attempt_base_score = self.total_score
             self.attempt_xp = 0
             self.attempt_coins = 0
@@ -199,10 +206,19 @@ class Game:
         else:
             self.level = deepcopy(snapshot["level"])
             self.respawn_pos = snapshot["pos"]
+            self.party_session=deepcopy(snapshot["party_session"])
+            char_id=snapshot["hero"]
+            self.selected_char_idx=CHAR_ORDER.index(char_id)
+            self.party_session.effects.clear()
+            # Retry restores the checkpoint leader (as before), not all reserves.
+            self.party_session.vitals.pop(char_id,None)
         sx, sy = self.respawn_pos
         inv = self.campaign.inventory
         self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id),
                              inv.stat_bonuses(char_id))
+        self.camp_focus=None
+        self.camp_lines=()
+        self.player.safe_camp=in_camp(self.level,self.player)
         for pk in self.level["pickups"]:
             if pk.kind in PERSISTENT_PICKUPS and inv.claimed(stage_meta["id"], getattr(pk, "xp_key", None)):
                 pk.collected = True
@@ -335,6 +351,7 @@ class Game:
         if not result.amount:
             return result
         self.attempt_xp += result.amount
+        if event!="clear":self.party_session.contributors.add(p.char_id)
         self.floating_texts.append(FloatingText(
             p.rect.centerx if x is None else x, p.rect.top - 40 if y is None else y,
             f"+{result.amount} XP", (145, 220, 214), 1.15))
@@ -642,7 +659,138 @@ class Game:
             "pos": self.respawn_pos,
             "score": self.player.score,
             "scrolls": self.player.scrolls,
+            "hero": self.player.char_id,
+            "party_session": deepcopy(self.party_session),
         }
+
+    def activate_checkpoint(self):
+        if self.room_return is not None or self.level["checkpoint_active"] or self.player.hp<=0:
+            return False
+        cp=self.level["checkpoint"]
+        self.level["checkpoint_active"]=True
+        self.respawn_pos=(cp.x,cp.bottom-self.player.STAND_H)
+        self.capture_checkpoint()
+        self.save_campaign()
+        self.sounds.play("checkpoint")
+        self.floating_texts.append(FloatingText(cp.centerx,cp.top-12,"ACAMPAMENTO!",GOLD,1.3))
+        self.spawn_burst(cp.centerx,cp.centery,GOLD,14)
+        return True
+
+    def open_camp(self):
+        if self.state!="PLAY" or self.room_return is not None or not in_camp(self.level,self.player):
+            return False
+        self.activate_checkpoint()
+        self.camp_focus=self.player.char_id
+        self.camp_lines=()
+        self.player.safe_camp=True
+        self.player.attack_buffered=False
+        self.state="CAMP"
+        self.sounds.set_rain_volume(0.)
+        self.sounds.play("select")
+        return True
+
+    def cycle_camp(self,step):
+        heroes=self.campaign.story.party
+        self.camp_focus=heroes[(heroes.index(self.camp_focus)+step)%len(heroes)]
+        self.camp_lines=()
+        self.sounds.play("select")
+
+    def talk_camp(self):
+        if self.state!="CAMP" or self.camp_focus==self.player.char_id:return False
+        h=self.camp_focus
+        if h not in self.campaign.story.party:return False
+        stage=self.level["stage_id"]
+        self.camp_lines=camp_conversation(self.player.char_id,h,stage)
+        self.campaign.inventory.mark(stage,f"camp:talk:{self.player.char_id}:{h}")
+        self.save_campaign()
+        return True
+
+    def swap_camp(self,hero):
+        old=self.player
+        if (self.state!="CAMP" or not in_camp(self.level,old) or self.room_return is not None
+                or hero==old.char_id or hero not in self.campaign.story.party):return False
+        self.party_session.remember(old)
+        new=Player(hero,old.rect.x,camp_zone(self.level).bottom-old.STAND_H,self.campaign.progress.level(hero),
+                   self.campaign.inventory.stat_bonuses(hero))
+        self.party_session.restore(new)
+        new.score,new.scrolls=old.score,old.scrolls
+        new.facing=old.facing
+        new.on_ground=True
+        new.safe_camp=True
+        self.player=new
+        self.selected_char_idx=CHAR_ORDER.index(hero)
+        self.portrait=make_portrait(hero,52)
+        self.camp_focus=hero
+        self.camp_lines=(f"{new.cfg['name']} assume a viagem. {old.cfg['name']} fica na reserva.",)
+        # A troca não cria outro checkpoint nem reintroduz inimigos/itens.
+        self.party_session.effects.clear()
+        if self.checkpoint_snapshot is not None:
+            self.checkpoint_snapshot["hero"]=hero
+            state=self.checkpoint_snapshot["party_session"]
+            state.vitals=deepcopy(self.party_session.vitals)
+            state.cooldowns=dict(self.party_session.cooldowns)
+            state.shared_cd=self.party_session.shared_cd
+        self.sounds.play("select")
+        self.save_campaign()
+        return True
+
+    def close_camp(self):
+        self.sounds.play("select")
+        self.state="PLAY"
+        self.camp_lines=()
+        self.camp_focus=None
+
+    def support_slots(self):
+        return self.party_session.slots(self.campaign.story.party,self.player.char_id)
+
+    def call_support(self,slot):
+        p=self.player
+        if self.state!="PLAY" or self.room_return is not None or not p or p.hp<=0:return False
+        slots=self.support_slots()
+        if not 0<=slot<len(slots):return False
+        hero=slots[slot]
+        spec=SUPPORT[hero]
+        if in_camp(self.level,p) or p.attachment is not None or p.dash_timer>0 or not p.on_ground:
+            p._notice("Apoio: chame em solo firme fora do acampamento")
+            return False
+        if self.party_session.remaining(hero)>0:
+            p._notice("Companheiro se recuperando")
+            return False
+        if not self.party_session.activate(hero,p):return False
+        if hero=="forty":
+            p.assist_guard=3.
+            p.assist_guard_used=False
+            self.sounds.play("heavy")
+        else:
+            stats=self.campaign.inventory.stats(hero,self.campaign.progress.stats(hero))
+            dmg=max(8,round(stats["attack_dmg"]*(.80 if hero=="happidoh" else .86)))
+            pr=Projectile(p.rect.centerx+p.facing*20,p.rect.centery,p.facing*(10 if hero=="happidoh" else 12),
+                          0,dmg,True,spec.color,.19 if hero=="happidoh" else .55,9 if hero=="happidoh" else 6)
+            pr.support_hero=hero
+            self.projectiles.append(pr)
+            self.sounds.play("attack" if hero=="happidoh" else "dart")
+        p._notice(f"{CHARACTERS[hero]['name']}: {spec.name}")
+        return True
+
+    def credit_support(self,hero):
+        if hero==self.player.char_id or hero not in self.campaign.story.party:return
+        self.party_session.supported.add(hero)
+        result=self.campaign.progress.award(hero,self.level["stage_id"],"support:use",SUPPORT_XP)
+        if result.amount:
+            self.attempt_xp+=result.amount
+            self.floating_texts.append(FloatingText(self.player.rect.centerx,self.player.rect.top-60,
+                f"{CHARACTERS[hero]['name']} +{result.amount} XP",SUPPORT[hero].color,1.3))
+
+    def credit_cooperation(self):
+        active=self.player.char_id
+        self.party_session.contributors.add(active)
+        others=self.party_session.contributors-{active}
+        for hero in others:
+            if hero in self.campaign.story.party:
+                xp=self.campaign.progress.award(hero,self.level["stage_id"],"support:participation",PARTICIPATION_XP)
+                self.attempt_xp+=xp.amount
+        if others and self.party_session.supported:
+            self.collect_resource("support:cooperation","coin",COOP_COINS,self.player.rect.centerx,self.player.rect.top-65)
 
     def collision_platforms(self):
         return solid_rects(self.level["platforms"], self.level["moving_plats"],
@@ -786,14 +934,21 @@ class Game:
                         self.open_shop()
                     elif ev.key == pygame.K_ESCAPE:
                         self.return_to_map()
+                elif self.state == "CAMP":
+                    if ev.key in (pygame.K_ESCAPE,pygame.K_r):self.close_camp()
+                    elif ev.key in (pygame.K_LEFT,pygame.K_a):self.cycle_camp(-1)
+                    elif ev.key in (pygame.K_RIGHT,pygame.K_d):self.cycle_camp(1)
+                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE):self.swap_camp(self.camp_focus)
+                    elif ev.key==pygame.K_t:self.talk_camp()
                 elif self.state == "PLAY":
+                    self.player.safe_camp=in_camp(self.level,self.player)
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if ev.key != pygame.K_SPACE and self.player.attachment is None and contextual_attach(self.player,self.level,up=True,platforms=self.collision_platforms()):
                             continue
                         if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
-                        if not self.interact_exploration():
+                        if not self.open_camp() and not self.interact_exploration():
                             self.talk_to_npc()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
@@ -801,6 +956,8 @@ class Game:
                         self.use_supply("bandage")
                     elif ev.key == pygame.K_2:
                         self.use_supply("tonic")
+                    elif ev.key in (pygame.K_3,pygame.K_4,pygame.K_KP3,pygame.K_KP4):
+                        self.call_support(0 if ev.key in (pygame.K_3,pygame.K_KP3) else 1)
                     elif ev.key == pygame.K_f:
                         self.player.try_attack(self.projectiles, self.sounds)
                     elif ev.key == pygame.K_e:
@@ -874,6 +1031,14 @@ class Game:
                             self.shop_focus = i
                             self.shop_action()
                             break
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "CAMP" and ev.button==1:
+                if self.camp_view.leave_rect.collidepoint(ev.pos):self.close_camp()
+                else:
+                    for hero,r in self.camp_view.cards.items():
+                        if r.collidepoint(ev.pos):
+                            if self.camp_focus==hero:self.swap_camp(hero)
+                            else:self.camp_focus=hero;self.camp_lines=()
+                            break
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SELECT" and ev.button == 1:
                 for i in self.available_hero_indices():
                     if pygame.Rect(95 + i * 372, 155, 345, 465).collidepoint(ev.pos):
@@ -902,6 +1067,7 @@ class Game:
                 elif self.map_view.start_rect.collidepoint(ev.pos):
                     self.enter_map_node()
             if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "PLAY":
+                self.player.safe_camp=in_camp(self.level,self.player)
                 if ev.button == 1:
                     self.player.try_attack(self.projectiles, self.sounds)
                 elif ev.button == 3:
@@ -917,6 +1083,7 @@ class Game:
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
         self.award_xp("clear", CLEAR_XP)
+        self.credit_cooperation()
         self.mastery_rewards=mastery_awards(self.campaign)
         self.attempt_coins += sum(amount for _,amount in self.mastery_rewards)
         self.collect_resource("clear", "coin", CLEAR_COINS, p.rect.centerx, p.rect.top-60)
@@ -930,6 +1097,8 @@ class Game:
         self.hitstop_timer = self.shake_timer = 0.0
         self.shake_mag = 0
         self.celebration_t = 0.0
+        self.party_session.effects.clear()
+        p.assist_guard=0.
         p.attack_timer = p.attack_active = p.dash_timer = p.invuln = p.guard_flash = 0.0
         p.attack_buffered = p.blocking = p.crouching = False
         p.melee_hitbox = None
@@ -991,7 +1160,7 @@ class Game:
                 self.autosave_elapsed=0
                 self.save_campaign(periodic=True)
         scene,quiet,tension=music_context(self,dt)
-        in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
+        in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR","CAMP")
         updater=getattr(self.sounds,"update_music",None)
         if updater:updater(scene,quiet,tension,dt)
         else:self.sounds.set_music(scene,quiet=quiet)
@@ -1042,6 +1211,8 @@ class Game:
         wind_push = self.weather.wind_push if self.weather and self.room_return is None and not active_tunnel(self.level,self.player.rect) else 0.0
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
+        self.party_session.tick(dt)
+        self.player.safe_camp=in_camp(self.level,self.player)
         contextual_attach(self.player,self.level,up=keys[pygame.K_w] or keys[pygame.K_UP],down=keys[pygame.K_s] or keys[pygame.K_DOWN],platforms=self.collision_platforms())
         self.player.update(
             dt, keys, mouse_buttons,
@@ -1049,6 +1220,7 @@ class Game:
             wind_push, self.sounds, self.projectiles
         )
         p=self.player
+        p.safe_camp=in_camp(self.level,p)
         if p.char_id=="forty" and p.attack_kind=="secondary" and p.melee_hitbox:
             for door in self.level.get("secret_doors",()):
                 if door.secret.hero=="forty" and p.melee_hitbox.colliderect(door.target):
@@ -1084,14 +1256,8 @@ class Game:
 
         # Checkpoint
         cp_rect = self.level["checkpoint"]
-        if not self.level["checkpoint_active"] and self.player.rect.colliderect(cp_rect):
-            self.level["checkpoint_active"] = True
-            self.respawn_pos = (cp_rect.x, cp_rect.bottom - 80)
-            self.capture_checkpoint()
-            self.save_campaign()
-            self.sounds.play("checkpoint")
-            self.floating_texts.append(FloatingText(cp_rect.centerx, cp_rect.top - 12, "CHECKPOINT!", GOLD, 1.3))
-            self.spawn_burst(cp_rect.centerx, cp_rect.centery, GOLD, 14)
+        if not self.level["checkpoint_active"] and (self.player.rect.colliderect(cp_rect) or in_camp(self.level,self.player)):
+            self.activate_checkpoint()
 
         for m in self.motes:
             m.update(dt)
@@ -1153,6 +1319,7 @@ class Game:
                         hp_before = en.hp
                         dead = en.take_damage(pr.dmg, kdir)
                         actual_dmg = hp_before - en.hp
+                        if getattr(pr,"support_hero",None) and actual_dmg>0:self.credit_support(pr.support_hero)
                         self.sounds.play("hit")
                         self.trigger_hitfeel(0.025, 0.08, 3)
                         self.spawn_burst(pr.rect.centerx, pr.rect.centery, pr.color, 6)
@@ -1185,7 +1352,7 @@ class Game:
             if abs(en.rect.centerx - self.player.rect.centerx) > 1500 and en.kind != "nogard_boss":
                 continue
             en.update(dt, self.player, self.projectiles, self.sounds)
-            if self.player.claim_melee_hit(en):
+            if not self.player.safe_camp and self.player.claim_melee_hit(en):
                 dmg = self.player.attack_damage
                 hp_before = en.hp
                 bash = self.player.attack_kind == "secondary" and self.player.char_id == "forty"
@@ -1211,6 +1378,9 @@ class Game:
                     self.trigger_hitfeel(0.045, 0.16, 6)
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
 
+        if p.assist_guard_used:
+            p.assist_guard_used=False
+            self.credit_support("forty")
         for pt in list(self.particles):
             pt.update(dt)
             if pt.life <= 0:
@@ -1352,6 +1522,7 @@ class Game:
         for door in self.level.get("secret_doors",()):door.draw(self.screen,shake_cam,cam_y,self.campaign)
         for chest in self.level.get("chests", ()):
             chest.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(self.level["stage_id"],chest.id))
+        draw_camp(self.screen,self.level,self.campaign.story.party,self.player.char_id,shake_cam,cam_y,self.time_s)
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
@@ -1391,6 +1562,7 @@ class Game:
                 en.draw(self.screen, shake_cam,cam_y)
         for pr in self.projectiles:
             if visible(pr.rect):pr.draw(self.screen,shake_cam,cam_y)
+        draw_appearances(self.screen,self.party_session,shake_cam,cam_y,self.player)
         self.player.draw(self.screen, shake_cam,cam_y)
         for pt in self.particles:
             if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam,cam_y)
@@ -1522,6 +1694,16 @@ class Game:
                 self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18 + 23*i))
 
         if self.state == "PLAY":
+            slots=self.support_slots()
+            if slots:
+                box=pygame.Rect(16,HEIGHT-132,330,28+len(slots)*28)
+                pygame.draw.rect(self.screen,UI_BG,box,border_radius=8)
+                pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=8)
+                self.screen.blit(self.f_sm.render("Apoio do grupo",True,GOLD),(box.x+10,box.y+5))
+                for i,hero in enumerate(slots):
+                    spec=SUPPORT[hero]; remaining=self.party_session.remaining(hero)
+                    label=f"{i+3} {CHARACTERS[hero]['name']} • {spec.name} ({math.ceil(remaining)}s)" if remaining>0 else f"{i+3} {CHARACTERS[hero]['name']} • {spec.name} ({spec.cost})"
+                    ability(label,remaining<=0 and p.stamina>=spec.cost,box.x+10,box.y+28+i*28)
             obj = self.nearby_exploration()
             hint = None
             if p.attachment is not None:
@@ -1541,6 +1723,7 @@ class Game:
                 hint = "R • "+obj.name
             elif obj is not None:
                 hint = "W/S • Subir/descer" if isinstance(obj, Ladder) else "Pule para agarrar • W/Espaço para soltar"
+            if in_camp(self.level,p):hint="R • Acampamento do grupo"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)
                 box = label.get_rect(center=(WIDTH//2, HEIGHT-52)).inflate(24,14)
@@ -1617,6 +1800,9 @@ class Game:
                 self.inventory_view.draw(self.screen,self.campaign,CHAR_ORDER[self.selected_char_idx],self.shop_focus,self.shop_message)
             elif self.state in ("PLAY","CELEBRATE"):
                 self.draw_play()
+            elif self.state == "CAMP":
+                self.draw_play()
+                self.camp_view.draw(self.screen,self.campaign,self.player,self.party_session,self.camp_focus,self.camp_lines)
             elif self.state == "PAUSE":
                 self.draw_play()
                 self.draw_pause()
@@ -1625,7 +1811,7 @@ class Game:
                 st = STAGE_INFO[self.stage_idx]
                 self.draw_overlay(
                     "FASE CONCLUÍDA",
-                    f"+{self.last_reward} pontos • +{self.attempt_xp} XP • +{self.attempt_coins} moedas",
+                    f"+{self.last_reward} pontos • +{self.attempt_xp} XP do grupo • +{self.attempt_coins} moedas",
                     "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
                 if self.mastery_rewards:

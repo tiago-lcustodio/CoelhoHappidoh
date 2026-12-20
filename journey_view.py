@@ -51,7 +51,7 @@ class JourneyView:
                 pygame.draw.rect(screen,color,rect,border_radius=4)
                 if node.fortress:
                     pygame.draw.rect(screen,GOLD,rect,2,border_radius=4)
-        self.panel(screen, (680, 222, 560, 360))
+        self.panel(screen, (680, 222, 560, 399))
         self.text(screen, "O grupo", 698, 236, self.heading, GOLD)
         from discoveries import clear_count
         for i, hero in enumerate(c.story.party):
@@ -67,6 +67,8 @@ class JourneyView:
         self.text(screen,f"Adversários distintos: {t['enemies']}  •  Galerias: {t['galleries']}",698,518,self.small)
         self.text(screen,f"Moedas na bolsa: {c.inventory.coins}  •  Câmaras: {t['secrets']}  •  Baús: {t['chests']}",698,545,self.small)
         self.text(screen,f"Locais visitados: {t['settlements']}/8  •  Contatos: {t['conversations']}",698,562,self.small)
+        self.text(screen,f"Treinos de apoio: {t['support_stages']}  •  Fases cooperativas: {t['cooperative_stages']}",698,583,self.small)
+        self.text(screen,f"Conversas no acampamento: {t['camp_conversations']}",698,601,self.small)
         if c.journey.legacy:
             self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,595,self.small,GOLD)
         msg = ("Todas as 20 fases exploradas." if t["stages"]==len(c.nodes) else

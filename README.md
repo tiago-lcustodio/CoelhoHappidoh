@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.34.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.37.0)
+
+## v0.37.0 — Companheiros de Oleakia (0.35 + 0.36 + 0.37)
+- **0.35 — Acampamentos:** os checkpoints intermediários se tornam áreas protegidas com tenda, braseiro e aliados recrutados. Preferência por clareiras, evitando túneis e cavalaria. R abre o acampamento; sem desviar a câmera ou carregar outra fase.
+- **0.36 — Revezamento:** setas/A/D escolhem o líder, ENTER troca, T conversa, ESC/R continua a viagem. O grupo compartilha pontuação e bolsa, mas cada herói preserva sua vida, stamina e recargas durante a tentativa. A troca não restaura reservas nem reinicia cenário. Na derrota, o checkpoint mantém o líder escolhido e restaura sua vida como antes; as reservas conservam o estado registrado.
+- **0.37 — Cooperação:** 3/4 chamam os companheiros disponíveis (slots se ajustam ao líder). Happidoh: corte rápido (22 stamina, 12 s); Forty: escudo para reduzir em 70% o próximo golpe bloqueável dentro de 3 s (26 stamina, 16 s); Form: dardo que para nas paredes (24 stamina, 13 s). Custo na stamina do líder, recarga de 4 s compartilhada além da própria. Só em solo firme, fora do acampamento e das câmaras secretas. Não há companheiro controlado por IA nem alteração dos poderes exclusivos.
+- XP do companheiro por apoio efetivo, uma vez por herói e fase (15 XP); outro líder que progrediu na tentativa recebe 35 XP de participação ao concluí-la. 20 moedas por fase cooperativa com dois líderes participantes e apoio efetivo, sem repetição. Marcos de domínio por conclusão individual continuam valendo; toda a campanha principal permanece jogável com um único herói. Crônica mostra apoios, fases cooperativas e conversas.
+- Saves mantêm o esquema 4 e retomam pelo mapa. Recompensas e conversas persistem; recursos físicos e cooldowns da tentativa são temporários. Nenhuma fase ou recrutamento adicional foi introduzido.
 
 ## v0.34.0 — Reconstrução de Oleakia (0.32 + 0.33 + 0.34)
 - **0.32 — Atlas regional:** redesenho vetorial a partir do mapa de referência original, preservando Cavia, Bosque de Aurenval, península, estreito e ilha de Nogard. Conexões ficam atrás dos marcadores; vilas e entrepostos exigem a conclusão da fase-âncora.
