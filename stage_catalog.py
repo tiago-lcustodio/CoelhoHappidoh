@@ -51,5 +51,10 @@ CAVALRY_STAGES = (5,9,10,12,14,15,18,20)
 
 def difficulty(stage):
     i=stage-1
-    return {"hp":round(1+.045*i,3),"spd":round(1+.017*i,3),
-            "dmg":round(1+.034*i,3),"windup":round(max(.69,1-.016*i),3)}
+    # Mantém o primeiro setor homologado. A partir da fase 6, a curva
+    # desacelera: vida e dano ainda crescem, mas não tornam reservas inviáveis.
+    early=min(i,4); late=max(0,i-4)
+    return {"hp":round(1+.045*early+.031*late,3),
+            "spd":round(1+.017*early+.012*late,3),
+            "dmg":round(1+.034*early+.024*late,3),
+            "windup":round(max(.75,1-.016*early-.012*late),3)}

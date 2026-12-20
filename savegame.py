@@ -1,0 +1,177 @@
+"""Persistência local de campanha, sem objetos Pygame nem pickle.
+
+O ponto de retomada é o mapa. Tentativas e checkpoints físicos pertencem
+à sessão; sementes, recompensas já creditadas e progresso são duráveis.
+"""
+import json
+import os
+from pathlib import Path
+import tempfile
+from campaign import Campaign
+from constants import CHARACTERS
+from inventory import CONSUMABLES, EQUIPMENT
+from progression import THRESHOLDS
+from quests import QUESTS
+from enemy_design import PROFILES
+
+SCHEMA = 1
+MAX_BYTES = 2_000_000
+SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending"}
+
+
+def default_path():
+    base = (Path(os.environ.get("LOCALAPPDATA", Path.home()/"AppData"/"Local"))
+            if os.name=="nt" else Path(os.environ.get("XDG_DATA_HOME",Path.home()/".local"/"share")))
+    return base/"CoelhoHappidoh"/"campaign.json"
+
+
+def snapshot(campaign, hero, low_effects=False, muted=False):
+    p=campaign.progress;i=campaign.inventory;j=campaign.journal
+    return {
+        "schema": SCHEMA, "seed": campaign.seed, "focus": campaign.focus,
+        "records": dict(campaign.records), "hero": hero,
+        "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
+        "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
+        "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),
+                      "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
+                      "claimed":sorted(i._claimed)},
+        "journal": {"accepted":sorted(j.accepted),"completed":sorted(j.completed),
+                    "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
+        "settings":{"low_effects":bool(low_effects),"muted":bool(muted)},
+    }
+
+
+def integer(value,maximum=2**63-1):
+    if type(value) is not int or not 0<=value<=maximum:
+        raise ValueError("Número inválido no salvamento.")
+    return value
+
+
+def exact_keys(value,keys):
+    if not isinstance(value,dict) or set(value)!=set(keys):
+        raise ValueError("Campos inválidos no salvamento.")
+    return value
+
+
+def subset(values,allowed):
+    if not isinstance(values,list) or any(v not in allowed for v in values) or len(set(values))!=len(values):
+        raise ValueError("Lista inválida no salvamento.")
+    return set(values)
+
+
+def claims(values):
+    if not isinstance(values,list) or len(values)>10000:
+        raise ValueError("Lista de recompensas inválida.")
+    out=set()
+    for pair in values:
+        if not isinstance(pair,(list,tuple)) or len(pair)!=2:
+            raise ValueError("Recompensa inválida.")
+        stage,event=pair
+        if type(stage) is not int or stage not in QUESTS or not isinstance(event,str) or not 0<len(event)<=100:
+            raise ValueError("Identificador inválido.")
+        out.add((stage,event))
+    if len(out)!=len(values):raise ValueError("Recompensas duplicadas.")
+    return out
+
+
+def restore(data):
+    """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"]!=SCHEMA:
+        raise ValueError("Versão de salvamento incompatível.")
+    c=Campaign(seed=integer(data["seed"],2**64-1))
+    records=data["records"]
+    if not isinstance(records,dict) or not set(records)<=set(c.nodes):
+        raise ValueError("Fases inválidas.")
+    for key,n in sorted(c.nodes.items(),key=lambda item:item[1].stage_id):
+        if key in records:
+            c.complete(key,integer(records[key]))
+    focus=data["focus"]
+    if focus not in c.nodes:raise ValueError("Destino inválido.")
+    c.focus=focus
+    story=data["story"]
+    seen=subset(story["seen"],SCENES)
+    party=["happidoh"]+["forty"]*("forty" in seen)+["form"]*("form" in seen)
+    if story["party"]!=party or ("form" in seen and "forty" not in seen):
+        raise ValueError("Grupo inconsistente.")
+    if data["hero"] not in party:raise ValueError("Herói inválido.")
+    c.story._seen=seen;c.story._party=party
+    p=data["progress"]
+    c.progress._xp={h:integer(v,THRESHOLDS[-1]) for h,v in exact_keys(p["xp"],CHARACTERS).items()}
+    c.progress._claimed={h:claims(v) for h,v in exact_keys(p["claimed"],CHARACTERS).items()}
+    i=data["inventory"]; inv=c.inventory
+    inv.coins=integer(i["coins"]);inv.scrolls=integer(i["scrolls"])
+    inv.supplies={k:integer(v) for k,v in exact_keys(i["supplies"],CONSUMABLES).items()}
+    inv.equipment={h:subset(v,EQUIPMENT) for h,v in exact_keys(i["equipment"],CHARACTERS).items()}
+    inv._claimed=claims(i["claimed"])
+    j=data["journal"]; journal=c.journal
+    journal.accepted=subset(j["accepted"],QUESTS)
+    journal.completed=subset(j["completed"],journal.accepted)
+    allowed={"gallery","record:0","record:1"}|{"defeat:"+kind for kind in PROFILES}
+    journal.facts={int(s):subset(v,allowed) for s,v in exact_keys(j["facts"],map(str,QUESTS)).items()}
+    for s in journal.completed:
+        if not all(event in journal.facts[s] for event,_ in QUESTS[s].objectives):
+            raise ValueError("Missão concluída sem objetivos.")
+    settings=exact_keys(data["settings"],("low_effects","muted"))
+    if any(type(v) is not bool for v in settings.values()):
+        raise ValueError("Preferências inválidas.")
+    return c,data["hero"],settings["low_effects"],settings["muted"]
+
+
+def encode(data):
+    return json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
+
+
+class SaveStore:
+    def __init__(self,path):
+        self.path=Path(path);self.backup=self.path.with_suffix(".bak")
+        self.last=None
+        self.blocked=False
+
+    def _read(self,path):
+        with path.open("rb") as file:
+            raw=file.read(MAX_BYTES+1)
+        if len(raw)>MAX_BYTES:raise ValueError("Arquivo muito grande.")
+        data=json.loads(raw)
+        return restore(data),encode(data)
+
+    def load(self):
+        errors=[]
+        for path in (self.path,self.backup):
+            try:
+                result,raw=self._read(path)
+                self.last=raw if path==self.path else None
+                return result,("Cópia de segurança recuperada." if path==self.backup else "Campanha recuperada.")
+            except FileNotFoundError:
+                continue
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,RecursionError) as exc:
+                errors.append(exc)
+        self.blocked=bool(errors)
+        return None,("Salvamento inválido. Pressione N para iniciar outro." if errors else "")
+
+    @staticmethod
+    def _atomic(path,raw):
+        tmp=None
+        try:
+            with tempfile.NamedTemporaryFile(dir=path.parent,prefix=path.name+".",suffix=".tmp",delete=False) as file:
+                tmp=Path(file.name)
+                file.write(raw);file.flush();os.fsync(file.fileno())
+            os.replace(tmp,path)
+        finally:
+            if tmp is not None:tmp.unlink(missing_ok=True)
+
+    def write(self,data,replace=False):
+        if self.blocked and not replace:raise ValueError("Salvamento protegido contra substituição.")
+        raw=encode(data)
+        if self.last==raw and not replace and self.path.exists():return False
+        if len(raw)>MAX_BYTES:raise ValueError("Salvamento excede o limite.")
+        restore(json.loads(raw))  # não persistir dados inconsistentes
+        self.path.parent.mkdir(parents=True,exist_ok=True)
+        if self.path.exists():
+            try:
+                _,previous=self._read(self.path)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,RecursionError):
+                previous=None
+            if previous is not None:self._atomic(self.backup,previous)
+        self._atomic(self.path,raw)
+        self.last=raw;self.blocked=False
+        return True

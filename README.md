@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.18.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.19.0)
+
+## v0.19.0 — Jornada persistente
+
+- Salvamento automático local (a cada 2 segundos quando há alterações, e também ao vencer fases, concluir diálogos, usar provisões, comprar, ativar checkpoint, voltar ao mapa ou sair). **F5** força o salvamento. Enter na tela inicial retoma a campanha; N abre uma confirmação antes de iniciar outra.
+- Guarda semente, recordes, mapa, heróis recrutados, XP individual, recompensas já recebidas, moedas, provisões, equipamentos, missões, registros e preferências. Se fechar o jogo entre a vitória e o diálogo de recrutamento, o diálogo pendente é retomado. As tentativas e checkpoints físicos continuam restritos à sessão: ao reabrir, retorna ao mapa e pode reiniciar a fase com o mesmo cenário.
+- Arquivo JSON com esquema validado, gravação atômica e cópia de segurança anterior (`campaign.bak`). Se a cópia principal for inválida, tenta a anterior; se ambas falharem, nenhuma substituição silenciosa. Dados em `%LOCALAPPDATA%/CoelhoHappidoh/campaign.json` no Windows e `$XDG_DATA_HOME/CoelhoHappidoh/campaign.json` no Linux (padrão `~/.local/share`). Nenhuma conta ou conexão necessária.
+- Treino compartilhado ao recrutar ou concluir uma fase: heróis recrutados são elevados, se necessário, até três níveis abaixo do mais experiente. Não rende itens ou moedas. Curva de inimigos mais suave após a fase 5: na fase 20, multiplicador de HP 1,645 (antes 1,855), dano 1,496 (antes 1,646); aumento de velocidade e redução de preparo mais graduais. Primeiras cinco fases e regras de combate preservadas.
+- **F2** alterna gráficos completos (até 60 FPS) e econômicos (até 30 FPS na renderização, simulação fixa de 60 Hz, menos partículas e detalhes atmosféricos). Preferência e silêncio são salvos. Objetos fora do enquadramento não são desenhados, brilhos e partículas reutilizam superfícies limitadas, e a sobreposição de clima é reaproveitada. Não altera plataformas, hitboxes, mundo procedural ou efeitos físicos do clima.
+- Testes automáticos de recuperação, corrupção, duplicidade de recompensas, retomada de recrutas e reset confirmado. Balanceamento e desempenho em hardware real ainda sujeitos à homologação.
 
 ## v0.18.0 — A atmosfera de Virtude
 

@@ -3,6 +3,7 @@
 rochas que despencam, checkpoint, knockback e IA com dificuldade escalonada."""
 
 import math
+from functools import lru_cache
 import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
@@ -11,6 +12,23 @@ from enemy_design import BOSSES, PROFILES, ADVANCED
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
+
+
+@lru_cache(maxsize=192)
+def _particle_sprite(size,color,alpha,glow=False):
+    radius=size*2 if glow else size
+    s=pygame.Surface((radius*2,radius*2),pygame.SRCALPHA)
+    if glow:pygame.draw.circle(s,(*color,alpha//3),(radius,radius),radius)
+    pygame.draw.circle(s,(*color,alpha),(radius,radius),size)
+    return s
+
+
+@lru_cache(maxsize=2)
+def _pickup_glow(kind):
+    s=pygame.Surface((38,38),pygame.SRCALPHA)
+    color=(242,206,102,52) if kind=="scroll" else (228,86,92,52)
+    pygame.draw.circle(s,color,(19,19),16)
+    return s
 
 
 class FloatingText:
@@ -62,8 +80,7 @@ class Particle:
         if self.life <= 0:
             return
         alpha = max(0, min(255, int(255 * (self.life / self.max_life))))
-        s = pygame.Surface((self.size * 2, self.size * 2), pygame.SRCALPHA)
-        pygame.draw.circle(s, (*self.color, alpha), (self.size, self.size), self.size)
+        s = _particle_sprite(self.size,self.color,min(255,round(alpha/16)*16))
         surf.blit(s, (self.x - int(round(cam_x)) - self.size, self.y - self.size))
 
 
@@ -104,9 +121,7 @@ class AmbientMote:
     def draw(self, surf):
         pulse = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(self.phase * 1.4))
         alpha = int(170 * pulse)
-        s = pygame.Surface((self.radius * 4, self.radius * 4), pygame.SRCALPHA)
-        pygame.draw.circle(s, (*self.color, alpha // 3), (self.radius * 2, self.radius * 2), self.radius * 2)
-        pygame.draw.circle(s, (*self.color, alpha), (self.radius * 2, self.radius * 2), self.radius)
+        s = _particle_sprite(self.radius,self.color,round(alpha/16)*16,True)
         surf.blit(s, (int(self.x) - self.radius * 2, int(self.y) - self.radius * 2))
 
 
@@ -216,14 +231,17 @@ class WeatherSystem:
 
         sounds.set_rain_volume(self.rain_intensity)
 
-    def draw(self, surf, sheltered=()):
+    def draw(self, surf, sheltered=(), low_effects=False):
         if self.intensity <= 0.02 and self.flash_alpha <= 0:
             return
-        ov = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
+        if not hasattr(self,"_overlay"):
+            self._overlay=pygame.Surface((self.w,self.h),pygame.SRCALPHA)
+        ov=self._overlay
+        ov.fill((0,0,0,0))
 
         if self.mode in ("rain", "storm"):
             ov.fill((18, 28, 42, int((78 if self.mode == "storm" else 48) * self.intensity)))
-            active = int(len(self.drops) * self.intensity)
+            active = int(len(self.drops) * self.intensity * (.45 if low_effects else 1))
             col = (196, 218, 238, int(145 * self.intensity))
             for i in range(active):
                 x, y, ln = self.drops[i]
@@ -232,7 +250,7 @@ class WeatherSystem:
             forest_art.draw_weather_fog(ov,self.intensity,self.visual_t)
         elif self.mode == "sandstorm":
             ov.fill((214, 152, 74, int(74 * self.intensity)))
-            active = int(len(self.drops) * 0.7 * self.intensity)
+            active = int(len(self.drops) * 0.7 * self.intensity * (.45 if low_effects else 1))
             col = (238, 192, 118, int(125 * self.intensity))
             for i in range(active):
                 x, y, ln = self.drops[i]
@@ -240,13 +258,13 @@ class WeatherSystem:
         elif self.mode == "wind":
             ov.fill((236, 196, 134, int(24 * self.intensity)))
         elif self.mode == "leaves":
-            for lf in self.leaves:
+            for lf in self.leaves[::2] if low_effects else self.leaves:
                 pygame.draw.ellipse(ov, (*lf[3], int(210 * self.intensity)), (int(lf[0]), int(lf[1]), 9, 5))
         elif self.mode == "spray":
             pygame.draw.rect(ov, (196, 224, 242, int(52 * self.intensity)), (0, self.h - 140, self.w, 140))
         elif self.mode == "embers":
             ov.fill((38, 18, 16, int(36 * self.intensity)))
-            for em in self.embers:
+            for em in self.embers[::2] if low_effects else self.embers:
                 pygame.draw.circle(ov, (255, 148, 52, int(205 * self.intensity)), (int(em[0]), int(em[1])), 2)
 
         if self.flash_alpha > 0:
@@ -428,9 +446,7 @@ class Pickup:
         if self.kind in ('coin', 'bandage', 'tonic'):
             surf.blit(item_symbol(self.kind, 28), (x-3, y-3))
             return
-        glow = pygame.Surface((38, 38), pygame.SRCALPHA)
-        gcol = (242, 206, 102, 52) if self.kind == "scroll" else (228, 86, 92, 52)
-        pygame.draw.circle(glow, gcol, (19, 19), 16)
+        glow = _pickup_glow(self.kind)
         surf.blit(glow, (x - 8, y - 8))
         icon = get_assets().item_icon(self.kind)
         if icon is not None:

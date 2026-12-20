@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.18.0 — A atmosfera de Virtude)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.19.0 — Jornada persistente)."""
 
 import sys
 from copy import deepcopy
@@ -13,6 +13,7 @@ from constants import (
 )
 from audio import SoundManager
 from campaign import Campaign
+from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS
 from inventory_view import InventoryView
@@ -30,7 +31,7 @@ from levels import (build_level, draw_background, draw_platform, draw_props, dra
 
 
 class Game:
-    def __init__(self, art_preview=False):
+    def __init__(self, art_preview=False, save_path=None):
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption(f"Coelho Happidoh: A Crise Naval de Nogard — v{VERSION}")
@@ -87,6 +88,57 @@ class Game:
         self.respawn_pos = None
         self.checkpoint_snapshot = None
         self.celebration_t = 0.0
+        self.save_store = SaveStore(save_path) if save_path is not None else None
+        self.low_effects = False
+        self.save_notice = ""
+        self.save_notice_timer = 0.0
+        self.autosave_elapsed = 0.0
+        self.has_saved = False
+        self.load_notice = ""
+        if self.save_store:
+            loaded,self.load_notice = self.save_store.load()
+            self.save_notice=self.load_notice
+            if loaded:
+                self.campaign,hero,self.low_effects,muted=loaded
+                self.selected_char_idx=CHAR_ORDER.index(hero)
+                self.total_score=self.campaign.total_score
+                if muted:self.sounds.toggle_mute()
+                self.has_saved=True
+
+    def save_campaign(self, explicit=False, replace=False):
+        if self.save_store is None:return False
+        if self.save_store.blocked and not replace:
+            if explicit:
+                self.save_notice=self.load_notice
+                self.save_notice_timer=4
+            return False
+        self.ensure_selected_hero()
+        try:
+            self.save_store.write(snapshot(self.campaign,CHAR_ORDER[self.selected_char_idx],
+                self.low_effects,getattr(self.sounds,"muted",False)),replace=replace)
+            self.has_saved=True
+            if explicit:
+                self.save_notice="Campanha salva • retomada pelo mapa"
+                self.save_notice_timer=3
+            return True
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            self.save_notice="Não foi possível salvar a campanha."
+            self.save_notice_timer=5
+            return False
+
+    def continue_campaign(self):
+        if self.save_store and self.save_store.blocked:
+            self.save_notice=self.load_notice
+            self.save_notice_timer=5
+            return
+        # A vitória é gravada antes da celebração. Se o jogador fechar o jogo
+        # antes do recrutamento/diálogo, o evento pendente reaparece ao retomar.
+        for key in sorted(self.campaign.completed,key=lambda k:self.campaign.nodes[k].stage_id):
+            scene=self.campaign.story.clear_scene(self.campaign.nodes[key].stage_id)
+            if scene:
+                self.open_dialogue(scene,"MAP")
+                return
+        self.state="MAP"
 
     def start_stage(self, from_checkpoint=False):
         stage_meta = STAGE_INFO[self.stage_idx]
@@ -151,6 +203,7 @@ class Game:
         self.sounds.set_rain_volume(0.0)
         scene = self.campaign.story.clear_scene(STAGE_INFO[self.stage_idx]["id"]) if after_clear else None
         self.open_dialogue(scene, "MAP")
+        self.save_campaign()
 
     def available_hero_indices(self):
         return tuple(i for i, hero in enumerate(CHAR_ORDER) if hero in self.campaign.story.party)
@@ -185,17 +238,22 @@ class Game:
             self.check_quest()
         else:
             self.campaign.story.finish(scene)
+            self.campaign.progress.catch_up(self.campaign.story.party)
         self.state = self.dialogue_return
         self.dialogue = None
         self.dialogue_return = None
         self.dialogue_index = 0
+        self.save_campaign()
 
     def new_campaign(self):
         self.campaign = Campaign()
         self.total_score = 0
         self.stage_idx = self.selected_char_idx = 0
         self.checkpoint_snapshot = None
+        self.level=self.player=None
+        self.load_notice=""
         self.open_dialogue(None, "MAP")
+        self.save_campaign(explicit=True,replace=True)
 
     def award_xp(self, event, amount, x=None, y=None):
         p = self.player
@@ -278,6 +336,7 @@ class Game:
         amount = self.campaign.inventory.use(kind, getattr(p,attr),getattr(p,"max_"+attr))
         if amount:
             setattr(p,attr,getattr(p,attr)+amount)
+            self.save_campaign()
             self.sounds.play("pickup")
             self.spawn_burst(p.rect.centerx,p.rect.centery,GREEN if attr=="hp" else TEAL,12)
             self.floating_texts.append(FloatingText(p.rect.centerx,p.rect.top-30,
@@ -302,6 +361,7 @@ class Game:
             ok, self.shop_message = inv.buy(kind, CHAR_ORDER[self.selected_char_idx], self.campaign.story.party)
         if ok:
             self.sounds.play("pickup")
+            self.save_campaign()
 
     def capture_checkpoint(self):
         """Retrato consistente: cenário, itens, inimigos e pontuação."""
@@ -322,13 +382,13 @@ class Game:
         self.shake_mag = max(self.shake_mag, mag)
 
     def spawn_burst(self, x, y, color, count=10):
-        for _ in range(count):
+        for _ in range(max(1,count//2) if self.low_effects else count):
             self.particles.append(Particle(
                 x, y, random.uniform(-3.5, 3.5), random.uniform(-4.5, 1.0), color, 0.4, 4
             ))
 
     def spawn_dust(self, x, y, count=4):
-        for _ in range(count):
+        for _ in range(max(1,count//2) if self.low_effects else count):
             self.particles.append(Particle(
                 x + random.uniform(-10, 10), y,
                 random.uniform(-1.6, 1.6), random.uniform(-1.8, -0.4),
@@ -338,17 +398,34 @@ class Game:
     def handle_events(self):
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
+                if self.state not in ("TITLE","CONFIRM_NEW") or self.has_saved:self.save_campaign()
                 pygame.quit()
                 sys.exit()
             if ev.type == pygame.KEYDOWN:
                 if ev.key == pygame.K_m:
                     self.sounds.toggle_mute()
+                    if self.state!="CONFIRM_NEW":self.save_campaign()
+                if ev.key == pygame.K_F2:
+                    self.low_effects=not self.low_effects
+                    if self.state!="CONFIRM_NEW":self.save_campaign()
+                    self.save_notice="Gráficos econômicos • 30 FPS" if self.low_effects else "Gráficos completos • 60 FPS"
+                    self.save_notice_timer=3
+                    continue
+                if ev.key == pygame.K_F5:
+                    if self.state!="CONFIRM_NEW":self.save_campaign(explicit=True)
+                    continue
                 if self.state == "TITLE":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
-                        self.state = "MAP"
-                    elif ev.key == pygame.K_n and (self.campaign.completed or self.campaign.story.seen):
+                        self.continue_campaign()
+                    elif ev.key == pygame.K_n and (self.has_saved or self.campaign.completed or self.campaign.story.seen or (self.save_store and self.save_store.blocked)):
+                        if self.save_store:self.state="CONFIRM_NEW"
+                        else:self.new_campaign()
+                elif self.state=="CONFIRM_NEW":
+                    if ev.key in (pygame.K_RETURN,pygame.K_s):
                         self.new_campaign()
+                    elif ev.key in (pygame.K_ESCAPE,pygame.K_n):
+                        self.state="TITLE"
                 elif self.state == "MAP":
                     directions = {
                         pygame.K_LEFT: (-1,0), pygame.K_a: (-1,0),
@@ -370,6 +447,7 @@ class Game:
                     elif ev.key == pygame.K_j:
                         self.open_journal()
                     elif ev.key == pygame.K_ESCAPE:
+                        self.save_campaign()
                         self.state = "TITLE"
                 elif self.state == "JOURNAL":
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
@@ -533,6 +611,9 @@ class Game:
         self.total_score = self.campaign.total_score
         self.award_xp("clear", CLEAR_XP)
         self.collect_resource("clear", "coin", CLEAR_COINS, p.rect.centerx, p.rect.top-60)
+        self.campaign.progress.catch_up(self.campaign.story.party)
+        self.campaign.focus=self.campaign.next_focus(key)
+        self.save_campaign()
         self.sounds.play("stage_clear")
         self.sounds.set_rain_volume(0.0)
         self.projectiles.clear()
@@ -582,6 +663,12 @@ class Game:
 
     def update(self, dt):
         self.time_s += dt
+        self.save_notice_timer=max(0,self.save_notice_timer-dt)
+        if self.save_store and self.state not in ("TITLE","CONFIRM_NEW"):
+            self.autosave_elapsed+=dt
+            if self.autosave_elapsed>=2:
+                self.autosave_elapsed=0
+                self.save_campaign()
         scene = "hub"
         in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
         if in_stage:
@@ -668,6 +755,7 @@ class Game:
             self.level["checkpoint_active"] = True
             self.respawn_pos = (cp_rect.x, cp_rect.bottom - 80)
             self.capture_checkpoint()
+            self.save_campaign()
             self.sounds.play("checkpoint")
             self.floating_texts.append(FloatingText(cp_rect.centerx, cp_rect.top - 12, "CHECKPOINT!", GOLD, 1.3))
             self.spawn_burst(cp_rect.centerx, cp_rect.centery, GOLD, 14)
@@ -811,14 +899,22 @@ class Game:
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
         d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • Mouse Dir. especial • E secundário • Q esquiva • Shift guarda", True, (205, 200, 185))
-        p = self.f_ui.render("ENTER para abrir o mapa" + ("  •  N: nova campanha" if self.campaign.completed or self.campaign.story.seen else ""), True, WHITE)
+        saved=self.has_saved or self.campaign.completed or self.campaign.story.seen
+        blocked=self.save_store and self.save_store.blocked
+        prompt=("N: iniciar nova campanha" if blocked else ("ENTER continuar campanha • N: nova campanha" if saved else "ENTER iniciar campanha"))
+        p = self.f_ui.render(prompt, True, WHITE)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 195))
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
         self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
+        options=self.f_sm.render(f"F2 gráficos: {'econômicos (30 FPS)' if self.low_effects else 'completos (60 FPS)'} • F5 salvar • M som",True,WHITE)
+        self.screen.blit(options,options.get_rect(center=(WIDTH//2,465)))
+        if saved or blocked:
+            status=self.f_sm.render(self.load_notice if blocked or self.load_notice.startswith("Cópia") else f"{len(self.campaign.completed)}/{len(self.campaign.nodes)} fases • {self.total_score} pontos",True,GOLD)
+            self.screen.blit(status,status.get_rect(center=(WIDTH//2,385)))
         if self.art_preview:
             notice = self.f_sm.render("Comparação técnica — protótipo de Happidoh (v0.08.1)", True, GOLD)
-            self.screen.blit(notice, (WIDTH // 2 - notice.get_width() // 2, 455))
+            self.screen.blit(notice, (WIDTH // 2 - notice.get_width() // 2, 635))
         party = self.campaign.story.party
         for i, cid in enumerate(party):
             spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
@@ -878,6 +974,9 @@ class Game:
                 self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
             equipped = len(self.campaign.inventory.equipment[cid])
             self.screen.blit(self.f_sm.render(f"Equipamentos: {equipped}/3 • I: provisões",True,GOLD),(card.x+18,card.y+437))
+        if party_only:
+            training=self.f_sm.render("Ao recrutar ou vencer uma fase, o treino aproxima os membros até três níveis do líder.",True,WHITE)
+            self.screen.blit(training,training.get_rect(center=(WIDTH//2,660)))
 
     def draw_play(self):
         st = STAGE_INFO[self.stage_idx]
@@ -909,10 +1008,12 @@ class Game:
         gx = g.x - int(round(shake_cam))
         world_art.flag(self.screen,gx+22,g.y,g.height,GOLD,self.time_s,goal=True)
 
+        def visible(rect,margin=80):
+            return rect.right>=shake_cam-margin and rect.left<=shake_cam+WIDTH+margin
         for hz in self.level["hazards"]:
-            hz.draw(self.screen, shake_cam)
+            if visible(hz.rect):hz.draw(self.screen,shake_cam)
         for pk in self.level["pickups"]:
-            pk.draw(self.screen, shake_cam)
+            if not pk.collected and visible(pk.rect):pk.draw(self.screen,shake_cam)
         npc=self.level.get("npc")
         if npc:
             r=npc["rect"].move(-int(shake_cam),0)
@@ -932,19 +1033,19 @@ class Game:
             if en.rect.right >= shake_cam - 80 and en.rect.left <= shake_cam + WIDTH + 80:
                 en.draw(self.screen, shake_cam)
         for pr in self.projectiles:
-            pr.draw(self.screen, shake_cam)
+            if visible(pr.rect):pr.draw(self.screen,shake_cam)
         self.player.draw(self.screen, shake_cam)
         for pt in self.particles:
-            pt.draw(self.screen, shake_cam)
+            if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam)
 
-        if st["theme"] == "deep_forest":
+        if not self.low_effects and st["theme"] == "deep_forest":
             forest_art.draw_foreground(self.screen,shake_cam,sheltered)
-        else:
+        elif not self.low_effects:
             world_art.foreground(self.screen,st["theme"],shake_cam,self.time_s,sheltered)
-        for m in self.motes:
+        for m in self.motes[::3] if self.low_effects else self.motes:
             m.draw(self.screen)
         if self.weather:
-            self.weather.draw(self.screen,sheltered)
+            self.weather.draw(self.screen,sheltered,low_effects=self.low_effects)
         if self.state != "CELEBRATE":
             for ft in self.floating_texts:
                 ft.draw(self.screen, self.f_pop, shake_cam)
@@ -1073,6 +1174,8 @@ class Game:
             col = GOLD if i == self.pause_idx else WHITE
             lbl = self.f_sub.render(("> " if i == self.pause_idx else "  ") + opt, True, col)
             self.screen.blit(lbl, (WIDTH // 2 - lbl.get_width() // 2, 310 + i * 54))
+        hint=self.f_sm.render("F5 salva a campanha • F2 alterna gráficos • retomada pelo mapa",True,WHITE)
+        self.screen.blit(hint,hint.get_rect(center=(WIDTH//2,505)))
 
     def draw_overlay(self, title, subtitle, prompt):
         ov = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -1089,7 +1192,7 @@ class Game:
         step = 1.0 / FPS
         accumulator = 0.0
         while True:
-            accumulator += min(0.10, self.clock.tick(FPS) / 1000.0)
+            accumulator += min(0.10, self.clock.tick(30 if self.low_effects else FPS) / 1000.0)
             self.handle_events()
             while accumulator >= step:
                 self.update(step)
@@ -1097,6 +1200,9 @@ class Game:
 
             if self.state == "TITLE":
                 self.draw_title()
+            elif self.state=="CONFIRM_NEW":
+                self.draw_title()
+                self.draw_overlay("NOVA CAMPANHA?", "O progresso do espaço atual será substituído.", "ENTER confirmar • ESC cancelar")
             elif self.state == "MAP":
                 self.map_view.draw(self.screen, self.campaign)
             elif self.state == "DIALOGUE":
@@ -1131,8 +1237,13 @@ class Game:
                 sub = "Voltando ao Checkpoint!" if (self.level and self.level["checkpoint_active"]) else "A linha de defesa caiu neste trecho."
                 self.draw_overlay("DERROTA", sub, "ENTER tentar novamente • ESC mapa")
 
+            if self.save_notice_timer>0 and self.save_notice:
+                label=self.f_sm.render(self.save_notice,True,GOLD)
+                box=label.get_rect(midbottom=(WIDTH//2,HEIGHT-6)).inflate(18,8)
+                pygame.draw.rect(self.screen,UI_BG,box,border_radius=5)
+                self.screen.blit(label,label.get_rect(center=box.center))
             pygame.display.flip()
 
 
 if __name__ == "__main__":
-    Game(art_preview="--art-preview" in sys.argv[1:]).run()
+    Game(art_preview="--art-preview" in sys.argv[1:],save_path=default_path()).run()

@@ -54,6 +54,14 @@ class Progression:
         start = THRESHOLDS[level - 1]
         return self.xp(hero) - start, THRESHOLDS[level] - start
 
+    def catch_up(self, party):
+        """Treino entre fases: reserva fica até três níveis atrás do líder.
+        Não cria eventos de combate nem recompensas de inventário.
+        """
+        floor=max(1,max(self.level(hero) for hero in party)-3)
+        for hero in party:
+            self._xp[hero]=max(self._xp[hero],THRESHOLDS[floor-1])
+
     def award(self, hero, stage, event, amount):
         old = self.level(hero)
         key = (stage, event)
