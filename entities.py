@@ -261,6 +261,9 @@ class MovingPlatform:
         self.dy = dy
         self.speed = speed
         self.phase = random.uniform(0, 6.28)
+        # Iniciar na posição da fase escolhida, sem teleporte no primeiro quadro.
+        self.rect.x = round(self.start_x + math.sin(self.phase) * self.dx)
+        self.rect.y = round(self.start_y + math.sin(self.phase) * self.dy)
         self.move_x = 0.0
         self.move_y = 0.0
 
@@ -418,6 +421,13 @@ class Pickup:
             pygame.draw.polygon(surf, (78, 168, 86), [(x + 11, y + 6), (x + 16, y + 2), (x + 12, y + 8)])
 
 
+def solid_rects(platforms, moving_plats, crumble_plats):
+    """Superfícies sólidas compartilhadas por personagens e projéteis."""
+    return list(platforms) + [mp.rect for mp in moving_plats] + [
+        cp.rect for cp in crumble_plats if cp.state in ("idle", "shake")
+    ]
+
+
 class Player:
     STAND_H = 72
     CROUCH_H = 46
@@ -452,11 +462,45 @@ class Player:
         self.score = 0
         self.scrolls = 0
         self.melee_hitbox = None
+        self.melee_targets = set()
+        self.riding_platform = None
+
+    def _try_stand(self, platforms):
+        if not self.crouching:
+            return True
+        stand = self.rect.copy()
+        stand.height = self.STAND_H
+        stand.bottom = self.rect.bottom
+        if any(stand.colliderect(p) for p in platforms):
+            return False
+        self.rect = stand
+        self.pos_y = float(stand.y)
+        self.crouching = False
+        return True
+
+    def claim_melee_hit(self, enemy):
+        """Cada ataque pode atingir vários alvos, mas apenas uma vez cada."""
+        if self.melee_hitbox is None or enemy in self.melee_targets:
+            return False
+        if not self.melee_hitbox.colliderect(enemy.rect):
+            return False
+        self.melee_targets.add(enemy)
+        return True
 
     def update(self, dt, keys, mouse_buttons, solid_platforms, moving_plats, crumble_plats, wind_push, sounds):
         self.anim_t += dt
         self.just_landed = False
         was_on_ground = self.on_ground
+        all_rects = solid_rects(solid_platforms, moving_plats, crumble_plats)
+        # Transportar a plataforma que sustentava o jogador antes da física.
+        # O pouso posterior já ajusta bottom; não somar o deslocamento novamente.
+        if self.on_ground and self.riding_platform in moving_plats and self.vy >= 0:
+            mp = self.riding_platform
+            self.pos_x += mp.move_x
+            self.pos_y += mp.move_y
+            self.rect.x = round(self.pos_x)
+            self.rect.y = round(self.pos_y)
+        self.riding_platform = None
 
         if self.attack_timer > 0:
             self.attack_timer -= dt
@@ -485,11 +529,7 @@ class Player:
             self.rect.bottom = bottom
             self.pos_y = float(self.rect.y)
         elif not want_crouch and self.crouching:
-            bottom = self.rect.bottom
-            self.crouching = False
-            self.rect.height = self.STAND_H
-            self.rect.bottom = bottom
-            self.pos_y = float(self.rect.y)
+            self._try_stand(all_rects)
 
         self.blocking = (self.char_id == "forty" and (mouse_buttons[2] or keys[pygame.K_LSHIFT]))
 
@@ -513,10 +553,6 @@ class Player:
         env_push = 0.0 if (self.crouching or self.blocking) else wind_push
         total_vx = self.vx + self.knockback_vx + env_push
         self.vy = min(MAX_FALL, self.vy + GRAVITY * dt * 60)
-
-        all_rects = list(solid_platforms) + [mp.rect for mp in moving_plats] + [
-            cp.rect for cp in crumble_plats if cp.state in ("idle", "shake")
-        ]
 
         self.pos_x += total_vx * dt * 60
         if self.pos_x < 0.0:
@@ -545,17 +581,23 @@ class Player:
                     self.vy = 0.0
                 self.pos_y = float(self.rect.y)
 
-        # Carregar jogador junto com plataforma móvel e ativar plataforma que cai
+        # Um contato exato também sustenta o jogador quando o movimento
+        # vertical arredonda para zero. Identificar a plataforma para o próximo quadro.
+        if self.vy >= 0:
+            for p in all_rects:
+                if self.rect.bottom == p.top and self.rect.right > p.left and self.rect.left < p.right:
+                    self.on_ground = True
+                    self.vy = 0.0
+                    self.pos_y = float(self.rect.y)
+                    self.jumps_left = self.cfg["max_jumps"]
+                    break
         if self.on_ground:
-            feet = pygame.Rect(self.rect.x + 2, self.rect.bottom, self.rect.width - 4, 4)
             for mp in moving_plats:
-                if feet.colliderect(mp.rect):
-                    self.pos_x += mp.move_x
-                    self.pos_y += mp.move_y
-                    self.rect.x = round(self.pos_x)
-                    self.rect.y = round(self.pos_y)
+                if self.rect.bottom == mp.rect.top and self.rect.right > mp.rect.left and self.rect.left < mp.rect.right:
+                    self.riding_platform = mp
+                    break
             for cp in crumble_plats:
-                if cp.state == "idle" and feet.colliderect(cp.rect):
+                if cp.state == "idle" and self.rect.bottom == cp.rect.top and self.rect.right > cp.rect.left and self.rect.left < cp.rect.right:
                     cp.trigger(sounds)
 
         if self.on_ground and not was_on_ground:
@@ -590,17 +632,14 @@ class Player:
             self.idle_time += dt
             self.state = "idle_front" if self.idle_time > 2.4 else "idle"
 
-    def try_jump(self, sounds):
+    def try_jump(self, sounds, platforms=()):
         if self.jumps_left > 0:
-            if self.crouching:
-                bottom = self.rect.bottom
-                self.crouching = False
-                self.rect.height = self.STAND_H
-                self.rect.bottom = bottom
-                self.pos_y = float(self.rect.y)
+            if not self._try_stand(platforms):
+                return False
             self.vy = self.cfg["jump"]
             self.jumps_left -= 1
             self.on_ground = False
+            self.riding_platform = None
             self.idle_time = 0.0
             sounds.play("jump")
             return True
@@ -622,6 +661,7 @@ class Player:
         if self.attack_timer > 0:
             return False
         self.attack_timer = self.cfg["attack_cd"]
+        self.melee_targets.clear()
         self.idle_time = 0.0
         if self.cfg["attack_type"] == "ranged":
             px = self.rect.centerx + self.facing * 24
@@ -644,7 +684,7 @@ class Player:
         if self.blocking:
             red = min(0.82, red + 0.35)
         dmg = max(3, int(round(amount * (1.0 - red))))
-        self.hp -= dmg
+        self.hp = max(0, self.hp - dmg)
         self.invuln = 0.72
         self.vy = -6.0
         if source_x is not None:
@@ -786,10 +826,17 @@ class Enemy:
             if self.ai_state in ("retreat", "attack"):
                 self.ai_state = "patrol"
 
+    @property
+    def deals_contact_damage(self):
+        # Arqueiros atacam à distância; chefe mantém ameaça por contato
+        # durante perseguição. Outros só ferem durante o golpe ativo.
+        return (self.ai_state == "chase" if self.kind == "nogard_boss"
+                else self.kind != "nogard_archer" and self.ai_state == "attack")
+
     def take_damage(self, dmg, knock_dir=0):
         if self.kind == "nogard_guard" and self.ai_state == "guard":
             dmg = max(4, int(dmg * 0.45))
-        self.hp -= dmg
+        self.hp = max(0, self.hp - dmg)
         self.hit_flash = 0.14
         if self.kind != "nogard_boss":
             self.knockback_vx = knock_dir * 4.5

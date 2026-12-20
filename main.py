@@ -1,23 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v7 — Clima por Bioma, Game Feel e Plataformas Dinâmicas)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.0 — Estabilização técnica)."""
 
 import sys
+from copy import deepcopy
 import random
 import pygame
 from constants import (
-    WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
+    VERSION, WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
     CHARACTERS, CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
 from sprites import make_oleake_sprite, make_portrait
-from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem
+from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
 from levels import build_level, draw_background, draw_platform, draw_props
 
 
 class Game:
     def __init__(self):
+        pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
-        pygame.display.set_caption("Coelho Happidoh: A Crise Naval de Nogard")
+        pygame.display.set_caption(f"Coelho Happidoh: A Crise Naval de Nogard — v{VERSION}")
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         self.clock = pygame.time.Clock()
         self.sounds = SoundManager()
@@ -49,18 +51,25 @@ class Game:
         self.fade_alpha = 0.0
         self.pause_idx = 0
         self.respawn_pos = None
+        self.checkpoint_snapshot = None
 
     def start_stage(self, from_checkpoint=False):
         stage_meta = STAGE_INFO[self.stage_idx]
         char_id = CHAR_ORDER[self.selected_char_idx]
-        if not from_checkpoint or self.level is None:
+        snapshot = self.checkpoint_snapshot if from_checkpoint else None
+        if snapshot is None:
+            self.checkpoint_snapshot = None
             self.level = build_level(stage_meta["id"])
             self.respawn_pos = self.level["spawn"]
             self.weather = WeatherSystem(WIDTH, HEIGHT, stage_meta["theme"])
             self.motes = [AmbientMote(WIDTH, HEIGHT, stage_meta["theme"]) for _ in range(28)]
+        else:
+            self.level = deepcopy(snapshot["level"])
+            self.respawn_pos = snapshot["pos"]
         sx, sy = self.respawn_pos
         self.player = Player(char_id, sx, sy)
-        self.player.score = self.total_score
+        self.player.score = snapshot["score"] if snapshot else self.total_score
+        self.player.scrolls = snapshot["scrolls"] if snapshot else 0
         self.portrait = make_portrait(char_id, 52)
         self.projectiles = []
         self.particles = []
@@ -69,8 +78,22 @@ class Game:
         self.hint_timer = 8.0
         self.hitstop_timer = 0.0
         self.shake_timer = 0.0
+        self.shake_mag = 0
         self.fade_alpha = 255.0
         self.state = "PLAY"
+
+    def capture_checkpoint(self):
+        """Retrato consistente: cenário, itens, inimigos e pontuação."""
+        self.checkpoint_snapshot = {
+            "level": deepcopy(self.level),
+            "pos": self.respawn_pos,
+            "score": self.player.score,
+            "scrolls": self.player.scrolls,
+        }
+
+    def collision_platforms(self):
+        return solid_rects(self.level["platforms"], self.level["moving_plats"],
+                           self.level["crumble_plats"])
 
     def trigger_hitfeel(self, hitstop=0.04, shake=0.14, mag=5):
         self.hitstop_timer = max(self.hitstop_timer, hitstop)
@@ -115,7 +138,7 @@ class Game:
                         self.start_stage(False)
                 elif self.state == "PLAY":
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
-                        if self.player.try_jump(self.sounds):
+                        if self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_ESCAPE:
                         self.pause_idx = 0
@@ -217,6 +240,7 @@ class Game:
         if not self.level["checkpoint_active"] and self.player.rect.colliderect(cp_rect):
             self.level["checkpoint_active"] = True
             self.respawn_pos = (cp_rect.x, cp_rect.bottom - 80)
+            self.capture_checkpoint()
             self.sounds.play("checkpoint")
             self.floating_texts.append(FloatingText(cp_rect.centerx, cp_rect.top - 12, "CHECKPOINT!", GOLD, 1.3))
             self.spawn_burst(cp_rect.centerx, cp_rect.centery, GOLD, 14)
@@ -242,8 +266,9 @@ class Game:
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GREEN, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+30 HP", GREEN))
 
+        collision_platforms = self.collision_platforms()
         for pr in list(self.projectiles):
-            pr.update(dt, self.level["platforms"])
+            pr.update(dt, collision_platforms)
             if pr.life <= 0:
                 self.projectiles.remove(pr)
                 continue
@@ -251,11 +276,13 @@ class Game:
                 for en in list(self.level["enemies"]):
                     if pr.rect.colliderect(en.rect):
                         kdir = 1 if pr.vx >= 0 else -1
+                        hp_before = en.hp
                         dead = en.take_damage(pr.dmg, kdir)
+                        actual_dmg = hp_before - en.hp
                         self.sounds.play("hit")
                         self.trigger_hitfeel(0.025, 0.08, 3)
                         self.spawn_burst(pr.rect.centerx, pr.rect.centery, pr.color, 6)
-                        self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{pr.dmg}", WHITE, 0.55))
+                        self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
                         pr.life = 0
                         if dead:
                             self.player.score += en.pts
@@ -275,23 +302,24 @@ class Game:
             if abs(en.rect.centerx - self.player.rect.centerx) > 1500 and en.kind != "nogard_boss":
                 continue
             en.update(dt, self.player, self.projectiles, self.sounds)
-            if self.player.melee_hitbox and self.player.melee_hitbox.colliderect(en.rect):
-                if en.hit_flash <= 0:
-                    dmg = self.player.cfg["attack_dmg"]
-                    dead = en.take_damage(dmg, self.player.facing)
-                    self.sounds.play("hit")
-                    is_heavy = self.player.cfg["attack_type"] == "melee_heavy"
-                    self.trigger_hitfeel(0.05 if is_heavy else 0.032, 0.16 if is_heavy else 0.10, 6 if is_heavy else 4)
-                    self.spawn_burst(en.rect.centerx, en.rect.centery, GOLD, 10)
-                    self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{dmg}", WHITE, 0.55))
-                    if dead:
-                        self.player.score += en.pts
-                        self.sounds.play("kill")
-                        self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
-                        self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
-                        self.level["enemies"].remove(en)
-                        continue
-            if self.player.rect.colliderect(en.rect):
+            if self.player.claim_melee_hit(en):
+                dmg = self.player.cfg["attack_dmg"]
+                hp_before = en.hp
+                dead = en.take_damage(dmg, self.player.facing)
+                actual_dmg = hp_before - en.hp
+                self.sounds.play("hit")
+                is_heavy = self.player.cfg["attack_type"] == "melee_heavy"
+                self.trigger_hitfeel(0.05 if is_heavy else 0.032, 0.16 if is_heavy else 0.10, 6 if is_heavy else 4)
+                self.spawn_burst(en.rect.centerx, en.rect.centery, GOLD, 10)
+                self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
+                if dead:
+                    self.player.score += en.pts
+                    self.sounds.play("kill")
+                    self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
+                    self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
+                    self.level["enemies"].remove(en)
+                    continue
+            if en.deals_contact_damage and self.player.rect.colliderect(en.rect):
                 if self.player.take_damage(en.dmg, self.sounds, en.rect.centerx):
                     self.trigger_hitfeel(0.045, 0.16, 6)
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
@@ -309,7 +337,7 @@ class Game:
         self.cam_x += (target_cam - self.cam_x) * min(1.0, dt * 10.0)
 
         boss_alive = any(e.kind == "nogard_boss" for e in self.level["enemies"])
-        if self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
+        if self.player.hp > 0 and self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
             self.total_score = self.player.score + 500
             self.sounds.play("stage_clear")
             self.sounds.set_rain_volume(0.0)
@@ -337,7 +365,7 @@ class Game:
     def draw_select(self):
         st = STAGE_INFO[self.stage_idx]
         self.screen.fill((20, 24, 32))
-        hdr = self.f_sub.render(f"Fase {st['id']}/5: {st['name']} — {st['subtitle']}", True, GOLD)
+        hdr = self.f_sub.render(f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
         sub = self.f_ui.render("Escolha seu herói (← / → ou A / D) e pressione ENTER", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
@@ -424,7 +452,7 @@ class Game:
             self.screen.blit(self.portrait, (28, 30))
 
         pct = int(100 * self.player.rect.centerx / self.level["width"])
-        self.screen.blit(self.f_ui.render(f"{self.player.cfg['name']} • Fase {st['id']}/5 ({pct}%)", True, GOLD), (92, 22))
+        self.screen.blit(self.f_ui.render(f"{self.player.cfg['name']} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
         pygame.draw.rect(self.screen, (48, 22, 22), (92, 50, 180, 16), border_radius=4)
         hp_w = int(180 * max(0, self.player.hp / self.player.max_hp))
         pygame.draw.rect(self.screen, GREEN if hp_w > 56 else RED, (92, 50, hp_w, 16), border_radius=4)
@@ -473,10 +501,14 @@ class Game:
         self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
 
     def run(self):
+        step = 1.0 / FPS
+        accumulator = 0.0
         while True:
-            dt = min(0.05, self.clock.tick(FPS) / 1000.0)
+            accumulator += min(0.10, self.clock.tick(FPS) / 1000.0)
             self.handle_events()
-            self.update(dt)
+            while accumulator >= step:
+                self.update(step)
+                accumulator -= step
 
             if self.state == "TITLE":
                 self.draw_title()
@@ -496,6 +528,7 @@ class Game:
                     "Pressione ENTER para avançar"
                 )
             elif self.state == "VICTORY":
+                self.screen.fill((18, 26, 36))
                 self.draw_overlay(
                     "VITÓRIA SOBRE NOGARD!",
                     f"Oleakia resistiu! Pontuação final: {self.total_score}",

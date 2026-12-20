@@ -1,0 +1,39 @@
+# Coelho Happidoh — Roadmap
+Aventura 2D de ação, plataforma e RPG leve, no universo de Virtude.
+Fantasia medieval leve, expressiva e detalhada, sem estética excessivamente infantil.
+Mapa de campanha original respeitando a geografia da península de Oleakia,
+ilha de Nogard, o estreito, Bosque de Aurenval e terras adjacentes.
+A campanha inicia no ano 786; o mapa de referência do ano 788 exige conferência
+das fronteiras e dos acontecimentos. Consultar a Virtude Wikia para NPCs,
+cronologia e eventos canônicos antes de introduzir detalhes de lore.
+
+## Marcos
+| Versão | Escopo |
+| --- | --- |
+| 0.08.0 | Estabilização, checkpoints, colisões, física, combate, testes, dev/main |
+| 0.08.1 | Gerenciador de assets, SVG originais, atlas PNG/JSON, cache, animação articulada |
+| 0.08.2 | Redesign de Happidoh, inimigo demonstrativo, trecho de Aurenval, direção artística |
+| 0.09 | Combos, stamina, defesa e duas habilidades especiais por herói |
+| 0.10 | Mapa não linear, rotas, seleção e desbloqueio de fases |
+| 0.11 | Recrutamento narrativo: Happidoh inicial, Forty por volta da fase 3, Form na 5; diálogos |
+| 0.12 | Gerador procedural por segmentos, rotas elevadas, inferiores, secretas, interiores |
+| 0.13 | IA, novos adversários, tropas de Nogard, cavalaria, armamento pesado, chefes |
+| 0.14 | Experiência, níveis e atributos individuais simples |
+| 0.15 | Inventário leve, equipamentos, consumíveis, moedas, comerciantes e pergaminhos úteis |
+| 0.16 | NPCs, diálogos, missões opcionais, segredos e registros históricos |
+| 0.17 | 20 fases procedurais iniciais, fortaleza com chefe a cada cinco fases |
+| 0.18 | Arte, animação, ambientação dinâmica, parallax, música e som originais |
+| 0.19 | Salvamento, balanceamento, desempenho e homologação de campanhas |
+| 0.20 | Primeiro arco completo, expansível após homologação |
+
+## Diretrizes
+- Os 20 níveis são provisórios, possivelmente anteriores ao Estreito de Nogard; a
+  travessia e a ilha podem integrar expansões futuras.
+- A presença nogardiana cresce progressivamente: fauna/patrulhas, arqueiros e
+  guardas, cavalaria e tropas pesadas, oficiais, tropas de elite e fortificações.
+- Rotas principais acessíveis por qualquer herói desbloqueado; caminhos opcionais
+  recompensam habilidades e exploração. Fortalezas marcam a progressão regional.
+- Clima coerente por bioma (chuva, vento, nevoeiro, tempestades), com cenários
+  ilustrados modulares, atmosfera dinâmica e identidade visual dos protagonistas.
+- Priorizar arte própria, referência geográfica canônica, desempenho e qualidade
+  sobre complexidade. Homologar incrementalmente cada versão.

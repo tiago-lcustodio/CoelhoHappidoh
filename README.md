@@ -1,6 +1,15 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v7)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.08.0)
 
-## Novidades da v7
+## v0.08.0 — Estabilização técnica
+
+- Checkpoint consistente: restaura cenário, inimigos, itens e pontuação do momento da ativação; a vida volta ao máximo. Ações posteriores ao checkpoint podem ser refeitas. Reiniciar a fase limpa o checkpoint.
+- Golpes corpo a corpo acertam cada adversário uma vez por ataque. Contato com inimigos comuns só causa dano durante ataque ativo (arqueiros usam projéteis; chefe durante perseguição).
+- Transporte em plataformas móveis corrigido, projéteis colidem com plataformas sólidas dinâmicas e agachar não permite levantar ou saltar através de tetos.
+- Física em passos fixos de 60 Hz, dano exibido após defesa, áudio inicializado no formato de síntese e tela final redesenhada corretamente.
+- Testes de regressão e integração headless: `python -m unittest discover -s tests -v`.
+- O conteúdo atual (5 fases, 3 heróis e arte procedural v7) permanece como base para o roadmap. Veja [ROADMAP.md](ROADMAP.md).
+
+## Novidades da v7 (base histórica)
 - **Fenômenos atmosféricos por bioma (`WeatherSystem`):**
   - *Bosque de Aurenval:* chuva suave, névoa rasteira e sol limpo.
   - *Clareiras de Oleakia:* folhas/pétalas caindo, chuva rápida e céu limpo.
