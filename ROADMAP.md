@@ -50,12 +50,12 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.23.0 | Baús, tesouros, mercadorias, chaves e pergaminhos diferenciados (implementado) |
 | 0.24.0 | Entrepostos físicos, mercadores e comércio regional (implementado junto à 0.25.0) |
 | 0.25.0 | Vilarejos exploráveis, NPCs e diálogos contextuais (implementado) |
-| 0.26.0 | Revisitas, portas secretas e desbloqueios narrativos |
-| 0.27.0 | Identidade e caminhos próprios dos protagonistas |
-| 0.28.0 | Consolidação, desempenho e homologação geral |
+| 0.26.0 | Revisitas, quatro portas secretas e desbloqueios narrativos (implementado) |
+| 0.27.0 | Identidade, seis caminhos próprios e marcos de domínio/variedade (implementado) |
+| 0.28.0 | Consolidação, diário, desempenho e regressão automatizada (homologação jogada pendente) |
 
 ## Após a homologação do primeiro arco
 - Avaliar uma campanha jogada completa (rotas, dificuldade por herói, economia,
   legibilidade e desempenho). Corrigir problemas pontuais antes de expandir.
 - Planejar a travessia do estreito e os arcos seguintes mediante revisão do
-  mapa e das fontes de Virtude. A expansão não está implementada na v0.20.0.
+  mapa e das fontes de Virtude. A expansão não está implementada na v0.28.0.

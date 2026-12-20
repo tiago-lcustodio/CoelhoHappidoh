@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.25.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.28.0)
+
+## v0.28.0 — Segredos de Oleakia (entrega conjunta 0.26 + 0.27 + 0.28)
+
+- **0.26 — Revisitas:** quatro passagens narrativas escondidas, reveladas ao terminar conversas específicas nos quatro vilarejos. As entradas ficam em fases anteriores; duas pedem chaves de outras fases e uma pede um registro encontrado adiante. As pistas e chaves persistem; as câmaras e baús são opcionais e não mudam a campanha principal.
+- **0.27 — Identidade:** seis trilhas exclusivas (duas por herói). Happidoh chega a mirantes pelo salto duplo; Forty abre selos com a investida de escudo (E); Form abre contrapesos com o dardo perfurante (E). R entra na passagem. Cada herói tem respostas próprias nos diálogos locais; marcos de 3, 6 e 10 fases distintas recompensam fidelidade, e marcos de 1 e 3 por cada herói recompensam variedade. Os bônus em moedas são únicos, mesmo após retomar um save.
+- **0.28 — Consolidação:** J / TAB alterna missões e descobertas, com requisitos e status; o mapa destaca pistas reveladas ainda não exploradas e a crônica mostra fases por herói. Cache limitado a um fundo de câmara, reaproveitamento de superfície de transição, bandeiras fora da tela não são desenhadas e F3 informa quadros acima de 33 ms nos últimos 10 segundos.
+- Os dez interiores reutilizam a estrutura básica de câmaras, com recompensas e identidades próprias. Nenhuma nova região canônica foi introduzida; o mapa preserva a península e as 20 fases. Saves anteriores permanecem compatíveis (esquema 3 e eventos existentes); marcos de domínio anteriores são creditados na próxima conclusão de fase. Balanceamento e desempenho em Windows dependem de homologação jogada.
 
 ## v0.25.0 — Comunidades de Oleakia (entrega conjunta 0.24 + 0.25)
 

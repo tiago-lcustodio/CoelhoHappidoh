@@ -29,7 +29,7 @@ class TreasureTests(unittest.TestCase):
                                     for r in level["platforms"]))
                 body=pygame.Rect(chest.x-20,chest.feet-72,40,72)
                 self.assertFalse(any(body.colliderect(r) for r in level["platforms"]))
-                keys=[pk for pk in level["pickups"] if pk.kind=="key"]
+                keys=[pk for pk in level["pickups"] if pk.kind=="key" and pk.xp_key==KEY_EVENT]
                 self.assertEqual(len(keys),int(stage>=4))
                 if keys:
                     key=keys[0]

@@ -830,6 +830,7 @@ class Player:
                         damage, True, (245, 202, 102) if piercing else (112, 198, 255),
                         1.05 if piercing else .85, 7 if piercing else 6)
         pr.hits_left = 2 if piercing else 1
+        pr.piercing = piercing
         projectiles.append(pr)
 
     def try_attack(self, projectiles, sounds):

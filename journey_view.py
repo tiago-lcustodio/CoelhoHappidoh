@@ -53,12 +53,14 @@ class JourneyView:
                     pygame.draw.rect(screen,GOLD,rect,2,border_radius=4)
         self.panel(screen, (680, 222, 560, 360))
         self.text(screen, "O grupo", 698, 236, self.heading, GOLD)
+        from discoveries import clear_count
         for i, hero in enumerate(c.story.party):
             x = 700+i*177
             sprite = get_assets().scaled_hero(hero,1,"idle_front",time_s+i*.6,(125,108))
             screen.blit(sprite,(x+15,270))
             self.text(screen, CHARACTERS[hero]["name"], x+10, 380)
             self.text(screen, f"Nível {c.progress.level(hero)}", x+10, 406, self.small, GOLD)
+            self.text(screen, f"{clear_count(c,hero)} fases distintas", x+10, 426, self.small)
         pygame.draw.line(screen,(86,96,96),(698,445),(1222,445))
         self.text(screen,f"Tempo em jogo: {c.journey.elapsed}",698,458)
         self.text(screen,f"Tentativas: {c.journey.attempts}  •  Derrotas: {c.journey.defeats}",698,488)

@@ -62,4 +62,5 @@ class Performance:
         peak=max((v for _,v in self.samples),default=0)
         ram=(f"{self.ram:.0f} MiB (máx. observado {self.ram_peak:.0f})"
              if self.ram is not None else "indisponível")
-        return f"F3 • RAM jogo: {ram} • quadro {ms:.0f} ms • pico 10 s: {peak:.0f} ms"
+        slow=sum(v>33 for _,v in self.samples)
+        return f"F3 • RAM jogo: {ram} • quadro {ms:.0f} ms • pico 10 s: {peak:.0f} ms • >33ms: {slow}"

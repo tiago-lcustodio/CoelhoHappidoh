@@ -60,8 +60,18 @@ class Settlement:
         cleared=any(n.stage_id==self.sector_end and k in campaign.completed for k,n in campaign.nodes.items())
         spoken=campaign.inventory.claimed(self.anchor,self.talk_event(resident))
         message=resident.after if cleared else resident.repeat if spoken else resident.first
-        return Scene(f"site:{self.id}:{resident.key}",self.name,"Conversa local",(
-            Line(resident.key,message),Line(hero,"Vou me lembrar disso durante a viagem.")))
+        from discoveries import BY_CONTACT
+        replies={"happidoh":"Vou observar as trilhas e procurar uma passagem segura.",
+                 "forty":"Precisamos proteger as famílias e os acessos.",
+                 "form":"Vou comparar esse relato com os registros da viagem."}
+        lines=(Line(resident.key,message),Line(hero,replies[hero]))
+        secret=BY_CONTACT.get((self.id,resident.key))
+        if secret:
+            followup={"happidoh":"Vou marcar essa entrada no meu roteiro de reconhecimento.",
+                      "forty":"Se o abrigo guardar recursos, podem servir às comunidades.",
+                      "form":"Vou cruzar a pista com os relatórios antes de voltar."}
+            lines=(lines[0],Line(hero,followup[hero]),Line(resident.key,secret.clue))
+        return Scene(f"site:{self.id}:{resident.key}",self.name,"Conversa local",lines)
 
 
 SITES=(

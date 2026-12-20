@@ -1,6 +1,7 @@
 """Travessia opcional e pequenas câmaras de exploração, em coordenadas do mundo."""
 from dataclasses import dataclass
 import math
+from functools import lru_cache
 import pygame
 
 
@@ -191,16 +192,25 @@ def build_room(stage_id,portal,seed,theme):
         portals=[exit_portal],chests=room_chests(stage_id,portal,seed),room_id=portal.id,room_name=portal.name)
 
 
+@lru_cache(maxsize=1)
+def room_pattern(theme,w,h):
+    from levels import TUNNEL_PALETTE
+    dark,mid,_=TUNNEL_PALETTE[theme]
+    surface=pygame.Surface((w,h+86))
+    surface.fill(dark)
+    for row in range(-1,(h+86)//43+2):
+        y=row*43
+        pygame.draw.line(surface,mid,(0,y),(w,y),2)
+        for x in range(-80+(row%2)*48,w,96):
+            pygame.draw.line(surface,mid,(x,y),(x,y+43),2)
+    return surface
+
+
 def draw_room_background(surf,cam_y,theme):
     from levels import TUNNEL_PALETTE
-    dark,mid,light=TUNNEL_PALETTE[theme]
-    surf.fill(dark)
+    _,_,light=TUNNEL_PALETTE[theme]
     w,h=surf.get_size()
-    for row in range(-1,22):
-        y=row*43-round(cam_y)%43
-        pygame.draw.line(surf,mid,(0,y),(w,y),2)
-        for x in range(-80+(row%2)*48,w,96):
-            pygame.draw.line(surf,mid,(x,y),(x,y+43),2)
+    surf.blit(room_pattern(theme,w,h),(0,0),(0,round(cam_y)%43,w,h))
     for x in (180,490,810,1110):
         y=340-round(cam_y)
         pygame.draw.polygon(surf,light,[(x-3,y),(x+3,y),(x+3,y+28),(x-3,y+28)])

@@ -10,6 +10,7 @@ import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
 from exploration import install
 from treasure import install_chests
+from discoveries import install as install_discoveries
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
@@ -257,6 +258,7 @@ def build_level(stage_id, seed=None):
     }
     install(level,theme)
     install_chests(level)
+    install_discoveries(level)
     return level
 
 

@@ -13,6 +13,7 @@ class JournalView:
         self.small=pygame.font.SysFont("georgia",16)
         self.rows=[pygame.Rect(44,130+i*92,440,80) for i in range(5)]
         self.back=pygame.Rect(44,636,178,44)
+        self.tab=pygame.Rect(966,636,270,44)
 
     def visible_stages(self,selected):
         stages=list(QUESTS); start=stages.index(selected)//5*5
@@ -32,7 +33,43 @@ class JournalView:
         if line:self.text(screen,line,x,y,font,color);y+=font.get_linesize()+4
         return y
 
-    def draw(self,screen,campaign,selected):
+    def draw_tab(self,screen,discoveries):
+        pygame.draw.rect(screen,(48,58,66),self.tab,border_radius=6)
+        self.text(screen,"TAB • "+("Missões e registros" if discoveries else "Descobertas e heróis"),self.tab.x+12,self.tab.y+12,self.small,GOLD)
+
+    def draw_discoveries(self,screen,c):
+        from discoveries import SECRETS, clear_count
+        screen.fill((20,26,34))
+        self.text(screen,"Descobertas de Oleakia",44,24,self.title,GOLD)
+        self.text(screen,"Pistas de retorno e trilhas opcionais • nenhuma é necessária para concluir a campanha.",44,72,self.small)
+        for col,entries in enumerate(([s for s in SECRETS if s.site],[s for s in SECRETS if s.hero])):
+            x=44+col*610
+            self.text(screen,"Segredos narrativos" if not col else "Trilhas dos heróis",x,110,self.head,GOLD)
+            for i,s in enumerate(entries):
+                y=150+i*64
+                if not s.known(c) or not c.available(c.node_for_stage(s.stage)):
+                    status=("Chave encontrada • converse no vilarejo da região"
+                            if s.source and not s.record and c.inventory.claimed(s.source,s.key_event)
+                            else "—  Ainda desconhecido")
+                    self.text(screen,status,x,y,self.small,(145,155,157));continue
+                self.text(screen,f"Fase {s.stage} • {s.title}",x,y,self.body,GOLD)
+                if s.explored(c):status="Explorado"
+                elif s.hero:status={"happidoh":"Happidoh: salto duplo no começo","forty":"Forty: E contra o selo no começo","form":"Form: E contra o selo no começo"}[s.hero]
+                elif not s.requirement(c):status=s.hint(c)
+                else:status="Entrada revelada • revisite a primeira clareira"
+                self.text(screen,status,x,y+25,self.small,(145,207,165) if s.explored(c) else WHITE)
+        self.text(screen,"Domínio individual • 3 / 6 / 10 fases distintas dão moedas",44,430,self.small,GOLD)
+        for i,h in enumerate(c.story.party):
+            self.text(screen,f"{h.capitalize()}: {clear_count(c,h)} fases",44,462+i*26,self.body)
+        self.text(screen,"Grupo: 1 / 3 fases distintas por cada herói também dão moedas.",44,550,self.small)
+        pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+        self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
+        self.draw_tab(screen,True)
+
+    def draw(self,screen,campaign,selected,discoveries=False):
+        if discoveries:
+            self.draw_discoveries(screen,campaign)
+            return
         j=campaign.journal
         screen.fill((20,26,34))
         self.text(screen,"Diário de Oleakia",44,24,self.title,GOLD)
@@ -87,3 +124,4 @@ class JournalView:
         pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
         self.text(screen,"↑ ↓ Selecionar fase • J fechar diário",260,649,self.small)
+        self.draw_tab(screen,False)

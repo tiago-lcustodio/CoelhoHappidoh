@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.25.0 — Comunidades de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.28.0 — Segredos de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -17,6 +17,7 @@ from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
 from treasure import Chest
+from discoveries import HiddenDoor, build_secret_room, learn, mastery_awards
 from settlements import SITES, SITE_BY_ID, nearest_market
 from settlement_view import Street, SettlementView
 from campaign import project
@@ -44,6 +45,7 @@ class Game:
         pygame.init()
         pygame.display.set_caption(f"Coelho Happidoh: A Crise Naval de Nogard — v{VERSION}")
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.overlay_surface=pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         configure_assets(preview=art_preview)
         self.art_preview = art_preview
         self.clock = pygame.time.Clock()
@@ -71,6 +73,7 @@ class Game:
         self.journey_view = JourneyView()
         self.journal_return = 'MAP'
         self.journal_focus = 1
+        self.journal_discoveries = False
         self.shop_focus = 0
         self.shop_return = 'MAP'
         self.shop_message = ''
@@ -82,6 +85,7 @@ class Game:
         self.last_reward = 0
         self.attempt_xp = 0
         self.attempt_coins = 0
+        self.mastery_rewards=[]
         self.level_up_timer = 0.0
         self.level = None
         self.room_return = None
@@ -281,6 +285,7 @@ class Game:
         elif self.state == "SETTLEMENT_DIALOGUE":
             site=self.street.site
             self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
+            learn(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx])
             self.settlement_resident=None
         else:
             self.campaign.story.finish(scene)
@@ -320,6 +325,7 @@ class Game:
         return result
 
     def open_journal(self):
+        self.journal_discoveries = False
         self.journal_return = self.state
         self.journal_focus = self.level["stage_id"] if self.state=="PLAY" else self.campaign.nodes[self.campaign.focus].stage_id
         if self.journal_focus not in QUESTS:
@@ -335,7 +341,7 @@ class Game:
         p = self.player
         if p.attachment is not None:
             return p.attachment
-        for obj in (*self.level["portals"], *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"]):
+        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level["portals"], *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"]):
             if obj.nearby(p):
                 return obj
         return None
@@ -349,6 +355,10 @@ class Game:
         obj = self.nearby_exploration()
         if isinstance(obj, Chest):
             self.open_treasure(obj)
+            return True
+        if isinstance(obj, HiddenDoor) and not obj.secret.ready(self.campaign,p.char_id):
+            self.quest_notice=obj.secret.hint(self.campaign,p.char_id)
+            self.quest_notice_timer=3.5
             return True
         if isinstance(obj, Portal):
             return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
@@ -373,6 +383,15 @@ class Game:
         self.quest_notice_timer = 4.5
         return ok
 
+    def unlock_mechanism(self,door):
+        if self.campaign.inventory.claimed(door.secret.stage,door.secret.mechanism):return
+        self.campaign.inventory.mark(door.secret.stage,door.secret.mechanism)
+        self.quest_notice="Selo aberto! R para entrar."
+        self.quest_notice_timer=3.5
+        self.spawn_burst(door.x,door.feet-38,GOLD,12)
+        self.sounds.play("checkpoint")
+        self.save_campaign()
+
     def reset_passage_motion(self, x, feet):
         p = self.player
         position(p, x, feet)
@@ -395,9 +414,10 @@ class Game:
     def enter_room(self, portal):
         if self.room_return is not None or not portal.nearby(self.player):
             return False
+        if isinstance(portal,HiddenDoor) and not portal.secret.ready(self.campaign,self.player.char_id):return False
         stage = self.level["stage_id"]
         self.room_return = (self.level, portal, self.cam_x, self.cam_y)
-        self.level = build_room(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
+        self.level = (build_secret_room if isinstance(portal,HiddenDoor) else build_room)(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
         for item in self.level["pickups"]:
             item.collected = self.campaign.inventory.claimed(stage, item.xp_key)
         sx, sy = self.level["spawn"]
@@ -690,7 +710,9 @@ class Game:
                 elif self.state == "JOURNAL":
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
                         self.state = self.journal_return
-                    elif ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
+                    elif ev.key == pygame.K_TAB:
+                        self.journal_discoveries=not self.journal_discoveries
+                    elif not self.journal_discoveries and ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
                         stages = list(QUESTS)
                         step = -1 if ev.key in (pygame.K_UP,pygame.K_w) else 1
                         self.journal_focus = stages[(stages.index(self.journal_focus)+step)%len(stages)]
@@ -807,7 +829,9 @@ class Game:
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "JOURNAL" and ev.button==1:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
-                else:
+                elif self.journal_view.tab.collidepoint(ev.pos):
+                    self.journal_discoveries=not self.journal_discoveries
+                elif not self.journal_discoveries:
                     for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
                             self.journal_focus=stage
@@ -869,6 +893,8 @@ class Game:
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
         self.award_xp("clear", CLEAR_XP)
+        self.mastery_rewards=mastery_awards(self.campaign)
+        self.attempt_coins += sum(amount for _,amount in self.mastery_rewards)
         self.collect_resource("clear", "coin", CLEAR_COINS, p.rect.centerx, p.rect.top-60)
         self.campaign.progress.catch_up(self.campaign.story.party)
         self.campaign.focus=self.campaign.next_focus(key)
@@ -998,6 +1024,11 @@ class Game:
             self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
             wind_push, self.sounds, self.projectiles
         )
+        p=self.player
+        if p.char_id=="forty" and p.attack_kind=="secondary" and p.melee_hitbox:
+            for door in self.level.get("secret_doors",()):
+                if door.secret.hero=="forty" and p.melee_hitbox.colliderect(door.target):
+                    self.unlock_mechanism(door)
         tunnel = active_tunnel(self.level,self.player.rect)
         if tunnel and tunnel["deck"].left <= self.player.rect.centerx <= tunnel["deck"].right:
             discovered = self.level.setdefault("discovered_tunnels",set())
@@ -1069,7 +1100,7 @@ class Game:
                             self.check_quest()
                     elif pk.kind == "key":
                         if self.collect_resource(pk.xp_key,"key",1,pk.rect.centerx,pk.rect.top-12):
-                            self.quest_notice = "Chave recuperada! Abre o baú do abrigo desta fase."
+                            self.quest_notice = ("Chave de passagem recuperada! Consulte J → Descobertas." if pk.xp_key.startswith("route:key:") else "Chave recuperada! Abre o baú do abrigo desta fase.")
                             self.quest_notice_timer = 4.5
                             self.save_campaign()
                     elif pk.kind in PERSISTENT_PICKUPS:
@@ -1088,6 +1119,10 @@ class Game:
                 self.projectiles.remove(pr)
                 continue
             if pr.from_player:
+                if self.player.char_id=="form" and getattr(pr,"piercing",False):
+                    for door in self.level.get("secret_doors",()):
+                        if door.secret.hero=="form" and pr.rect.colliderect(door.target):
+                            self.unlock_mechanism(door)
                 for en in list(self.level["enemies"]):
                     if en not in pr.hit_targets and pr.rect.colliderect(en.rect):
                         kdir = 1 if pr.vx >= 0 else -1
@@ -1290,18 +1325,19 @@ class Game:
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         draw_objects(self.screen, self.level, shake_cam, cam_y)
+        for door in self.level.get("secret_doors",()):door.draw(self.screen,shake_cam,cam_y,self.campaign)
         for chest in self.level.get("chests", ()):
             chest.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(self.level["stage_id"],chest.id))
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
         fcol = GREEN if self.level["checkpoint_active"] else (120, 118, 128)
-        if self.room_return is None:
+        if self.room_return is None and -100<cpx<WIDTH+100:
             world_art.flag(self.screen,cpx+10,cp.y-round(cam_y),cp.height,fcol,self.time_s)
 
         g = self.level["goal"]
         gx = g.x - int(round(shake_cam))
-        if self.room_return is None:
+        if self.room_return is None and -100<gx<WIDTH+100:
             world_art.flag(self.screen,gx+22,g.y-round(cam_y),g.height,GOLD,self.time_s,goal=True)
 
         def visible(rect,margin=80):
@@ -1475,6 +1511,8 @@ class Game:
                     hint = "R • Baú trancado (chave desta fase)"
                 else:
                     hint = "R • Abrir baú" + (" com chave" if obj.locked else "")
+            elif isinstance(obj, HiddenDoor):
+                hint=obj.secret.hint(self.campaign,p.char_id)
             elif isinstance(obj, Portal):
                 hint = "R • "+obj.name
             elif obj is not None:
@@ -1486,12 +1524,12 @@ class Game:
                 pygame.draw.rect(self.screen, UI_BORDER, box, 1, border_radius=8)
                 self.screen.blit(label, label.get_rect(center=box.center))
         if self.fade_alpha > 0:
-            fv = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            fv = self.overlay_surface
             fv.fill((12, 14, 18, int(self.fade_alpha)))
             self.screen.blit(fv, (0, 0))
 
     def draw_pause(self):
-        ov = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        ov = self.overlay_surface
         ov.fill((10, 12, 18, 185))
         self.screen.blit(ov, (0, 0))
         t = self.f_title.render("PAUSA", True, GOLD)
@@ -1504,7 +1542,7 @@ class Game:
         self.screen.blit(hint,hint.get_rect(center=(WIDTH//2,505)))
 
     def draw_overlay(self, title, subtitle, prompt):
-        ov = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        ov = self.overlay_surface
         ov.fill((12, 14, 20, 190))
         self.screen.blit(ov, (0, 0))
         t = self.f_title.render(title, True, GOLD)
@@ -1546,7 +1584,7 @@ class Game:
                 self.draw_play()
                 self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
             elif self.state == "JOURNAL":
-                self.journal_view.draw(self.screen,self.campaign,self.journal_focus)
+                self.journal_view.draw(self.screen,self.campaign,self.journal_focus,self.journal_discoveries)
             elif self.state == "SELECT":
                 self.draw_select()
             elif self.state == "PARTY":
@@ -1566,6 +1604,10 @@ class Game:
                     f"+{self.last_reward} pontos • +{self.attempt_xp} XP • +{self.attempt_coins} moedas",
                     "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
+                if self.mastery_rewards:
+                    amount=sum(n for _,n in self.mastery_rewards)
+                    txt=self.f_sm.render(f"Marcos de domínio alcançados • +{amount} moedas (incluídas acima) • J / TAB",True,GOLD)
+                    self.screen.blit(txt,txt.get_rect(center=(WIDTH//2,375)))
             elif self.state == "GAME_OVER":
                 self.draw_play()
                 sub = "Voltando ao Checkpoint!" if (self.level and self.level["checkpoint_active"]) else "A linha de defesa caiu neste trecho."

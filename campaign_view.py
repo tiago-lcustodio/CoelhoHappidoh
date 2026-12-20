@@ -102,6 +102,7 @@ class CampaignView:
             color = (84, 132, 112) if route.target in campaign.completed and unlocked else (240, 193, 87) if unlocked else (122, 107, 93)
             pygame.draw.lines(screen, (65, 52, 43), False, points, 7 if unlocked else 4)
             pygame.draw.lines(screen, color, False, points, 4 if unlocked else 2)
+        from discoveries import SECRETS
         for key, node in campaign.nodes.items():
             x, y = self.point(node.position)
             status = campaign.status(key)
@@ -116,6 +117,9 @@ class CampaignView:
             pygame.draw.circle(screen, col, (x, y), 12)
             num = self.marker.render(str(node.stage_id), True, (32, 32, 33))
             screen.blit(num, num.get_rect(center=(x,y)))
+            if status!="locked" and any(s.site and s.stage==node.stage_id and s.known(campaign) and not s.explored(campaign) for s in SECRETS):
+                pygame.draw.circle(screen,(53,42,32),(x+14,y-14),7)
+                pygame.draw.circle(screen,(255,211,111),(x+14,y-14),5)
         self.site_markers(screen,campaign,site_focus)
         # Números mantêm o mapa legível; nomes e detalhes ficam no painel.
         legend = self.small.render("Oleakia • 786   |   Ouro: entreposto   •   Verde-azul: vilarejo",True,(56,44,32))
@@ -161,6 +165,8 @@ class CampaignView:
         if campaign.outgoing[node.id]:
             exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id]]
             y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)
+        if status!="locked" and any(s.stage==node.stage_id and s.known(campaign) and not s.explored(campaign) for s in SECRETS):
+            y=self._wrap(screen,"Passagem opcional • consulte J / TAB",x,y+8,304,self.small,GOLD)
         if campaign.finished:
             self._wrap(screen, "Arco concluído! A ilha de Nogard aguarda uma expansão. Explore as rotas restantes.", x, max(y+12, 507), 304, self.small, GOLD)
         for index, (label,col) in enumerate((("Bloqueada",(115,110,103)),("Disponível",(238,190,83)),("Concluída",(82,155,123)))):
