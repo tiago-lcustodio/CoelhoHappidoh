@@ -1,4 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.14.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.15.0)
+
+## v0.15.0 — Provisões e comércio
+
+- Bolsa e moedas compartilhadas pelo grupo; 20 moedas e um kit de curativos no início. Moedas de combate, descobertas, bolsas no cenário e conclusão. Recompensas de economia únicas por evento e fase, para todo o grupo; XP continua individual.
+- Maçã permanece cura imediata de até 30 HP. Kit de curativos guardado na bolsa (tecla 1, até 45 HP) e tônico de viagem (tecla 2, até 50 stamina). Não são consumidos com recurso cheio. Provisões extras nas clareiras e galerias.
+- Entreposto de Oleakia (I ou botão no mapa; I também na seleção e grupo), com comerciante genérico. Compra de kits por 18 moedas, tônicos por 14, entrega de pergaminhos por 12 moedas cada. Os pergaminhos mantêm o valor de XP e pontos; apenas um exemplar por evento entra na bolsa do grupo.
+- Aprimoramentos individuais, equipados automaticamente quando comprados: arma +3 ataque (85 moedas), colete +12 HP (75), amuleto +10 stamina (65). Um de cada por herói, acumulam com os níveis e não alteram mobilidade. Sem venda de equipamentos ou substituições nesta etapa.
+- Seleção do herói e comércio com teclado ou mouse. HUD indica bolsa, atalhos e moedas; tela de vitória resume ganho da tentativa.
+- A economia não volta atrás em morte/checkpoint/reinício, inclusive consumíveis usados; uma nova campanha reinicializa tudo. Maçãs continuam parte do cenário e podem reaparecer em reinícios. Salvamento em disco segue previsto para 0.19. Valores provisórios para homologação.
 
 ## v0.14.0 — Evolução dos heróis
 

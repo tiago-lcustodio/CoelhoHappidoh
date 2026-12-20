@@ -199,6 +199,16 @@ def build_level(stage_id, seed=None):
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
         enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,LEVEL_WIDTH-240,diff=diff))
 
+    # Provisões e bolsas junto a caminhos estáveis; nenhuma mudança na
+    # geração de plataformas, inimigos ou nos IDs anteriores.
+    for seg in layout[:-1]:
+        if seg.kind == "quiet":
+            loot(pygame.Rect(seg.x+90,seg.y,22,20), "bandage")
+        elif seg.kind == "tunnel":
+            loot(pygame.Rect(seg.x+seg.width//2,seg.y,22,20), "coin")
+    for tunnel in tunnels:
+        deck = tunnel["deck"]
+        loot(pygame.Rect(deck.left+int(deck.width*.40),LOWER_Y,22,20),"tonic","lower")
     # Identidades estáveis para recompensas, inclusive após checkpoint/revisita.
     for i, enemy in enumerate(enemies):
         enemy.xp_key = f"enemy:{i}"

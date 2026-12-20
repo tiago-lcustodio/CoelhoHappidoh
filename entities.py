@@ -9,6 +9,7 @@ from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
 from enemy_design import PROFILES, ADVANCED
 from progression import hero_stats
+from item_art import item_symbol
 import forest_art
 
 
@@ -425,6 +426,9 @@ class Pickup:
             return
         x = self.rect.x - int(round(cam_x))
         y = self.rect.y
+        if self.kind in ('coin', 'bandage', 'tonic'):
+            surf.blit(item_symbol(self.kind, 28), (x-3, y-3))
+            return
         glow = pygame.Surface((38, 38), pygame.SRCALPHA)
         gcol = (242, 206, 102, 52) if self.kind == "scroll" else (228, 86, 92, 52)
         pygame.draw.circle(glow, gcol, (19, 19), 16)
@@ -454,10 +458,11 @@ class Player:
     STAND_H = 72
     CROUCH_H = 46
 
-    def __init__(self, char_id, x, y, level=1):
+    def __init__(self, char_id, x, y, level=1, bonuses=None):
         self.char_id = char_id
         self.level = level
-        self.cfg = hero_stats(char_id, level)
+        self.bonuses = dict(bonuses or {})
+        self.cfg = self._stats(level)
         self.pos_x = float(x)
         self.pos_y = float(y)
         self.rect = pygame.Rect(int(x), int(y), 40, self.STAND_H)
@@ -505,11 +510,17 @@ class Player:
         self.melee_targets = set()
         self.riding_platform = None
 
+    def _stats(self, level):
+        cfg = hero_stats(self.char_id, level)
+        for stat, bonus in self.bonuses.items():
+            cfg[stat] += bonus
+        return cfg
+
     def apply_level(self, level):
         """Aumenta os tetos sem restaurar toda a vida/energia nem ressuscitar."""
         if level <= self.level:
             return
-        cfg = hero_stats(self.char_id, level)
+        cfg = self._stats(level)
         if self.hp > 0:
             self.hp += cfg["hp"] - self.max_hp
         self.stamina += cfg["stamina"] - self.max_stamina

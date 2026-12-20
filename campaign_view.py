@@ -7,6 +7,7 @@ from constants import GOLD, WHITE, UI_BORDER, STAGE_INFO, CHARACTERS
 class CampaignView:
     def __init__(self):
         self.rect = pygame.Rect(22, 84, 900, 600)
+        self.shop_rect = pygame.Rect(675, 39, 245, 35)
         self.party_rect = pygame.Rect(936, 39, 336, 35)
         self.start_rect = pygame.Rect(950, 630, 308, 44)
         self.title = pygame.font.SysFont("georgia", 30, bold=True)
@@ -49,6 +50,8 @@ class CampaignView:
         screen.fill((20, 26, 34))
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
         self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
+        pygame.draw.rect(screen,(58,48,33),self.shop_rect,border_radius=5)
+        self._text(screen,f"I: Provisões • {campaign.inventory.coins} moedas",(687,48),self.small,GOLD)
         party = " • ".join(f"{CHARACTERS[hero]['name']} {campaign.progress.level(hero)}" for hero in campaign.story.party)
         pygame.draw.rect(screen, (38, 55, 58), self.party_rect, border_radius=5)
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))

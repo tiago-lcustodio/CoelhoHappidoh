@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.14.0 — Evolução dos heróis)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.15.0 — Provisões e comércio)."""
 
 import sys
 from copy import deepcopy
@@ -13,6 +13,9 @@ from constants import (
 from audio import SoundManager
 from campaign import Campaign
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
+from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS
+from inventory_view import InventoryView
+from item_art import item_symbol
 from campaign_view import CampaignView
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
@@ -44,6 +47,10 @@ class Game:
         self.total_score = 0
         self.campaign = Campaign()
         self.map_view = CampaignView()
+        self.inventory_view = InventoryView()
+        self.shop_focus = 0
+        self.shop_return = 'MAP'
+        self.shop_message = ''
         self.dialogue_view = DialogueView()
         self.dialogue = None
         self.dialogue_index = 0
@@ -51,6 +58,7 @@ class Game:
         self.attempt_base_score = 0
         self.last_reward = 0
         self.attempt_xp = 0
+        self.attempt_coins = 0
         self.level_up_timer = 0.0
         self.level = None
         self.player = None
@@ -80,6 +88,7 @@ class Game:
         if snapshot is None:
             self.attempt_base_score = self.total_score
             self.attempt_xp = 0
+            self.attempt_coins = 0
             self.checkpoint_snapshot = None
             self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]))
             self.respawn_pos = self.level["spawn"]
@@ -89,7 +98,12 @@ class Game:
             self.level = deepcopy(snapshot["level"])
             self.respawn_pos = snapshot["pos"]
         sx, sy = self.respawn_pos
-        self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id))
+        inv = self.campaign.inventory
+        self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id),
+                             inv.stat_bonuses(char_id))
+        for pk in self.level["pickups"]:
+            if pk.kind in ("coin", *CONSUMABLES) and inv.claimed(stage_meta["id"], getattr(pk, "xp_key", None)):
+                pk.collected = True
         self.level_up_timer = 0.0
         self.player.score = snapshot["score"] if snapshot else self.total_score
         self.player.scrolls = snapshot["scrolls"] if snapshot else 0
@@ -182,6 +196,48 @@ class Game:
             self.spawn_burst(p.rect.centerx, p.rect.centery, GOLD, 28)
         return result
 
+    def collect_resource(self, event, kind, amount, x, y):
+        gained = self.campaign.inventory.collect(self.level["stage_id"], event, kind, amount)
+        if gained:
+            if kind == "coin":
+                self.attempt_coins += gained
+            name = {"coin":"moedas", "scroll":"pergaminho", "bandage":"kit", "tonic":"tônico"}[kind]
+            self.floating_texts.append(FloatingText(x,y,f"+{gained} {name}",GOLD,1.25))
+        return gained
+
+    def use_supply(self, kind):
+        if self.state != "PLAY" or self.player.hp <= 0:
+            return False
+        p = self.player
+        attr = CONSUMABLES[kind][0]
+        amount = self.campaign.inventory.use(kind, getattr(p,attr),getattr(p,"max_"+attr))
+        if amount:
+            setattr(p,attr,getattr(p,attr)+amount)
+            self.sounds.play("pickup")
+            self.spawn_burst(p.rect.centerx,p.rect.centery,GREEN if attr=="hp" else TEAL,12)
+            self.floating_texts.append(FloatingText(p.rect.centerx,p.rect.top-30,
+                f"+{round(amount)} {'HP' if attr=='hp' else 'stamina'}",GREEN if attr=="hp" else TEAL))
+        else:
+            p._notice("Sem provisão ou recurso já cheio")
+        return bool(amount)
+
+    def open_shop(self):
+        self.shop_return = self.state
+        self.shop_focus = 0
+        self.shop_message = ""
+        self.ensure_selected_hero()
+        self.state = "SHOP"
+
+    def shop_action(self):
+        kind = self.inventory_view.rows[self.shop_focus]
+        inv = self.campaign.inventory
+        if kind == "trade":
+            ok, self.shop_message = inv.trade_scroll()
+        else:
+            ok, self.shop_message = inv.buy(kind, CHAR_ORDER[self.selected_char_idx], self.campaign.story.party)
+        if ok:
+            self.sounds.play("pickup")
+
     def capture_checkpoint(self):
         """Retrato consistente: cenário, itens, inimigos e pontuação."""
         self.checkpoint_snapshot = {
@@ -244,10 +300,27 @@ class Game:
                         self.enter_map_node()
                     elif ev.key == pygame.K_p:
                         self.state = "PARTY"
+                    elif ev.key == pygame.K_i:
+                        self.open_shop()
                     elif ev.key == pygame.K_ESCAPE:
                         self.state = "TITLE"
+                elif self.state == "SHOP":
+                    if ev.key in (pygame.K_ESCAPE, pygame.K_i):
+                        self.state = self.shop_return
+                    elif ev.key in (pygame.K_UP, pygame.K_w):
+                        self.shop_focus = (self.shop_focus - 1) % len(self.inventory_view.rows)
+                    elif ev.key in (pygame.K_DOWN, pygame.K_s):
+                        self.shop_focus = (self.shop_focus + 1) % len(self.inventory_view.rows)
+                    elif ev.key in (pygame.K_LEFT, pygame.K_a):
+                        self.cycle_hero(-1)
+                    elif ev.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.cycle_hero(1)
+                    elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.shop_action()
                 elif self.state == "PARTY":
-                    if ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
+                    if ev.key == pygame.K_i:
+                        self.open_shop()
+                    elif ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
                         self.state = "MAP"
                 elif self.state == "DIALOGUE":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
@@ -262,12 +335,18 @@ class Game:
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
                         self.start_stage(False)
+                    elif ev.key == pygame.K_i:
+                        self.open_shop()
                     elif ev.key == pygame.K_ESCAPE:
                         self.return_to_map()
                 elif self.state == "PLAY":
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
+                    elif ev.key == pygame.K_1:
+                        self.use_supply("bandage")
+                    elif ev.key == pygame.K_2:
+                        self.use_supply("tonic")
                     elif ev.key == pygame.K_f:
                         self.player.try_attack(self.projectiles, self.sounds)
                     elif ev.key == pygame.K_e:
@@ -312,6 +391,19 @@ class Game:
             if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "DIALOGUE" and ev.button == 1:
                 if self.dialogue_view.next_rect.collidepoint(ev.pos):
                     self.advance_dialogue()
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SHOP" and ev.button == 1:
+                if self.inventory_view.back_rect.collidepoint(ev.pos):
+                    self.state = self.shop_return
+                elif self.inventory_view.left_rect.collidepoint(ev.pos):
+                    self.cycle_hero(-1)
+                elif self.inventory_view.right_rect.collidepoint(ev.pos):
+                    self.cycle_hero(1)
+                else:
+                    for i, rect in enumerate(self.inventory_view.row_rects):
+                        if rect.collidepoint(ev.pos):
+                            self.shop_focus = i
+                            self.shop_action()
+                            break
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SELECT" and ev.button == 1:
                 for i in self.available_hero_indices():
                     if pygame.Rect(95 + i * 372, 155, 345, 465).collidepoint(ev.pos):
@@ -323,6 +415,8 @@ class Game:
                 if node is not None:
                     self.campaign.focus = node
                     self.sounds.play("select")
+                elif self.map_view.shop_rect.collidepoint(ev.pos):
+                    self.open_shop()
                 elif self.map_view.party_rect.collidepoint(ev.pos):
                     self.state = "PARTY"
                 elif self.map_view.start_rect.collidepoint(ev.pos):
@@ -343,6 +437,7 @@ class Game:
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
         self.award_xp("clear", CLEAR_XP)
+        self.collect_resource("clear", "coin", CLEAR_COINS, p.rect.centerx, p.rect.top-60)
         self.sounds.play("stage_clear")
         self.sounds.set_rain_volume(0.0)
         self.projectiles.clear()
@@ -435,6 +530,7 @@ class Game:
             if tunnel["index"] not in discovered:
                 discovered.add(tunnel["index"])
                 self.award_xp(f'tunnel:{tunnel["index"]}', TUNNEL_XP)
+                self.collect_resource(f'tunnel:{tunnel["index"]}', "coin", 8, self.player.rect.centerx, self.player.rect.top-62)
                 self.floating_texts.append(FloatingText(self.player.rect.centerx,self.player.rect.top-8,
                                                         tunnel["name"], GOLD, 1.6))
         for hz in self.level["hazards"]:
@@ -474,7 +570,7 @@ class Game:
         for pk in self.level["pickups"]:
             if not pk.collected:
                 pk.update(dt)
-                if self.player.rect.colliderect(pk.rect):
+                if self.player.hp > 0 and self.player.rect.colliderect(pk.rect):
                     # Guardar a maçã para voltar a ela se nenhum HP foi perdido.
                     if pk.kind == "berry" and self.player.hp >= self.player.max_hp:
                         continue
@@ -484,9 +580,13 @@ class Game:
                         self.player.scrolls += 1
                         self.player.score += 100
                         self.award_xp(getattr(pk, "xp_key", None), SCROLL_XP, pk.rect.centerx, pk.rect.top-28)
+                        self.collect_resource(getattr(pk, "xp_key", None), "scroll", 1, pk.rect.centerx, pk.rect.top-50)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+100", GOLD))
-                    else:
+                    elif pk.kind in ("coin", *CONSUMABLES):
+                        self.collect_resource(getattr(pk, "xp_key", None), pk.kind, POUCH_COINS if pk.kind=="coin" else 1, pk.rect.centerx, pk.rect.top-12)
+                        self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
+                    elif pk.kind == "berry":
                         healed = min(30,self.player.max_hp-self.player.hp)
                         self.player.hp += healed
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GREEN, 8)
@@ -516,6 +616,7 @@ class Game:
                         if dead:
                             self.player.score += en.pts
                             self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
+                            self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
                             self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -549,6 +650,7 @@ class Game:
                 if dead:
                     self.player.score += en.pts
                     self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
+                    self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
                     self.sounds.play("kill")
                     self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
                     self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -604,10 +706,10 @@ class Game:
         hdr = self.f_sub.render("Evolução do grupo" if party_only else f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
         self.ensure_selected_hero()
-        sub = self.f_ui.render("XP individual • ESC ou P para voltar" if party_only else "Escolha um membro do grupo (← / → ou clique) • ENTER jogar • ESC mapa", True, WHITE)
+        sub = self.f_ui.render("XP individual • I: provisões • ESC ou P voltar" if party_only else "Escolha um herói (← / → ou clique) • I: provisões • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
         for i, cid in enumerate(CHAR_ORDER):
-            c = self.campaign.progress.stats(cid)
+            c = self.campaign.inventory.stats(cid,self.campaign.progress.stats(cid))
             card = pygame.Rect(95 + i * 372, 155, 345, 465)
             unlocked = cid in self.campaign.story.party
             selected = not party_only and unlocked and (i == self.selected_char_idx)
@@ -650,6 +752,8 @@ class Game:
                 f"E  {c['secondary_name']} ({c['secondary_cost']})",
             ]):
                 self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
+            equipped = len(self.campaign.inventory.equipment[cid])
+            self.screen.blit(self.f_sm.render(f"Equipamentos: {equipped}/3 • I: provisões",True,GOLD),(card.x+18,card.y+437))
 
     def draw_play(self):
         st = STAGE_INFO[self.stage_idx]
@@ -739,11 +843,16 @@ class Game:
             gauge(99, xp, xp_target, (63, 124, 145), "XP")
         else:
             self.screen.blit(self.f_sm.render("Nível máximo", True, GOLD), (92, 99))
-        icon = get_assets().item_icon("scroll",20)
-        if icon:
-            self.screen.blit(icon,(307,48))
-        self.screen.blit(self.f_sm.render(f"Pergaminhos: {p.scrolls}", True, WHITE), (329, 50))
-        self.screen.blit(self.f_sm.render(f"Pontos: {p.score}", True, WHITE), (310, 75))
+        inv = self.campaign.inventory
+        for kind, value, x, y in (
+            ("coin",f"{inv.coins} moedas",307,48),
+            ("scroll",f"{inv.scrolls} relatos",307,73),
+            ("bandage",f"1: {inv.supplies['bandage']}",307,98),
+            ("tonic",f"2: {inv.supplies['tonic']}",386,98),
+        ):
+            self.screen.blit(item_symbol(kind,23),(x,y))
+            self.screen.blit(self.f_sm.render(value,True,WHITE),(x+24,y+3))
+        self.screen.blit(self.f_sm.render(f"Pontos: {p.score}", True, WHITE), (310, 149))
         for i in range(3):
             pygame.draw.circle(self.screen, GOLD if i < p.combo_step else (67, 70, 80),
                                (37+i*15, 106), 5)
@@ -844,6 +953,8 @@ class Game:
                 self.draw_select()
             elif self.state == "PARTY":
                 self.draw_select(party_only=True)
+            elif self.state == "SHOP":
+                self.inventory_view.draw(self.screen,self.campaign,CHAR_ORDER[self.selected_char_idx],self.shop_focus,self.shop_message)
             elif self.state in ("PLAY","CELEBRATE"):
                 self.draw_play()
             elif self.state == "PAUSE":
@@ -854,7 +965,7 @@ class Game:
                 st = STAGE_INFO[self.stage_idx]
                 self.draw_overlay(
                     "FASE CONCLUÍDA",
-                    f"+{self.last_reward} pontos (total {self.total_score}) • +{self.attempt_xp} XP • Nível {self.player.level}",
+                    f"+{self.last_reward} pontos • +{self.attempt_xp} XP • +{self.attempt_coins} moedas",
                     "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
             elif self.state == "GAME_OVER":
