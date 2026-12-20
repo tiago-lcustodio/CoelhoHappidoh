@@ -6,6 +6,7 @@ import random
 import pygame
 from constants import STAGE_INFO
 import forest_art
+import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
@@ -239,7 +240,10 @@ def build_level(stage_id, seed=None):
     }
 
 
-def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
+def draw_background(surf, theme, cam_x, width, height, level_w, time_s,stage_id=1):
+    if world_art.draw_background(surf,theme,cam_x,time_s,stage_id):
+        _draw_birds(surf,width,time_s,cam_x,(58,67,75),135)
+        return
     progress = max(0.0, min(1.0, cam_x / max(1, level_w - width)))
 
     if theme == "deep_forest":
@@ -345,6 +349,8 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
 
 
 def draw_props(surf, props, theme, cam_x):
+    if world_art.draw_props(surf,props,theme,cam_x):
+        return
     if theme == "deep_forest" and forest_art.draw_props(surf,props,cam_x):
         return
     cx = int(round(cam_x))
@@ -547,6 +553,8 @@ def draw_platform(surf, rect, theme, cam_x, tint=None):
         pygame.draw.rect(surf,(38,33,29),r,1,border_radius=3)
         return
 
+    if world_art.draw_platform(surf,r,theme):
+        return
     if theme == "deep_forest":
         if forest_art.draw_platform(surf,r):
             return

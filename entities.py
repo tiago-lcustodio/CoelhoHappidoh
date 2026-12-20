@@ -7,7 +7,7 @@ import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
-from enemy_design import PROFILES, ADVANCED
+from enemy_design import BOSSES, PROFILES, ADVANCED
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
@@ -128,7 +128,7 @@ class WeatherSystem:
         self.modes = self.MODES.get(theme, ["clear", "rain"])
         self.mode = self.modes[0]
         self.intensity = 0.0
-        self.target = 0.0
+        self.target = .72 if self.mode != "clear" else 0.0
         self.timer = random.uniform(7.0, 11.0)
         self.thunder_cd = random.uniform(6.0, 12.0)
         self.flash_alpha = 0.0
@@ -228,14 +228,8 @@ class WeatherSystem:
             for i in range(active):
                 x, y, ln = self.drops[i]
                 pygame.draw.line(ov, col, (int(x), int(y)), (int(x - ln * 0.35), int(y + ln)), 1)
-        elif self.mode == "fog" and self.theme == "deep_forest" and forest_art.available():
-            forest_art.draw_weather_fog(ov,self.intensity,self.visual_t)
         elif self.mode == "fog":
-            fog_col = (26, 24, 34) if self.theme == "dark_castle" else (186, 206, 198)
-            for i in range(3):
-                h_band = 150 + i * 70
-                alpha = int((42 - i * 10) * self.intensity)
-                pygame.draw.rect(ov, (*fog_col, alpha), (0, self.h - h_band, self.w, h_band))
+            forest_art.draw_weather_fog(ov,self.intensity,self.visual_t)
         elif self.mode == "sandstorm":
             ov.fill((214, 152, 74, int(74 * self.intensity)))
             active = int(len(self.drops) * 0.7 * self.intensity)
@@ -1169,7 +1163,9 @@ class Enemy:
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
-        spr = make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time)
+        boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
+        spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage
+               else make_enemy_sprite(self.kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
@@ -1183,9 +1179,6 @@ class Enemy:
             x = self.rect.x - int(round(cam_x)) - 6
             y = self.rect.y - 6
         surf.blit(spr, (x, y))
-        if self.boss_spec:
-            cx=self.rect.centerx-int(round(cam_x))
-            pygame.draw.polygon(surf,self.boss_spec.color,[(cx-8,self.rect.y+40),(cx+8,self.rect.y+40),(cx,self.rect.y+52)])
 
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))

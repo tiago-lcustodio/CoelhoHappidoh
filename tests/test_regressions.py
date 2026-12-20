@@ -28,6 +28,12 @@ class SilentSounds:
     def set_rain_volume(self, amount):
         pass
 
+    def set_music(self, key, quiet=False):
+        pass
+
+    def set_ambient(self,key):
+        pass
+
 
 class PhysicsTests(unittest.TestCase):
     def setUp(self):

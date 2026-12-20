@@ -24,7 +24,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.15.0 | Bolsa compartilhada, moedas, consumíveis, entreposto, equipamento individual e troca de pergaminhos |
 | 0.16.0 | Cinco NPCs de fase, missões opcionais, dez registros, diário e continuidade consultada |
 | 0.17.0 | 20 fases procedurais na península, quatro setores ramificados, quatro chefes, brejos, 20 missões e 40 registros |
-| 0.18 | Arte, animação, ambientação dinâmica, parallax, música e som originais |
+| 0.18.0 | Chefões em SVG articulado, seis biomas com parallax, bandeiras animadas, clima suave, oito temas e ambiência sonora original |
 | 0.19 | Salvamento, balanceamento, desempenho e homologação de campanhas |
 | 0.20 | Primeiro arco completo, expansível após homologação |
 

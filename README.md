@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.17.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.18.0)
+
+## v0.18.0 — A atmosfera de Virtude
+
+- Quatro comandantes com elmos, brasões, armas, couraças e mantos próprios em peças SVG originais; usam o rig articulado do atlas, mantendo telegráficos, hitboxes, direções e janelas de combate.
+- Cinco biomas complementam Aurenval com céu em gradiente, nuvens móveis, três profundidades de parallax, silhuetas costeiras, aldeias, embarcações, brejos e torres. Fortalezas trazem bandeiras nas cores de cada comandante. Terrenos e objetos decorativos recebem materiais próprios; a colisão continua idêntica.
+- Bandeiras de checkpoint e saída animadas, névoa suave em todos os biomas, chuva e tempestade começam de modo gradual; galerias continuam protegidas dos efeitos. Tela inicial com floresta e iluminação difusa.
+- Oito temas musicais originais (mapa/menu, seis biomas e chefão), sintetizados em PCM em tempo de jogo e cacheados, com troca contextual. Chuva, maré/vento e música têm canais reservados; efeitos de combate não os interrompem. M silencia a mixagem; a música fica mais baixa em pausas e diálogos de campo. Sem downloads ou dependências adicionais.
+- Cache limitado, sem alteração do mapa, dos atributos, do gerador procedural ou do progresso. Audição e desempenho em hardware real ficam para a homologação; música sintetizada curta e arte modular, não uma trilha orquestral ou ilustração individual de cada fase.
 
 ## v0.17.0 — Campanha de Oleakia
 

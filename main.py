@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.17.0 — Campanha de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.18.0 — A atmosfera de Virtude)."""
 
 import sys
 from copy import deepcopy
 import random
 import pygame
 import forest_art
+import world_art
 from constants import (
     VERSION, WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
     CHARACTERS, CHAR_ORDER, STAGE_INFO
@@ -581,6 +582,19 @@ class Game:
 
     def update(self, dt):
         self.time_s += dt
+        scene = "hub"
+        in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
+        if in_stage:
+            scene = STAGE_INFO[self.stage_idx]["theme"]
+            if self.state == "PLAY" and any(e.kind=="nogard_boss" and abs(e.rect.centerx-self.player.rect.centerx)<850 for e in self.level["enemies"]):
+                scene = "battle"
+        self.sounds.set_music(scene,quiet=self.state in ("PAUSE","FIELD_DIALOGUE","GAME_OVER"))
+        ambient = None
+        if in_stage and self.state == "PLAY":
+            theme=STAGE_INFO[self.stage_idx]["theme"]
+            if theme in ("ships","desert","wetland"):
+                ambient="surf" if theme in ("ships","wetland") else "wind"
+        self.sounds.set_ambient(ambient)
         if self.fade_alpha > 0:
             self.fade_alpha = max(0.0, self.fade_alpha - 420.0 * dt)
 
@@ -788,7 +802,11 @@ class Game:
             self.state = "GAME_OVER"
 
     def draw_title(self):
-        self.screen.fill((18, 26, 36))
+        if not forest_art.draw_background(self.screen, self.time_s*12, self.time_s):
+            self.screen.fill((18, 26, 36))
+        veil=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA)
+        veil.fill((13,22,30,180))
+        self.screen.blit(veil,(0,0))
         pygame.draw.rect(self.screen, UI_BORDER, (40, 40, WIDTH - 80, HEIGHT - 80), 3, border_radius=12)
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
@@ -866,7 +884,7 @@ class Game:
         shake_ox = random.randint(-self.shake_mag, self.shake_mag) if self.shake_timer > 0 else 0
         shake_cam = self.cam_x + shake_ox
 
-        draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s)
+        draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
         sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s)
         draw_structures(self.screen,self.level,st["theme"],shake_cam)
         tints = tunnel_platform_tints(self.level)
@@ -884,14 +902,12 @@ class Game:
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
-        pygame.draw.rect(self.screen, (108, 78, 48), (cpx + 10, cp.y, 6, cp.height))
         fcol = GREEN if self.level["checkpoint_active"] else (120, 118, 128)
-        pygame.draw.polygon(self.screen, fcol, [(cpx + 16, cp.y + 6), (cpx + 42, cp.y + 18), (cpx + 16, cp.y + 30)])
+        world_art.flag(self.screen,cpx+10,cp.y,cp.height,fcol,self.time_s)
 
         g = self.level["goal"]
         gx = g.x - int(round(shake_cam))
-        pygame.draw.rect(self.screen, (112, 82, 48), (gx + 22, g.y, 8, g.height))
-        pygame.draw.polygon(self.screen, GOLD, [(gx + 30, g.y + 6), (gx + 72, g.y + 22), (gx + 30, g.y + 38)])
+        world_art.flag(self.screen,gx+22,g.y,g.height,GOLD,self.time_s,goal=True)
 
         for hz in self.level["hazards"]:
             hz.draw(self.screen, shake_cam)
@@ -923,6 +939,8 @@ class Game:
 
         if st["theme"] == "deep_forest":
             forest_art.draw_foreground(self.screen,shake_cam,sheltered)
+        else:
+            world_art.foreground(self.screen,st["theme"],shake_cam,self.time_s,sheltered)
         for m in self.motes:
             m.draw(self.screen)
         if self.weather:

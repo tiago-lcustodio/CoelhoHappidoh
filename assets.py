@@ -129,7 +129,7 @@ class AssetManager:
     def _facing(facing):
         return -1 if facing < 0 else 1
 
-    def _rig_sprite(self, rig_name, facing, state, sample):
+    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None):
         rig = self.rigs[rig_name]
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
@@ -143,6 +143,11 @@ class AssetManager:
             x,y,angle = world[name]
             region = rig.state_regions.get(state, {}).get(name, bone["region"])
             original = self.region(region)
+            if boss_stage is not None:
+                from boss_art import part
+                custom = part(boss_stage,region,original.get_size())
+                if custom is not None:
+                    original = custom
             angle = round(angle, 2)
             rotated = pygame.transform.rotate(original, angle)
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
@@ -215,6 +220,15 @@ class AssetManager:
     def enemy_ground_y(self, kind):
         rig_name = self.actors.get("enemy:"+kind)
         return self.rigs[rig_name].ground_y if rig_name else None
+
+    def boss(self,stage,facing,state,time_s):
+        rig_name=self.actors.get("enemy:nogard_boss")
+        if rig_name is None:
+            return self.enemy("nogard_boss",facing,0,state,time_s)
+        rig=self.rigs[rig_name]
+        frame=round(rig.sample_time(state,time_s)*FRAME_RATE)
+        return self.cache.get(("boss",stage,self._facing(facing),state,frame),
+            lambda:self._rig_sprite(rig_name,self._facing(facing),state,frame/FRAME_RATE,stage))
 
     def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
         rig_name = self.actors.get("enemy:"+kind)
