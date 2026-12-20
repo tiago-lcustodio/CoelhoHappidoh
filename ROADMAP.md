@@ -26,7 +26,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.17.0 | 20 fases procedurais na península, quatro setores ramificados, quatro chefes, brejos, 20 missões e 40 registros |
 | 0.18.0 | Chefões em SVG articulado, seis biomas com parallax, bandeiras animadas, clima suave, oito temas e ambiência sonora original |
 | 0.19.0 | Salvamento atômico da campanha com recuperação, treino do grupo, curva revisada e modo gráfico econômico |
-| 0.20 | Primeiro arco completo, expansível após homologação |
+| 0.20.0 | Primeiro arco completo: epílogo, crônica de jornada, migração de saves e exploração pós-vitória |
 
 ## Diretrizes
 - Os 20 níveis são provisórios, possivelmente anteriores ao Estreito de Nogard; a
@@ -39,3 +39,10 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   ilustrados modulares, atmosfera dinâmica e identidade visual dos protagonistas.
 - Priorizar arte própria, referência geográfica canônica, desempenho e qualidade
   sobre complexidade. Homologar incrementalmente cada versão.
+
+
+## Após a homologação do primeiro arco
+- Avaliar uma campanha jogada completa (rotas, dificuldade por herói, economia,
+  legibilidade e desempenho). Corrigir problemas pontuais antes de expandir.
+- Planejar a travessia do estreito e os arcos seguintes mediante revisão do
+  mapa e das fontes de Virtude. A expansão não está implementada na v0.20.0.

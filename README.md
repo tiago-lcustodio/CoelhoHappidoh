@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.19.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.20.0)
+
+## v0.20.0 — Crônica de Oleakia
+
+- Desfecho do primeiro arco na Fortaleza da Ponta, sem atravessar o Estreito de Nogard. Após o diálogo final, a crônica da campanha mostra fases, fortalezas, recordes, missões, relatos recuperados, níveis, tempo ativo, tentativas, derrotas, adversários distintos e galerias descobertas.
+- **C** ou o botão Jornada no mapa abre a crônica a qualquer momento. Enter, Esc ou o botão de retorno volta ao mapa. O arco pode terminar com 16/20 fases; as quatro alternativas continuam disponíveis. Concluir 20/20 não exige finalizar todas as missões.
+- Pontuação soma somente os melhores resultados por fase. Adversários e galerias são contados por identificador de recompensa, sem multiplicar revisitas. Tentativas incluem retomadas de checkpoint; tempo ativo conta passos da simulação, excluindo menus, diálogos, pausa e celebração.
+- Saves v0.19.0 são lidos normalmente e atualizados para o esquema 2 ao salvar. Os novos contadores começam na atualização; não é possível recuperar tempo, tentativas ou derrotas anteriores. A crônica final reaparece ao reabrir caso ainda não tenha sido confirmada.
+- O jogo continua aberto à expansão da campanha. Nenhuma fase na ilha de Nogard foi adicionada neste marco.
 
 ## v0.19.0 — Jornada persistente
 

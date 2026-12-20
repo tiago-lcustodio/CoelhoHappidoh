@@ -3,6 +3,7 @@
 O ponto de retomada é o mapa. Tentativas e checkpoints físicos pertencem
 à sessão; sementes, recompensas já creditadas e progresso são duráveis.
 """
+from dataclasses import asdict
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 1
+SCHEMA = 2
 MAX_BYTES = 2_000_000
 SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending"}
 
@@ -37,6 +38,7 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
                       "claimed":sorted(i._claimed)},
         "journal": {"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
+        "journey":asdict(campaign.journey),
         "settings":{"low_effects":bool(low_effects),"muted":bool(muted)},
     }
 
@@ -76,7 +78,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"]!=SCHEMA:
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -111,6 +113,17 @@ def restore(data):
     for s in journal.completed:
         if not all(event in journal.facts[s] for event,_ in QUESTS[s].objectives):
             raise ValueError("Missão concluída sem objetivos.")
+    if data["schema"] == 1:
+        c.journey.legacy = True
+    else:
+        stats=exact_keys(data["journey"],("ticks","attempts","defeats","legacy","acknowledged"))
+        for key in ("ticks","attempts","defeats"):
+            setattr(c.journey,key,integer(stats[key]))
+        for key in ("legacy","acknowledged"):
+            if type(stats[key]) is not bool:raise ValueError("Jornada inválida.")
+            setattr(c.journey,key,stats[key])
+        if c.journey.defeats > c.journey.attempts or (c.journey.acknowledged and not c.finished):
+            raise ValueError("Jornada inconsistente.")
     settings=exact_keys(data["settings"],("low_effects","muted"))
     if any(type(v) is not bool for v in settings.values()):
         raise ValueError("Preferências inválidas.")

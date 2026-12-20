@@ -61,9 +61,11 @@ FORT_15 = Scene("forte15", "Rumo à ponta", "Fortaleza Meridional", (
     Line("happidoh", "Vamos assegurar a última passagem antes do estreito."),
 ))
 ENDING = Scene("ending", "O primeiro arco", "Fortaleza da Ponta", (
-    Line("forty", "A passagem na península foi liberada. Ainda não atravessamos o estreito."),
-    Line("form", "Ainda há muito a investigar. Precisamos verificar as cobranças, as retenções e as passagens contestadas."),
-    Line("happidoh", "Vamos levar os relatos às assembleias. A travessia para Nogard fica para o próximo arco. Ainda podemos explorar as outras trilhas."),
+    Line("forty", "As trilhas e os refúgios estão mais seguros. Hoje, as famílias podem respirar um pouco."),
+    Line("form", "Reunimos relatos sobre retenções, cobranças e acessos. São testemunhos que as assembleias precisam ouvir."),
+    Line("happidoh", "Comecei sozinho no bosque. Agora somos três, e temos muito mais motivos para continuar."),
+    Line("forty", "Para além da água está Nogard. A crise não acabou; ainda não atravessamos o estreito."),
+    Line("happidoh", "Por hoje, voltaremos às comunidades. Há caminhos que ainda podemos descobrir. A travessia fica para outra jornada."),
 ))
 
 

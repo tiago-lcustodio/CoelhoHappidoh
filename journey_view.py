@@ -1,0 +1,75 @@
+"""Crônica da campanha, consultável sem encerrar a exploração."""
+import pygame
+from assets import get_assets
+from constants import CHARACTERS, GOLD, WHITE
+from journey import totals
+from quests import QUESTS
+
+
+class JourneyView:
+    def __init__(self):
+        self.title = pygame.font.SysFont("georgia", 38, bold=True)
+        self.heading = pygame.font.SysFont("georgia", 23, bold=True)
+        self.body = pygame.font.SysFont("georgia", 19)
+        self.small = pygame.font.SysFont("georgia", 16)
+        self.back = pygame.Rect(932, 646, 308, 46)
+
+    def text(self, screen, value, x, y, font=None, color=WHITE):
+        screen.blit((font or self.body).render(str(value), True, color), (x, y))
+
+    def panel(self, screen, rect):
+        pygame.draw.rect(screen, (28, 39, 49), rect, border_radius=10)
+        pygame.draw.rect(screen, (86, 96, 96), rect, 1, border_radius=10)
+
+    def draw(self, screen, c, time_s=0):
+        screen.fill((15, 24, 32))
+        t = totals(c)
+        self.text(screen, "Oleakia — Primeiro arco concluído" if c.finished else "Crônica da jornada", 40, 25, self.title, GOLD)
+        self.text(screen, "A crise naval continua além do estreito." if c.finished else "III Era, ano 786 • Acompanhe o progresso pela península.", 42, 80)
+        for i, (label, value) in enumerate((
+            ("Fases concluídas", f"{t['stages']}/{len(c.nodes)}"),
+            ("Fortalezas", f"{t['fortresses']}/4"),
+            ("Pontuação (recordes)", t["score"]),
+            ("Missões secundárias", f"{t['quests']}/{len(QUESTS)}"),
+            ("Relatos recuperados", f"{t['records']}/{sum(len(q.records) for q in QUESTS.values())}"),
+        )):
+            x = 40 + i*242
+            self.panel(screen, (x, 120, 232, 85))
+            self.text(screen, label, x+12, 131, self.small)
+            self.text(screen, value, x+12, 157, self.heading, GOLD)
+        self.panel(screen, (40, 222, 620, 360))
+        self.text(screen, "Caminhos de Oleakia", 58, 236, self.heading, GOLD)
+        for i, label in enumerate(("Bosque de Aurenval", "Costa oriental", "Sul da península", "Ponta de Oleakia")):
+            nodes = [n for n in c.nodes.values() if i*5 < n.stage_id <= (i+1)*5]
+            y = 283+i*70
+            self.text(screen, label, 58, y)
+            self.text(screen, f"{sum(n.id in c.completed for n in nodes)}/{len(nodes)}", 590, y)
+            for j, node in enumerate(sorted(nodes,key=lambda n:n.stage_id)):
+                filled = node.id in c.completed
+                color = (90, 169, 135) if filled else (65, 76, 84)
+                rect = pygame.Rect(58+j*110, y+30, 100, 13)
+                pygame.draw.rect(screen,color,rect,border_radius=4)
+                if node.fortress:
+                    pygame.draw.rect(screen,GOLD,rect,2,border_radius=4)
+        self.panel(screen, (680, 222, 560, 360))
+        self.text(screen, "O grupo", 698, 236, self.heading, GOLD)
+        for i, hero in enumerate(c.story.party):
+            x = 700+i*177
+            sprite = get_assets().scaled_hero(hero,1,"idle_front",time_s+i*.6,(125,108))
+            screen.blit(sprite,(x+15,270))
+            self.text(screen, CHARACTERS[hero]["name"], x+10, 380)
+            self.text(screen, f"Nível {c.progress.level(hero)}", x+10, 406, self.small, GOLD)
+        pygame.draw.line(screen,(86,96,96),(698,445),(1222,445))
+        self.text(screen,f"Tempo em jogo: {c.journey.elapsed}",698,458)
+        self.text(screen,f"Tentativas: {c.journey.attempts}  •  Derrotas: {c.journey.defeats}",698,488)
+        self.text(screen,f"Adversários distintos: {t['enemies']}  •  Galerias: {t['galleries']}",698,518,self.small)
+        self.text(screen,f"Moedas na bolsa: {c.inventory.coins}",698,545,self.small)
+        if c.journey.legacy:
+            self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,595,self.small,GOLD)
+        msg = ("Todas as 20 fases exploradas." if t["stages"]==len(c.nodes) else
+               "Você ainda pode revisitar fases e descobrir as rotas alternativas.")
+        self.text(screen,msg,42,624,self.small)
+        self.text(screen,"ENTER / ESC / C — voltar ao mapa",42,666,self.small)
+        pygame.draw.rect(screen,(143,105,48),self.back,border_radius=6)
+        label=self.body.render("Continuar pelo mapa",True,WHITE)
+        screen.blit(label,label.get_rect(center=self.back.center))

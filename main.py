@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.19.0 — Jornada persistente)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.20.0 — Crônica de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -19,6 +19,7 @@ from inventory import CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS
 from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
+from journey_view import JourneyView
 from npc_art import npc_sprite
 from story import Scene, Line
 from item_art import item_symbol
@@ -55,6 +56,7 @@ class Game:
         self.map_view = CampaignView()
         self.inventory_view = InventoryView()
         self.journal_view = JournalView()
+        self.journey_view = JourneyView()
         self.journal_return = 'MAP'
         self.journal_focus = 1
         self.shop_focus = 0
@@ -138,7 +140,13 @@ class Game:
             if scene:
                 self.open_dialogue(scene,"MAP")
                 return
-        self.state="MAP"
+        self.state="SUMMARY" if self.campaign.finished and not self.campaign.journey.acknowledged else "MAP"
+
+    def close_summary(self):
+        if self.campaign.finished:
+            self.campaign.journey.acknowledged = True
+        self.state = "MAP"
+        self.save_campaign()
 
     def start_stage(self, from_checkpoint=False):
         stage_meta = STAGE_INFO[self.stage_idx]
@@ -182,6 +190,7 @@ class Game:
         self.celebration_t = 0.0
         self.quest_notice = ''
         self.quest_notice_timer = 0.0
+        self.campaign.journey.attempts += 1
         self.state = "PLAY"
 
     def enter_map_node(self):
@@ -239,7 +248,7 @@ class Game:
         else:
             self.campaign.story.finish(scene)
             self.campaign.progress.catch_up(self.campaign.story.party)
-        self.state = self.dialogue_return
+        self.state = "SUMMARY" if scene.id == "ending" and self.campaign.finished else self.dialogue_return
         self.dialogue = None
         self.dialogue_return = None
         self.dialogue_index = 0
@@ -446,9 +455,14 @@ class Game:
                         self.open_shop()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
+                    elif ev.key == pygame.K_c:
+                        self.state = "SUMMARY"
                     elif ev.key == pygame.K_ESCAPE:
                         self.save_campaign()
                         self.state = "TITLE"
+                elif self.state == "SUMMARY":
+                    if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
+                        self.close_summary()
                 elif self.state == "JOURNAL":
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
                         self.state = self.journal_return
@@ -553,6 +567,10 @@ class Game:
                 if self.dialogue_view.next_rect.collidepoint(ev.pos):
                     self.advance_dialogue()
                 continue
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SUMMARY" and ev.button==1:
+                if self.journey_view.back.collidepoint(ev.pos):
+                    self.close_summary()
+                continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "JOURNAL" and ev.button==1:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
@@ -586,6 +604,8 @@ class Game:
                 if node is not None:
                     self.campaign.focus = node
                     self.sounds.play("select")
+                elif self.map_view.summary_rect.collidepoint(ev.pos):
+                    self.state = "SUMMARY"
                 elif self.map_view.journal_rect.collidepoint(ev.pos):
                     self.open_journal()
                 elif self.map_view.shop_rect.collidepoint(ev.pos):
@@ -663,6 +683,8 @@ class Game:
 
     def update(self, dt):
         self.time_s += dt
+        if self.state == "PLAY":
+            self.campaign.journey.ticks += 1
         self.save_notice_timer=max(0,self.save_notice_timer-dt)
         if self.save_store and self.state not in ("TITLE","CONFIRM_NEW"):
             self.autosave_elapsed+=dt
@@ -888,6 +910,8 @@ class Game:
         if self.player.hp <= 0:
             self.sounds.set_rain_volume(0.0)
             self.state = "GAME_OVER"
+            self.campaign.journey.defeats += 1
+            self.save_campaign()
 
     def draw_title(self):
         if not forest_art.draw_background(self.screen, self.time_s*12, self.time_s):
@@ -1205,6 +1229,8 @@ class Game:
                 self.draw_overlay("NOVA CAMPANHA?", "O progresso do espaço atual será substituído.", "ENTER confirmar • ESC cancelar")
             elif self.state == "MAP":
                 self.map_view.draw(self.screen, self.campaign)
+            elif self.state == "SUMMARY":
+                self.journey_view.draw(self.screen,self.campaign,self.time_s)
             elif self.state == "DIALOGUE":
                 self.map_view.draw(self.screen, self.campaign)
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)

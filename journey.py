@@ -1,0 +1,32 @@
+"""Indicadores da jornada, independentes da interface e da simulação."""
+from dataclasses import dataclass
+from constants import FPS
+from quests import QUESTS
+
+
+@dataclass
+class Journey:
+    # O relógio mede passos de simulação ativos, não tempo de calendário.
+    ticks: int = 0
+    attempts: int = 0
+    defeats: int = 0
+    legacy: bool = False
+    acknowledged: bool = False
+
+    @property
+    def elapsed(self):
+        seconds = self.ticks // FPS
+        return f"{seconds//3600:02d}:{seconds//60%60:02d}:{seconds%60:02d}"
+
+
+def totals(campaign):
+    claims = set().union(*campaign.progress._claimed.values())
+    return {
+        "stages": len(campaign.completed),
+        "fortresses": sum(n.fortress and n.id in campaign.completed for n in campaign.nodes.values()),
+        "quests": len(campaign.journal.completed),
+        "records": sum(len(campaign.journal.records(s)) for s in QUESTS),
+        "galleries": sum(event.startswith("tunnel:") for _, event in campaign.inventory._claimed),
+        "enemies": sum(event.startswith("enemy:") for _, event in claims),
+        "score": campaign.total_score,
+    }

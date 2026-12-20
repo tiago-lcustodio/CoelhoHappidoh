@@ -66,6 +66,11 @@ class CampaignIntegration(unittest.TestCase):
         self.assertEqual(self.g.state,"STAGE_CLEAR")
         self.press(pygame.K_RETURN)
         scene = self.drain_dialogue()
+        if scene == "ending":
+            self.assertEqual(self.g.state,"SUMMARY")
+            self.g.journey_view.draw(self.g.screen,self.g.campaign)
+            self.press(pygame.K_RETURN)
+            self.assertTrue(self.g.campaign.journey.acknowledged)
         self.assertEqual(self.g.state,"MAP")
         self.g.map_view.draw(self.g.screen,self.g.campaign)
         return scene
