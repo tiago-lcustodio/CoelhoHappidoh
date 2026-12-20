@@ -54,8 +54,16 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.27.0 | Identidade, seis caminhos próprios e marcos de domínio/variedade (implementado) |
 | 0.28.0 | Consolidação, diário, desempenho e regressão automatizada (homologação jogada pendente) |
 
+## Identidade musical (terceiro ciclo)
+
+| Versão | Escopo |
+| --- | --- |
+| 0.29.0 | Partituras originais multi-instrumentais, harmonia e timbres (implementado) |
+| 0.30.0 | Três stems adaptativos, transições cruzadas, cache e biomas (implementado) |
+| 0.31.0 | Motivos dos heróis, quatro variações de chefes, vilarejos, segredos e epílogo (implementado; homologação auditiva pendente) |
+
 ## Após a homologação do primeiro arco
 - Avaliar uma campanha jogada completa (rotas, dificuldade por herói, economia,
   legibilidade e desempenho). Corrigir problemas pontuais antes de expandir.
 - Planejar a travessia do estreito e os arcos seguintes mediante revisão do
-  mapa e das fontes de Virtude. A expansão não está implementada na v0.28.0.
+  mapa e das fontes de Virtude. A expansão não está implementada na v0.31.0.

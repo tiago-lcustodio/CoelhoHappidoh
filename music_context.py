@@ -1,0 +1,37 @@
+"""Seleção de partitura e tensão em função do estado, sem efeitos colaterais."""
+
+BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip"}
+
+
+def context(game,dt):
+    state=game.state
+    quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE")
+    if state=="DIALOGUE" and game.dialogue and game.dialogue.id=="ending":
+        return "ending",True,0.
+    if state=="JOURNAL":
+        quiet=True
+        state="PAUSE" if game.journal_return=="PLAY" else game.journal_return
+    if state in ("SETTLEMENT","SETTLEMENT_DIALOGUE") or (state=="SHOP" and game.shop_return=="SETTLEMENT"):
+        return "village",quiet,0.
+    stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
+    if not stage:return "hub",quiet,0.
+    if game.room_return is not None:return "secret",quiet,0.
+    from constants import STAGE_INFO
+    theme=STAGE_INFO[game.stage_idx]["theme"]
+    if state in ("CELEBRATE","STAGE_CLEAR","GAME_OVER"):return theme,quiet,0.
+    player=game.player
+    tension=0.
+    boss=False
+    for enemy in game.level["enemies"]:
+        if enemy.hp<=0:continue
+        dx=abs(enemy.rect.centerx-player.rect.centerx)
+        dy=abs(enemy.rect.centery-player.rect.centery)
+        if dy>180:continue
+        if enemy.kind=="nogard_boss" and (dx<850 or (game.music_boss and dx<1150)):
+            boss=True;tension=1.
+        elif dx<420:
+            danger=.85 if enemy.ai_state in ("windup","attack") else .55
+            tension=max(tension,danger*(1-dx/550))
+    # Histerese no limite espacial do chefe evita troca repetida de partitura.
+    game.music_boss=boss
+    return (BOSS_TRACKS.get(STAGE_INFO[game.stage_idx]["id"],"battle") if boss else theme),quiet,tension

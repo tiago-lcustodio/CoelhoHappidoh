@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.28.0 — Segredos de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.31.0 — Música de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -12,6 +12,7 @@ from constants import (
     CHARACTERS, CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
+from music_context import BOSS_TRACKS, context as music_context
 from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
@@ -51,6 +52,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.performance = Performance()
         self.sounds = SoundManager()
+        self.music_boss=False
 
         self.f_title = pygame.font.SysFont("georgia", 46, bold=True)
         self.f_sub = pygame.font.SysFont("georgia", 24)
@@ -113,6 +115,12 @@ class Game:
         self.save_notice = ""
         self.save_notice_timer = 0.0
         self.autosave_elapsed = 0.0
+        prepare_common=getattr(self.sounds,"prepare_common_music",None)
+        if prepare_common:
+            self.screen.fill(UI_BG)
+            self.screen.blit(self.f_sub.render("Preparando a trilha de Oleakia...",True,GOLD),(42,42))
+            pygame.display.flip()
+            prepare_common()
         self.has_saved = False
         self.load_notice = ""
         if self.save_store:
@@ -166,7 +174,12 @@ class Game:
         self.state = "MAP"
         self.save_campaign()
 
+    def play_motif(self,key):
+        play=getattr(self.sounds,"play_motif",None)
+        if play:play(key)
+
     def start_stage(self, from_checkpoint=False):
+        self.music_boss=False
         self.room_return = None
         self.site_focus = None
         self.street = None
@@ -222,10 +235,12 @@ class Game:
             pygame.display.flip()
             prepare(stage_meta["theme"])
             if any(e.kind=="nogard_boss" for e in self.level["enemies"]):
-                prepare("battle")
+                prepare(BOSS_TRACKS.get(stage_meta["id"],"battle"))
+            if stage_meta["id"]==20:prepare("ending")
             draw_background(self.screen,stage_meta["theme"],self.cam_x,WIDTH,HEIGHT,self.level["width"],self.time_s,stage_meta["id"])
         self.campaign.journey.attempts += 1
         self.state = "PLAY"
+        if not from_checkpoint:self.play_motif(char_id)
 
     def enter_map_node(self):
         if self.site_focus is not None:
@@ -269,6 +284,12 @@ class Game:
         self.dialogue_index = 0
         self.dialogue_return = continuation if scene else None
         self.state = "DIALOGUE" if scene else continuation
+        if scene:
+            if scene.id=="ending":
+                prepare=getattr(self.sounds,"prepare_music",None)
+                if prepare:prepare("ending")
+            elif scene.recruit:self.play_motif(scene.recruit)
+            elif scene.id=="intro":self.play_motif("happidoh")
 
     def advance_dialogue(self):
         if self.state not in ("DIALOGUE", "FIELD_DIALOGUE", "SETTLEMENT_DIALOGUE") or self.dialogue is None:
@@ -427,6 +448,7 @@ class Game:
         event = f"secret:{portal.id}:discovery"
         if self.collect_resource(event, "coin", 5, self.player.rect.centerx, self.player.rect.top-30):
             self.award_xp(event, 25)
+            self.play_motif("discovery")
         self.quest_notice = portal.name
         self.quest_notice_timer = 3.0
         self.sounds.play("select")
@@ -899,7 +921,8 @@ class Game:
         self.campaign.progress.catch_up(self.campaign.story.party)
         self.campaign.focus=self.campaign.next_focus(key)
         self.save_campaign()
-        self.sounds.play("stage_clear")
+        if hasattr(self.sounds,"play_motif"):self.play_motif("victory")
+        else:self.sounds.play("stage_clear")
         self.sounds.set_rain_volume(0.0)
         self.projectiles.clear()
         self.hitstop_timer = self.shake_timer = 0.0
@@ -965,13 +988,11 @@ class Game:
             if self.autosave_elapsed>=2:
                 self.autosave_elapsed=0
                 self.save_campaign(periodic=True)
-        scene = "hub"
+        scene,quiet,tension=music_context(self,dt)
         in_stage = self.level is not None and self.state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR")
-        if in_stage:
-            scene = STAGE_INFO[self.stage_idx]["theme"]
-            if self.state == "PLAY" and any(e.kind=="nogard_boss" and abs(e.rect.centerx-self.player.rect.centerx)<850 for e in self.level["enemies"]):
-                scene = "battle"
-        self.sounds.set_music(scene,quiet=self.state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER"))
+        updater=getattr(self.sounds,"update_music",None)
+        if updater:updater(scene,quiet,tension,dt)
+        else:self.sounds.set_music(scene,quiet=quiet)
         ambient = None
         if in_stage and self.state == "PLAY" and self.room_return is None:
             theme=STAGE_INFO[self.stage_idx]["theme"]

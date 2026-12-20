@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.28.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.31.0)
+
+## v0.31.0 — Música de Oleakia (entrega conjunta 0.29 + 0.30 + 0.31)
+
+- **0.29 — Arranjos originais:** partituras de quatro ou oito compassos com duas frases nas regionais, tríades maiores/menores, baixo, arpejos, notas sustentadas e contracanto. Nove timbres sintetizados (flauta, palheta, alaúde, harpa, cordas, violoncelo, trompa, acordeão e sino) e percussão própria, com envelopes, harmônicos e vibrato. Sem samples externos.
+- **0.30 — Música adaptativa:** três stems de igual duração por partitura (melodia, harmonia e ritmo), com mistura gradual conforme a ameaça. Dois bancos de reprodução permitem transições cruzadas de 0,72 s entre partituras de região, chefes, mapa e interiores. Chuva e ambiência continuam independentes. O volume baixa em diálogos e durante motivos. M silencia todos os canais.
+- **0.31 — Identidade:** quatro variações de batalha para as fortalezas; motivos curtos diferentes de Happidoh, Forty e Form no início da fase e recrutamento, além de descoberta e vitória. Partituras próprias para vilarejos, câmaras e epílogo.
+- Preparação das partituras comuns no início do jogo e das regionais/chefes no carregamento das fases. Cache LRU de até seis partituras PCM, buffers temporários liberados após síntese; nenhum render musical durante update/combate. As transições preservam os efeitos e o save. A síntese pode acrescentar alguns segundos no carregamento; qualidade percebida, latência entre canais e desempenho em Windows aguardam homologação auditiva.
 
 ## v0.28.0 — Segredos de Oleakia (entrega conjunta 0.26 + 0.27 + 0.28)
 

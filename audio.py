@@ -4,8 +4,9 @@
 import math
 import array
 import random
+from collections import OrderedDict
 import pygame
-from music import pcm, TRACKS
+from music import stems, motif, MOTIFS, TRACKS, clear_render_cache
 
 
 class SoundManager:
@@ -19,9 +20,19 @@ class SoundManager:
         self.ambient_channel = None
         self.ambient_sounds = {}
         self.ambient_key = None
-        self.music_tracks = {}
+        self.music_tracks = OrderedDict()
+        self.music_banks = []
+        self.bank_keys = [None,None]
+        self.bank_levels = [0.,0.]
+        self.active_bank = 0
+        self.layer_mix = [.85,.75,.10]
+        self.cue_channel = None
+        self.cues = {}
+        self.music_cache_limit = 6
+        self.pinned_music = {"hub","secret","village"}
         self.music_key = None
         self.music_volume = .45
+        self.music_gain = .45
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=22050, size=-16, channels=1, buffer=512)
@@ -29,12 +40,16 @@ class SoundManager:
             if self.format != -16:
                 return
             self.enabled = True
-            # Reservar três canais para que golpes não roubem chuva ou música.
-            pygame.mixer.set_num_channels(max(12,pygame.mixer.get_num_channels()))
-            pygame.mixer.set_reserved(3)
-            self.music_channel = pygame.mixer.Channel(0)
+            # Dois bancos de três stems + chuva, ambiente e um motivo.
+            # Efeitos de combate nunca roubam esses canais.
+            pygame.mixer.set_num_channels(max(20,pygame.mixer.get_num_channels()))
+            pygame.mixer.set_reserved(9)
+            self.music_banks=[tuple(pygame.mixer.Channel(i) for i in ids)
+                              for ids in ((0,3,4),(5,6,7))]
+            self.music_channel=self.music_banks[0][0]
             self.rain_channel = pygame.mixer.Channel(1)
             self.ambient_channel = pygame.mixer.Channel(2)
+            self.cue_channel=pygame.mixer.Channel(8)
             self._build_all()
         except Exception:
             self.enabled = False
@@ -147,38 +162,99 @@ class SoundManager:
             pass
 
     def prepare_music(self,key):
-        """Sintetiza antes da etapa jogável, nunca pela primeira vez no combate."""
-        if self.enabled and key in TRACKS and key not in self.music_tracks:
-            try:
-                self.music_tracks[key]=self._sound(pcm(key,self.rate))
-            except (pygame.error,ValueError):
-                return
-            finally:
-                # Sound já tem sua própria cópia PCM.
-                pcm.cache_clear()
-
-    def set_music(self,key,quiet=False):
-        if not self.enabled or self.music_channel is None or key not in TRACKS:
-            return
+        """Renderização só em carregamentos; cache LRU de seis partituras."""
+        if not self.enabled or key not in TRACKS:return False
+        if key in self.music_tracks:
+            self.music_tracks.move_to_end(key)
+            return True
         try:
-            if key != self.music_key or not self.music_channel.get_busy():
-                self.prepare_music(key)
-                if key not in self.music_tracks:return
-                self.music_channel.play(self.music_tracks[key],loops=-1,fade_ms=220)
-                self.music_key=key
-            volume=0 if self.muted else (.16 if quiet else self.music_volume)
-            self.music_channel.set_volume(volume)
-        except (pygame.error,ValueError):
-            pass
+            self.music_tracks[key]=tuple(self._sound(data) for data in stems(key,self.rate))
+            while len(self.music_tracks)>self.music_cache_limit:
+                old=next(k for k in self.music_tracks if k not in self.pinned_music and k!=key)
+                del self.music_tracks[old]
+            return True
+        except (pygame.error,ValueError,MemoryError):
+            return False
+        finally:
+            clear_render_cache()
+
+    def prepare_common_music(self):
+        """Partituras curtas de UI e interiores preparadas antes de jogar."""
+        for key in ("hub","secret","village"):
+            self.prepare_music(key)
+        if not self.enabled:return
+        try:
+            self.cues={k:self._sound(motif(k,self.rate)) for k in MOTIFS}
+        except (pygame.error,ValueError,MemoryError):
+            self.cues={}
+        finally:clear_render_cache()
+
+    def play_motif(self,key):
+        if self.enabled and not self.muted and key in self.cues:
+            try:
+                self.cue_channel.set_volume(.38)
+                self.cue_channel.play(self.cues[key])
+            except pygame.error:pass
+
+    def _set_bank(self,index,key):
+        for ch,sound in zip(self.music_banks[index],self.music_tracks[key]):
+            ch.stop()
+            ch.set_volume(0)
+            ch.play(sound,loops=-1)
+        self.bank_keys[index]=key
+        self.bank_levels[index]=0.
+        self.active_bank=index
+        self.music_key=key
+        self.music_channel=self.music_banks[index][0]
+
+    def set_music(self,key,quiet=False,intensity=0.,dt=1/60,allow_prepare=True):
+        if not self.enabled or not self.music_banks or key not in TRACKS:return
+        try:
+            if key!=self.music_key or not all(ch.get_busy() for ch in self.music_banks[self.active_bank]):
+                if key not in self.music_tracks and allow_prepare:self.prepare_music(key)
+                if key in self.music_tracks:
+                    index=1-self.active_bank if self.music_key is not None else self.active_bank
+                    if self.bank_keys[index]==key and all(ch.get_busy() for ch in self.music_banks[index]):
+                        self.active_bank=index
+                        self.music_key=key
+                        self.music_channel=self.music_banks[index][0]
+                    else:
+                        self._set_bank(index,key)
+                    self.music_tracks.move_to_end(key)
+            # Ataque rápido, retorno mais lento; não reinicia stems nem a fase.
+            intensity=max(0.,min(1.,intensity))
+            targets=(.85-.16*intensity,.70+.22*intensity,.10+.90*intensity)
+            for i,target in enumerate(targets):
+                rate=3.0 if target>self.layer_mix[i] else 1.1
+                self.layer_mix[i]+=(target-self.layer_mix[i])*min(1.,dt*rate)
+            target_gain=.16 if quiet else self.music_volume
+            if self.cue_channel and self.cue_channel.get_busy():target_gain*=.58
+            self.music_gain+=(target_gain-self.music_gain)*min(1.,dt*5.)
+            volume=0. if self.muted else self.music_gain
+            for i,bank in enumerate(self.music_banks):
+                if self.bank_keys[i] is None:continue
+                target=1. if i==self.active_bank else 0.
+                self.bank_levels[i]=max(0.,min(1.,self.bank_levels[i]+(1 if target else -1)*dt/.72))
+                if not target and self.bank_levels[i]<=0:
+                    for ch in bank:ch.stop()
+                    self.bank_keys[i]=None
+                    continue
+                for ch,mix in zip(bank,self.layer_mix):
+                    ch.set_volume(volume*mix*self.bank_levels[i])
+        except (pygame.error,ValueError):pass
+
+    def update_music(self,key,quiet,intensity,dt):
+        """Chamado do loop: nunca sintetiza nem aloca uma nova partitura."""
+        self.set_music(key,quiet,intensity,dt,allow_prepare=False)
 
     def toggle_mute(self):
         self.muted = not self.muted
-        if self.music_channel:
-            self.music_channel.set_volume(0 if self.muted else self.music_volume)
-        if self.muted:self.set_ambient(None)
-        if self.muted and self.rain_channel:
-            try:
-                self.rain_channel.stop()
-            except Exception:
-                pass
+        if self.muted:
+            for bank in self.music_banks:
+                for ch in bank:ch.set_volume(0)
+            if self.cue_channel:self.cue_channel.stop()
+            self.set_ambient(None)
+            if self.rain_channel:
+                try:self.rain_channel.stop()
+                except pygame.error:pass
         return self.muted
