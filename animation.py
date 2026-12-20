@@ -157,3 +157,21 @@ def add_resting_clip(rig, hero):
         {"t":0,"pose":pose()},{"t":.45,"pose":pose(**raised)},
         {"t":.85,"pose":pose(**check)},{"t":1.25,"pose":pose(**raised)},
         {"t":1.6,"pose":pose(**check)},{"t":2.2,"pose":pose()}]}
+
+
+    # Braços erguidos e pernas alternadas; equipamento ativo guardado.
+    a = pose(near_upper=[0,0,155], near_fore=[0,0,12], far_upper=[0,0,-145],
+             far_fore=[0,0,-15], near_thigh=[0,0,15], near_boot=[0,0,-25],
+             far_thigh=[0,0,-10], far_boot=[0,0,18])
+    b = pose(near_upper=[0,0,125], near_fore=[0,0,38], far_upper=[0,0,-165],
+             far_fore=[0,0,-9], near_thigh=[0,0,-10], near_boot=[0,0,18],
+             far_thigh=[0,0,15], far_boot=[0,0,-25])
+    rig.clips["climb"] = {"duration":.7,"loop":True,"hide":["dagger"],"frames":[
+        {"t":0,"pose":a},{"t":.35,"pose":b},{"t":.7,"pose":a}]}
+    h = pose(near_upper=[0,0,-153], near_fore=[0,0,-15], far_upper=[0,0,150],
+             far_fore=[0,0,15], near_thigh=[0,0,12], near_boot=[0,0,-16],
+             far_thigh=[0,0,-12])
+    h2 = deepcopy(h)
+    h2.update(near_thigh=[0,0,18],far_thigh=[0,0,3],near_boot=[0,0,-22])
+    rig.clips["hang"] = {"duration":1.0,"loop":True,"hide":["dagger"],"frames":[
+        {"t":0,"pose":h},{"t":.5,"pose":h2},{"t":1.0,"pose":h}]}

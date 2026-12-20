@@ -13,6 +13,7 @@ from progression import hero_stats
 from item_art import item_symbol
 import forest_art
 from animation import resting_pose
+from exploration import follow, release
 
 
 @lru_cache(maxsize=192)
@@ -518,6 +519,7 @@ class Player:
         self.anim_t = 0.0
         self.state_t = 0.0
         self.idle_time = 0.0
+        self.attachment = None
         self.step_dust_cd = 0.0
         self.state = "idle"
         self.score = 0
@@ -609,6 +611,12 @@ class Player:
             self.knockback_vx *= (0.86 ** (dt * 60))
         else:
             self.knockback_vx = 0.0
+
+        if self.attachment is not None:
+            if self.stamina_delay<=0:
+                self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*dt)
+            follow(self,dt,keys,all_rects)
+            return
 
         want_crouch = (keys[pygame.K_s] or keys[pygame.K_DOWN]) and self.on_ground and self.dash_timer <= 0
         if want_crouch and not self.crouching:
@@ -746,6 +754,8 @@ class Player:
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
+        if self.attachment is not None:
+            release(self,True);sounds.play("jump");return True
         if self.jumps_left > 0 and not self.blocking:
             if not self._try_stand(platforms):
                 return False
@@ -787,7 +797,7 @@ class Player:
         return self.try_dodge(sounds) if self.char_id != "forty" else False
 
     def try_dodge(self, sounds):
-        if self.dash_cd > 0 or self.attack_active > 0:
+        if self.attachment is not None or self.dash_cd > 0 or self.attack_active > 0:
             return False
         if not self._spend_stamina(self.cfg["dodge_cost"]):
             return False
@@ -823,7 +833,7 @@ class Player:
         projectiles.append(pr)
 
     def try_attack(self, projectiles, sounds):
-        if self.blocking or self.dash_timer > 0:
+        if self.attachment is not None or self.blocking or self.dash_timer > 0:
             return False
         if self.attack_timer > 0:
             if self.attack_kind == "basic" and self.attack_timer <= .16:
@@ -846,7 +856,7 @@ class Player:
         return True
 
     def try_secondary(self, projectiles, sounds):
-        if self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
+        if self.attachment is not None or self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
             return False
         if not self._spend_stamina(self.cfg["secondary_cost"]):
             return False
@@ -864,6 +874,7 @@ class Player:
     def take_damage(self, amount, sounds, source_x=None, blockable=True):
         if self.invuln > 0:
             return False
+        if self.attachment is not None:release(self)
         red = self.cfg["defense"]
         front = source_x is not None and (source_x - self.rect.centerx) * self.facing >= 0
         guarded = False

@@ -27,6 +27,8 @@ def totals(campaign):
         "quests": len(campaign.journal.completed),
         "records": sum(len(campaign.journal.records(s)) for s in QUESTS),
         "galleries": sum(event.startswith("tunnel:") for _, event in campaign.inventory._claimed),
+        "secrets": sum(event.startswith("secret:") and event.endswith(":discovery")
+                       for _, event in campaign.inventory._claimed),
         "enemies": sum(event.startswith("enemy:") for _, event in claims),
         "score": campaign.total_score,
     }

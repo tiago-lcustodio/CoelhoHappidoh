@@ -8,6 +8,7 @@ from constants import STAGE_INFO
 import forest_art
 import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
+from exploration import install
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
@@ -242,7 +243,7 @@ def build_level(stage_id, seed=None):
     for i, item in enumerate(pickups):
         item.xp_key = f"pickup:{i}"
     goal = pygame.Rect(LEVEL_WIDTH-120,final_y-104,56,104)
-    return {
+    level = {
         "stage_id":stage_id, "width":LEVEL_WIDTH, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
         "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
@@ -253,6 +254,8 @@ def build_level(stage_id, seed=None):
         "checkpoint":checkpoint,"checkpoint_active":False,
         "goal":goal,"spawn":(90,GROUND_Y-72),
     }
+    install(level,theme)
+    return level
 
 
 def draw_background(surf, theme, cam_x, width, height, level_w, time_s,stage_id=1):

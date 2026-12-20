@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.21.0 — Relevos de Oleakia)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.22.0 — Passagens de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -28,6 +28,7 @@ from campaign_view import CampaignView
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
+from exploration import Portal, Ladder, attach, release, position, build_room, draw_room_background, draw_objects
 from levels import (build_level, draw_background, draw_platform, draw_props, draw_structures,
                     active_tunnel, draw_tunnel_backdrops, tunnel_platform_tints)
 
@@ -74,6 +75,7 @@ class Game:
         self.attempt_coins = 0
         self.level_up_timer = 0.0
         self.level = None
+        self.room_return = None
         self.player = None
         self.portrait = None
         self.projectiles = []
@@ -152,6 +154,7 @@ class Game:
         self.save_campaign()
 
     def start_stage(self, from_checkpoint=False):
+        self.room_return = None
         stage_meta = STAGE_INFO[self.stage_idx]
         self.ensure_selected_hero()
         char_id = CHAR_ORDER[self.selected_char_idx]
@@ -222,6 +225,7 @@ class Game:
         return True
 
     def return_to_map(self, after_clear=False):
+        self.room_return = None
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
         self.campaign.focus = self.campaign.next_focus(key) if after_clear else key
         self.checkpoint_snapshot = None
@@ -275,6 +279,7 @@ class Game:
         self.total_score = 0
         self.stage_idx = self.selected_char_idx = 0
         self.checkpoint_snapshot = None
+        self.room_return = None
         self.level=self.player=None
         self.load_notice=""
         self.open_dialogue(None, "MAP")
@@ -307,6 +312,76 @@ class Game:
     def nearby_npc(self):
         npc = self.level.get("npc")
         return npc if npc and self.player.rect.inflate(132,54).colliderect(npc["rect"]) else None
+
+    def nearby_exploration(self):
+        p = self.player
+        if p.attachment is not None:
+            return p.attachment
+        for obj in (*self.level["portals"], *self.level["ladders"], *self.level["vines"]):
+            if obj.nearby(p):
+                return obj
+        return None
+
+    def interact_exploration(self):
+        p = self.player
+        if p.hp <= 0:
+            return False
+        if p.attachment is not None:
+            return release(p)
+        obj = self.nearby_exploration()
+        if isinstance(obj, Portal):
+            return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
+        return bool(obj and attach(p, obj, self.collision_platforms()))
+
+    def reset_passage_motion(self, x, feet):
+        p = self.player
+        position(p, x, feet)
+        p.attachment = None
+        p.vx = p.vy = p.knockback_vx = 0.0
+        p.on_ground = True
+        p.jumps_left = p.cfg["max_jumps"]
+        p.attack_timer = p.attack_active = p.dash_timer = 0.0
+        p.blocking = False
+        p._reset_combo()
+        p.melee_hitbox = None
+        p.state, p.state_t = "idle", 0.0
+        self.projectiles.clear()
+        self.particles.clear()
+        self.floating_texts.clear()
+        self.hitstop_timer = self.shake_timer = 0.0
+        self.shake_mag = 0
+        self.fade_alpha = 180.0
+
+    def enter_room(self, portal):
+        if self.room_return is not None or not portal.nearby(self.player):
+            return False
+        stage = self.level["stage_id"]
+        self.room_return = (self.level, portal, self.cam_x, self.cam_y)
+        self.level = build_room(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
+        for item in self.level["pickups"]:
+            item.collected = self.campaign.inventory.claimed(stage, item.xp_key)
+        sx, sy = self.level["spawn"]
+        self.reset_passage_motion(sx+20, sy+self.player.STAND_H)
+        self.cam_x = self.cam_y = 0.0
+        self.sounds.set_rain_volume(0.0)
+        event = f"secret:{portal.id}:discovery"
+        if self.collect_resource(event, "coin", 5, self.player.rect.centerx, self.player.rect.top-30):
+            self.award_xp(event, 25)
+        self.quest_notice = portal.name
+        self.quest_notice_timer = 3.0
+        self.sounds.play("select")
+        self.save_campaign()
+        return True
+
+    def exit_room(self):
+        if self.room_return is None:
+            return False
+        self.level, portal, self.cam_x, self.cam_y = self.room_return
+        self.room_return = None
+        self.reset_passage_motion(portal.x, portal.feet)
+        self.sounds.play("select")
+        self.save_campaign()
+        return True
 
     def talk_to_npc(self):
         if self.state != "PLAY" or self.player.hp<=0 or not self.nearby_npc():
@@ -531,10 +606,11 @@ class Game:
                         self.return_to_map()
                 elif self.state == "PLAY":
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
-                        if self.player.try_jump(self.sounds, self.collision_platforms()):
+                        if (ev.key == pygame.K_SPACE or self.player.attachment is None) and self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
-                        self.talk_to_npc()
+                        if not self.interact_exploration():
+                            self.talk_to_npc()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
                     elif ev.key == pygame.K_1:
@@ -642,7 +718,7 @@ class Game:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
     def begin_stage_clear(self):
-        if self.state != "PLAY":
+        if self.state != "PLAY" or self.room_return is not None:
             return
         p = self.player
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
@@ -663,6 +739,7 @@ class Game:
         p.attack_buffered = p.blocking = p.crouching = False
         p.melee_hitbox = None
         p.combo_step = 0
+        p.attachment = None
         p.rect.height = p.STAND_H
         p.rect.bottom = self.level["goal"].bottom
         p.pos_x = float(p.rect.x)
@@ -726,7 +803,7 @@ class Game:
                 scene = "battle"
         self.sounds.set_music(scene,quiet=self.state in ("PAUSE","FIELD_DIALOGUE","GAME_OVER"))
         ambient = None
-        if in_stage and self.state == "PLAY":
+        if in_stage and self.state == "PLAY" and self.room_return is None:
             theme=STAGE_INFO[self.stage_idx]["theme"]
             if theme in ("ships","desert","wetland"):
                 ambient="surf" if theme in ("ships","wetland") else "wind"
@@ -761,7 +838,9 @@ class Game:
         for hz in self.level["hazards"]:
             hz.update(dt, self.player)
 
-        wind_push = self.weather.wind_push if self.weather and not active_tunnel(self.level,self.player.rect) else 0.0
+        for vine in self.level["vines"]:
+            vine.update(dt)
+        wind_push = self.weather.wind_push if self.weather and self.room_return is None and not active_tunnel(self.level,self.player.rect) else 0.0
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
         self.player.update(
@@ -811,7 +890,7 @@ class Game:
 
         for m in self.motes:
             m.update(dt)
-        if self.weather:
+        if self.weather and self.room_return is None:
             self.weather.update(dt, self.sounds)
 
         for pk in self.level["pickups"]:
@@ -1037,12 +1116,15 @@ class Game:
         shake_cam = self.cam_x + shake_ox
         cam_y = self.cam_y
 
-        draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
+        if self.room_return is not None:
+            draw_room_background(self.screen, cam_y, st["theme"])
+        else:
+            draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
         sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s,cam_y)
         draw_structures(self.screen,self.level,st["theme"],shake_cam,cam_y)
         tints = tunnel_platform_tints(self.level)
         for p in self.level["platforms"]:
-            draw_platform(self.screen, p, st["theme"], shake_cam, tint=tints.get(id(p)),cam_y=cam_y)
+            draw_platform(self.screen, p, st["theme"], shake_cam, tint="lower" if self.room_return is not None else tints.get(id(p)),cam_y=cam_y)
         for mp in self.level["moving_plats"]:
             draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving",cam_y=cam_y)
         for cp in self.level["crumble_plats"]:
@@ -1052,15 +1134,18 @@ class Game:
 
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
+        draw_objects(self.screen, self.level, shake_cam, cam_y)
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
         fcol = GREEN if self.level["checkpoint_active"] else (120, 118, 128)
-        world_art.flag(self.screen,cpx+10,cp.y-round(cam_y),cp.height,fcol,self.time_s)
+        if self.room_return is None:
+            world_art.flag(self.screen,cpx+10,cp.y-round(cam_y),cp.height,fcol,self.time_s)
 
         g = self.level["goal"]
         gx = g.x - int(round(shake_cam))
-        world_art.flag(self.screen,gx+22,g.y-round(cam_y),g.height,GOLD,self.time_s,goal=True)
+        if self.room_return is None:
+            world_art.flag(self.screen,gx+22,g.y-round(cam_y),g.height,GOLD,self.time_s,goal=True)
 
         def visible(rect,margin=80):
             return (rect.right>=shake_cam-margin and rect.left<=shake_cam+WIDTH+margin
@@ -1093,13 +1178,14 @@ class Game:
         for pt in self.particles:
             if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam,cam_y)
 
-        if not self.low_effects and st["theme"] == "deep_forest":
+        if self.room_return is None and not self.low_effects and st["theme"] == "deep_forest":
             forest_art.draw_foreground(self.screen,shake_cam,sheltered)
-        elif not self.low_effects:
+        elif self.room_return is None and not self.low_effects:
             world_art.foreground(self.screen,st["theme"],shake_cam,self.time_s,sheltered)
-        for m in self.motes[::3] if self.low_effects else self.motes:
-            m.draw(self.screen)
-        if self.weather:
+        if self.room_return is None:
+            for m in self.motes[::3] if self.low_effects else self.motes:
+                m.draw(self.screen)
+        if self.weather and self.room_return is None:
             self.weather.draw(self.screen,sheltered,low_effects=self.low_effects)
         if self.state != "CELEBRATE":
             for ft in self.floating_texts:
@@ -1119,7 +1205,8 @@ class Game:
         if self.portrait:
             self.screen.blit(self.portrait, (28, 31))
         pct = max(0,min(100,int(100 * p.rect.centerx / self.level["width"])))
-        self.screen.blit(self.f_ui.render(f"{p.cfg['name']} Nv.{p.level} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
+        location = "Subterrâneo" if self.room_return else f"Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)"
+        self.screen.blit(self.f_ui.render(f"{p.cfg['name']} Nv.{p.level} • {location}", True, GOLD), (92, 22))
 
         def gauge(y, value, maximum, col, label):
             r = pygame.Rect(92, y, 205, 19)
@@ -1214,6 +1301,21 @@ class Game:
                 ctrl.set_alpha(alpha)
                 self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18 + 23*i))
 
+        if self.state == "PLAY":
+            obj = self.nearby_exploration()
+            hint = None
+            if p.attachment is not None:
+                hint = "W/S subir/descer • ESPAÇO saltar • R soltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
+            elif isinstance(obj, Portal):
+                hint = "R • "+obj.name
+            elif obj is not None:
+                hint = "R • Usar escada" if isinstance(obj, Ladder) else "R • Agarrar"
+            if hint:
+                label = self.f_ui.render(hint, True, GOLD)
+                box = label.get_rect(center=(WIDTH//2, HEIGHT-52)).inflate(24,14)
+                pygame.draw.rect(self.screen, UI_BG, box, border_radius=8)
+                pygame.draw.rect(self.screen, UI_BORDER, box, 1, border_radius=8)
+                self.screen.blit(label, label.get_rect(center=box.center))
         if self.fade_alpha > 0:
             fv = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
             fv.fill((12, 14, 18, int(self.fade_alpha)))

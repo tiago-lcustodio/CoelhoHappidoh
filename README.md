@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.21.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.22.0)
+
+## v0.22.0 — Passagens de Oleakia
+
+- Escadas de madeira conectam patamares existentes, sem modificar o trajeto obrigatório. A quantidade cresce nas fases posteriores. **R** para agarrar, **W/S** (ou setas verticais) para subir/descer, **Espaço** para saltar e **R** para soltar.
+- Cipós em vegetação e cordas em outros biomas, ancorados em suportes próximos aos mirantes a partir da fase 2. **R** perto da extremidade para agarrar; **Espaço** para lançar-se na direção do balanço, com A/D para conduzir o salto. Todos os heróis podem alcançar os mirantes, mas o momento do salto difere.
+- Abrigos subterrâneos opcionais a partir da fase 3, com entradas contextualizadas pelo bioma. A partir da fase 11, outra câmara na galeria inferior. **R** para entrar e retornar pela porta interna. Interior protegido do vento e da chuva; conserva vida, equipamento e a situação da fase externa.
+- Descobertas rendem moedas e XP; itens internos incluem moedas, kits e tônicos. Recompensas únicas por fase e entrada, inclusive após revisitas ou retomada de save; a crônica conta as câmaras descobertas. A partir da fase 8, parte dos itens fica em um patamar.
+- Animações articuladas de escalada e balanço; indicações contextuais dos novos controles. Os 20 estágios, seeds e identificadores de recompensas anteriores continuam compatíveis. Chaves, baús, portas condicionais e mercadores serão desenvolvidos nos próximos marcos.
 
 ## v0.21.0 — Relevos de Oleakia
 

@@ -46,7 +46,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | Versão | Escopo |
 | --- | --- |
 | 0.21.0 | Relevo procedural, patamares, escarpas progressivas, câmera vertical e compatibilidade de recompensas |
-| 0.22.0 | Escadas, cipós, entradas subterrâneas e salas secretas |
+| 0.22.0 | Escadas, cipós, entradas subterrâneas e salas secretas (implementado) |
 | 0.23.0 | Baús, tesouros, mercadorias, chaves e pergaminhos diferenciados |
 | 0.24.0 | Entrepostos físicos, mercadores e comércio regional |
 | 0.25.0 | Vilarejos exploráveis, NPCs e diálogos contextuais |
