@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.2 — A arte de Aurenval)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.0 — Combate e stamina)."""
 
 import sys
 from copy import deepcopy
@@ -143,7 +143,14 @@ class Game:
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if self.player.try_jump(self.sounds, self.collision_platforms()):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
+                    elif ev.key == pygame.K_f:
+                        self.player.try_attack(self.projectiles, self.sounds)
+                    elif ev.key == pygame.K_e:
+                        self.player.try_secondary(self.projectiles, self.sounds)
+                    elif ev.key == pygame.K_q:
+                        self.player.try_dodge(self.sounds)
                     elif ev.key == pygame.K_ESCAPE:
+                        self.player.attack_buffered = False
                         self.pause_idx = 0
                         self.state = "PAUSE"
                         self.sounds.set_rain_volume(0.0)
@@ -185,6 +192,8 @@ class Game:
                     self.player.try_attack(self.projectiles, self.sounds)
                 elif ev.button == 3:
                     self.player.try_special(self.sounds)
+                elif ev.button == 2:
+                    self.player.try_secondary(self.projectiles, self.sounds)
 
     def update(self, dt):
         self.time_s += dt
@@ -212,10 +221,6 @@ class Game:
             cp.update(dt)
         for hz in self.level["hazards"]:
             hz.update(dt, self.player)
-            if hz.state == "fall" and hz.rect.colliderect(self.player.rect):
-                if self.player.take_damage(hz.dmg, self.sounds, hz.rect.centerx):
-                    self.trigger_hitfeel(0.04, 0.18, 6)
-                    self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
 
         wind_push = self.weather.wind_push if self.weather else 0.0
         keys = pygame.key.get_pressed()
@@ -223,8 +228,14 @@ class Game:
         self.player.update(
             dt, keys, mouse_buttons,
             self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
-            wind_push, self.sounds
+            wind_push, self.sounds, self.projectiles
         )
+        for hz in self.level["hazards"]:
+            if hz.state == "fall" and hz.rect.colliderect(self.player.rect):
+                # Rochas/cargas que caem não são bloqueáveis pela guarda frontal.
+                if self.player.take_damage(hz.dmg, self.sounds, hz.rect.centerx, blockable=False):
+                    self.trigger_hitfeel(0.04, 0.18, 6)
+                    self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
 
         if self.player.just_landed:
             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 6)
@@ -277,7 +288,7 @@ class Game:
                 continue
             if pr.from_player:
                 for en in list(self.level["enemies"]):
-                    if pr.rect.colliderect(en.rect):
+                    if en not in pr.hit_targets and pr.rect.colliderect(en.rect):
                         kdir = 1 if pr.vx >= 0 else -1
                         hp_before = en.hp
                         dead = en.take_damage(pr.dmg, kdir)
@@ -286,17 +297,23 @@ class Game:
                         self.trigger_hitfeel(0.025, 0.08, 3)
                         self.spawn_burst(pr.rect.centerx, pr.rect.centery, pr.color, 6)
                         self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
-                        pr.life = 0
+                        pr.hit_targets.add(en)
+                        pr.hits_left -= 1
+                        if pr.hits_left <= 0:
+                            pr.life = 0
                         if dead:
                             self.player.score += en.pts
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
                             self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
                             self.level["enemies"].remove(en)
-                        break
+                        if pr.life <= 0:
+                            break
             else:
                 if pr.rect.colliderect(self.player.rect):
-                    if self.player.take_damage(pr.dmg, self.sounds, pr.rect.centerx):
+                    # Direção de chegada, mesmo se o projétil já cruzou o centro.
+                    source_x = self.player.rect.centerx - (1 if pr.vx >= 0 else -1)
+                    if self.player.take_damage(pr.dmg, self.sounds, source_x):
                         self.trigger_hitfeel(0.04, 0.14, 5)
                         self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 8)
                     pr.life = 0
@@ -306,12 +323,13 @@ class Game:
                 continue
             en.update(dt, self.player, self.projectiles, self.sounds)
             if self.player.claim_melee_hit(en):
-                dmg = self.player.cfg["attack_dmg"]
+                dmg = self.player.attack_damage
                 hp_before = en.hp
-                dead = en.take_damage(dmg, self.player.facing)
+                bash = self.player.attack_kind == "secondary" and self.player.char_id == "forty"
+                dead = en.take_damage(dmg, self.player.attack_facing, 9.0 if bash else 4.5)
                 actual_dmg = hp_before - en.hp
                 self.sounds.play("hit")
-                is_heavy = self.player.cfg["attack_type"] == "melee_heavy"
+                is_heavy = self.player.cfg["attack_type"] == "melee_heavy" or self.player.attack_kind == "secondary" or self.player.combo_step == 3
                 self.trigger_hitfeel(0.05 if is_heavy else 0.032, 0.16 if is_heavy else 0.10, 6 if is_heavy else 4)
                 self.spawn_burst(en.rect.centerx, en.rect.centery, GOLD, 10)
                 self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
@@ -355,7 +373,7 @@ class Game:
         pygame.draw.rect(self.screen, UI_BORDER, (40, 40, WIDTH - 80, HEIGHT - 80), 3, border_radius=12)
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
-        d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq. atacar • Mouse Dir. especial • ESC pausa", True, (205, 200, 185))
+        d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • Mouse Dir. especial • E secundário • Q esquiva • Shift guarda", True, (205, 200, 185))
         p = self.f_ui.render("Pressione ENTER para iniciar", True, WHITE)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 195))
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
@@ -391,12 +409,17 @@ class Game:
             for j, ln in enumerate([
                 f"Vida: {c['hp']}",
                 f"Velocidade: {c['speed']}",
-                f"Ataque: {c['attack_dmg']} ({c['attack_type']})",
-                f"Defesa: {int(c['defense']*100)}%",
-                f"Pulos: {c['max_jumps']}",
+                f"Ataque: {c['attack_dmg']} • Defesa: {int(c['defense']*100)}%",
+                f"Pulos: {c['max_jumps']} • Stamina: {c['stamina']}",
             ]):
-                self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 235 + j * 30))
-            self.screen.blit(self.f_sm.render(c["special_name"], True, (148, 212, 168)), (card.x + 18, card.y + 408))
+                self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 230 + j * 27))
+            primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
+            for j, ln in enumerate([
+                f"Dir.  {c['special_name']}",
+                primary_cost,
+                f"E  {c['secondary_name']} ({c['secondary_cost']})",
+            ]):
+                self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 352 + j * 25))
 
     def draw_play(self):
         st = STAGE_INFO[self.stage_idx]
@@ -449,37 +472,67 @@ class Game:
         for ft in self.floating_texts:
             ft.draw(self.screen, self.f_pop, shake_cam)
 
-        # HUD
-        hud_rect = pygame.Rect(16, 14, 420, 86)
+        # HUD: recursos e habilidades legíveis sem sobrepor o cenário.
+        p = self.player
+        hud_rect = pygame.Rect(16, 14, 454, 140)
         pygame.draw.rect(self.screen, UI_BG, hud_rect, border_radius=10)
         pygame.draw.rect(self.screen, UI_BORDER, hud_rect, 2, border_radius=10)
-        pbox = pygame.Rect(26, 28, 56, 56)
+        pbox = pygame.Rect(26, 29, 56, 56)
         pygame.draw.rect(self.screen, (36, 42, 54), pbox, border_radius=8)
         pygame.draw.rect(self.screen, GOLD, pbox, 1, border_radius=8)
         if self.portrait:
-            self.screen.blit(self.portrait, (28, 30))
+            self.screen.blit(self.portrait, (28, 31))
+        pct = int(100 * p.rect.centerx / self.level["width"])
+        self.screen.blit(self.f_ui.render(f"{p.cfg['name']} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
 
-        pct = int(100 * self.player.rect.centerx / self.level["width"])
-        self.screen.blit(self.f_ui.render(f"{self.player.cfg['name']} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
-        pygame.draw.rect(self.screen, (48, 22, 22), (92, 50, 180, 16), border_radius=4)
-        hp_w = int(180 * max(0, self.player.hp / self.player.max_hp))
-        pygame.draw.rect(self.screen, GREEN if hp_w > 56 else RED, (92, 50, hp_w, 16), border_radius=4)
-        pygame.draw.rect(self.screen, (18, 16, 18), (92, 50, 180, 16), 1, border_radius=4)
+        def gauge(y, value, maximum, col, label):
+            r = pygame.Rect(92, y, 205, 19)
+            pygame.draw.rect(self.screen, (42, 43, 49), r, border_radius=4)
+            fill = r.copy()
+            fill.width = round(r.width * max(0, min(1, value/maximum)))
+            if fill.width:
+                pygame.draw.rect(self.screen, col, fill, border_radius=4)
+            pygame.draw.rect(self.screen, (80, 80, 78), r, 1, border_radius=4)
+            txt = self.f_sm.render(f"{label} {int(value)}/{int(maximum)}", True, WHITE)
+            self.screen.blit(txt, (r.centerx-txt.get_width()//2, r.centery-txt.get_height()//2))
+        gauge(49, p.hp, p.max_hp, GREEN if p.hp/p.max_hp > .3 else RED, "Vida")
+        gauge(74, p.stamina, p.max_stamina, TEAL if p.stamina >= p.cfg["dodge_cost"] else (155, 108, 50), "Stamina")
+        pygame.draw.rect(self.screen, (238, 222, 178), (312, 50, 14, 16), border_radius=2)
+        self.screen.blit(self.f_sm.render(f"x{p.scrolls}  •  {p.score} pts", True, WHITE), (332, 50))
+        if p.combo_step > 0:
+            self.screen.blit(self.f_sm.render(f"Combo {p.combo_step}/3", True, GOLD), (312, 75))
+        for i in range(3):
+            pygame.draw.circle(self.screen, GOLD if i < p.combo_step else (67, 70, 80),
+                               (37+i*15, 106), 5)
 
-        # Barra discreta de cooldown do especial
-        pygame.draw.rect(self.screen, (32, 36, 48), (92, 72, 180, 8), border_radius=3)
-        cd_ratio = 1.0 if self.player.char_id == "forty" else (1.0 - self.player.dash_cd / max(0.01, self.player.dash_max_cd))
-        pygame.draw.rect(self.screen, TEAL if cd_ratio >= 0.99 else (96, 118, 142), (92, 72, int(180 * max(0.0, cd_ratio)), 8), border_radius=3)
+        def ability(label, ready, x, y):
+            self.screen.blit(self.f_sm.render(label, True, (154, 215, 181) if ready else (164, 158, 145)), (x, y))
 
-        pygame.draw.rect(self.screen, (238, 222, 178), (288, 50, 14, 16), border_radius=2)
-        pygame.draw.circle(self.screen, (186, 52, 48), (295, 58), 2)
-        self.screen.blit(self.f_ui.render(f"x{self.player.scrolls}  {self.player.score}", True, WHITE), (308, 48))
-
+        dodge_ready = p.dash_cd <= 0 and p.stamina >= p.cfg["dodge_cost"]
+        if p.char_id == "forty":
+            primary = "Dir. Guarda" if not p.blocking else "Dir. Guardando"
+            primary_ready = not p.guard_locked and p.stamina >= p.cfg["guard_cost"]
+        else:
+            primary = f"Q/Dir. Esquiva ({p.cfg['dodge_cost']})"
+            primary_ready = dodge_ready
+            if p.dash_cd > 0:
+                primary += f" {p.dash_cd:.1f}s"
+        ability(primary, primary_ready, 92, 102)
+        secondary = f"E {p.cfg['secondary_name']}"
+        secondary += f" {p.secondary_cd:.1f}s" if p.secondary_cd > 0 else f" ({p.cfg['secondary_cost']})"
+        ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 124)
+        if p.char_id == "forty":
+            ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 102)
+        if p.notice_timer > 0:
+            notice = self.f_ui.render(p.combat_notice, True, GOLD)
+            self.screen.blit(notice, (16, 162))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
-            ctrl = self.f_sm.render("WASD mover • Mouse Esq./Dir. atacar/especial • ESC pausa • M som", True, WHITE)
-            ctrl.set_alpha(alpha)
-            self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18))
+            for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. especial",
+                                      "E secundário • Q esquiva • Shift guarda • ESC pausa • M som")):
+                ctrl = self.f_sm.render(text, True, WHITE)
+                ctrl.set_alpha(alpha)
+                self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18 + 23*i))
 
         if self.fade_alpha > 0:
             fv = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)

@@ -376,6 +376,8 @@ class Projectile:
         self.color = color
         self.life = life
         self.radius = radius
+        self.hits_left = 1
+        self.hit_targets = set()
 
     def update(self, dt, platforms):
         self.pos_x += self.vx * dt * 60
@@ -454,6 +456,22 @@ class Player:
         self.max_hp = self.cfg["hp"]
         self.attack_timer = 0.0
         self.attack_active = 0.0
+        self.attack_damage = self.cfg["attack_dmg"]
+        self.attack_range = self.cfg["attack_range"]
+        self.attack_facing = 1
+        self.attack_kind = "basic"
+        self.combo_step = 0
+        self.combo_window = 0.0
+        self.attack_buffered = False
+        self.max_stamina = float(self.cfg["stamina"])
+        self.stamina = self.max_stamina
+        self.stamina_delay = 0.0
+        self.secondary_cd = 0.0
+        self.guard_locked = False
+        self.guard_flash = 0.0
+        self.combat_notice = ""
+        self.notice_timer = 0.0
+        self.dash_facing = 1
         self.dash_timer = 0.0
         self.dash_cd = 0.0
         self.dash_max_cd = 0.68 if char_id == "happidoh" else 0.90
@@ -493,7 +511,7 @@ class Player:
         self.melee_targets.add(enemy)
         return True
 
-    def update(self, dt, keys, mouse_buttons, solid_platforms, moving_plats, crumble_plats, wind_push, sounds):
+    def update(self, dt, keys, mouse_buttons, solid_platforms, moving_plats, crumble_plats, wind_push, sounds, projectiles=None):
         self.anim_t += dt
         previous_state = self.state
         self.just_landed = False
@@ -509,8 +527,14 @@ class Player:
             self.rect.y = round(self.pos_y)
         self.riding_platform = None
 
-        if self.attack_timer > 0:
-            self.attack_timer -= dt
+        self.attack_timer = max(0.0, self.attack_timer - dt)
+        self.combo_window = max(0.0, self.combo_window - dt)
+        if self.combo_window <= 0:
+            self.combo_step = 0
+        self.secondary_cd = max(0.0, self.secondary_cd - dt)
+        self.stamina_delay = max(0.0, self.stamina_delay - dt)
+        self.notice_timer = max(0.0, self.notice_timer - dt)
+        self.guard_flash = max(0.0, self.guard_flash - dt)
         if self.attack_active > 0:
             self.attack_active -= dt
             if self.attack_active <= 0:
@@ -538,7 +562,24 @@ class Player:
         elif not want_crouch and self.crouching:
             self._try_stand(all_rects)
 
-        self.blocking = (self.char_id == "forty" and (mouse_buttons[2] or keys[pygame.K_LSHIFT]))
+        guard_request = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT] or (
+            self.char_id == "forty" and mouse_buttons[2])
+        if not guard_request:
+            self.guard_locked = False
+        elif self.stamina <= 0 and not self.guard_locked:
+            self._break_guard()
+        self.blocking = bool(guard_request and not self.guard_locked
+                             and self.dash_timer <= 0 and self.attack_active <= 0
+                             and self.stamina > 0)
+        if self.blocking:
+            if not self._spend_stamina(6.0 * dt, quiet=True) or self.stamina <= 0:
+                self._break_guard()
+        elif self.stamina_delay <= 0:
+            self.stamina = min(self.max_stamina, self.stamina + self.cfg["regen"] * dt)
+
+        if self.attack_buffered and self.attack_timer <= 0 and projectiles is not None:
+            self.attack_buffered = False
+            self.try_attack(projectiles, sounds)
 
         move_x = 0.0
         if keys[pygame.K_LEFT] or keys[pygame.K_a]:
@@ -549,7 +590,12 @@ class Player:
             self.facing = 1
 
         if self.dash_timer > 0:
-            self.vx = self.facing * (self.cfg["speed"] * 2.15)
+            self.facing = self.dash_facing
+            self.vx = self.dash_facing * (self.cfg["speed"] * 2.15)
+        elif (self.char_id == "forty" and self.attack_kind == "secondary"
+              and self.attack_active > 0 and self.on_ground and not self.crouching):
+            self.facing = self.attack_facing
+            self.vx = self.attack_facing * self.cfg["speed"] * 1.15
         elif self.crouching:
             self.vx = move_x * (self.cfg["speed"] * 0.40)
         elif self.blocking:
@@ -611,8 +657,9 @@ class Player:
             self.just_landed = True
 
         if self.attack_active > 0 and self.cfg["attack_type"] != "ranged":
-            rng = self.cfg["attack_range"]
-            if self.facing > 0:
+            rng = self.attack_range
+            self.facing = self.attack_facing
+            if self.attack_facing > 0:
                 self.melee_hitbox = pygame.Rect(self.rect.right - 6, self.rect.y + 4, rng, self.rect.height - 6)
             else:
                 self.melee_hitbox = pygame.Rect(self.rect.left - rng + 6, self.rect.y + 4, rng, self.rect.height - 6)
@@ -641,7 +688,7 @@ class Player:
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
-        if self.jumps_left > 0:
+        if self.jumps_left > 0 and not self.blocking:
             if not self._try_stand(platforms):
                 return False
             self.vy = self.cfg["jump"]
@@ -653,61 +700,162 @@ class Player:
             return True
         return False
 
-    def try_special(self, sounds):
-        if self.char_id == "forty":
-            return False
-        if self.dash_cd <= 0:
-            self.dash_timer = 0.16
-            self.dash_cd = self.dash_max_cd
-            self.invuln = max(self.invuln, 0.20)
-            self.idle_time = 0.0
-            sounds.play("dash")
-            return True
-        return False
+    def _notice(self, text):
+        self.combat_notice = text
+        self.notice_timer = 1.0
 
-    def try_attack(self, projectiles, sounds):
-        if self.attack_timer > 0:
+    def _spend_stamina(self, cost, quiet=False):
+        if self.stamina + 1e-8 < cost:
+            if not quiet:
+                self._notice("Stamina insuficiente")
             return False
-        self.attack_timer = self.cfg["attack_cd"]
-        self.melee_targets.clear()
-        self.idle_time = 0.0
-        if self.cfg["attack_type"] == "ranged":
-            px = self.rect.centerx + self.facing * 24
-            py = self.rect.centery - 4
-            projectiles.append(Projectile(px, py, self.facing * 11.4, 0, self.cfg["attack_dmg"], True, (112, 198, 255), 0.85, 6))
-            sounds.play("dart")
-            self.attack_active = 0.14
-        elif self.cfg["attack_type"] == "melee_heavy":
-            self.attack_active = 0.20
-            sounds.play("heavy")
-        else:
-            self.attack_active = 0.16
-            sounds.play("attack")
+        self.stamina = max(0.0, self.stamina - cost)
+        self.stamina_delay = .80
         return True
 
-    def take_damage(self, amount, sounds, source_x=None):
+    def _break_guard(self):
+        self.blocking = False
+        self.guard_locked = True
+        self.stamina_delay = .80
+        self._notice("Guarda rompida")
+
+    def _reset_combo(self):
+        self.combo_step = 0
+        self.combo_window = 0.0
+        self.attack_buffered = False
+
+    def try_special(self, sounds):
+        # Forty mantém o botão direito como guarda (tratado no update).
+        return self.try_dodge(sounds) if self.char_id != "forty" else False
+
+    def try_dodge(self, sounds):
+        if self.dash_cd > 0 or self.attack_active > 0:
+            return False
+        if not self._spend_stamina(self.cfg["dodge_cost"]):
+            return False
+        self.blocking = False
+        self._reset_combo()
+        self.dash_facing = self.facing
+        self.dash_timer = 0.16
+        self.dash_cd = self.dash_max_cd
+        self.invuln = max(self.invuln, 0.20)
+        self.idle_time = 0.0
+        sounds.play("dash")
+        return True
+
+    def _begin_attack(self, damage, reach, duration, cooldown, kind):
+        self.attack_timer = cooldown
+        self.attack_active = duration
+        self.attack_damage = damage
+        self.attack_range = reach
+        self.attack_kind = kind
+        self.attack_facing = self.facing
+        self.melee_targets.clear()
+        self.melee_hitbox = None
+        self.idle_time = 0.0
+        self.state_t = 0.0
+
+    def _fire_dart(self, projectiles, damage, piercing=False):
+        px = self.rect.centerx + self.facing * 24
+        py = self.rect.centery - 4
+        pr = Projectile(px, py, self.facing * (13 if piercing else 11.4), 0,
+                        damage, True, (245, 202, 102) if piercing else (112, 198, 255),
+                        1.05 if piercing else .85, 7 if piercing else 6)
+        pr.hits_left = 2 if piercing else 1
+        projectiles.append(pr)
+
+    def try_attack(self, projectiles, sounds):
+        if self.blocking or self.dash_timer > 0:
+            return False
+        if self.attack_timer > 0:
+            if self.attack_kind == "basic" and self.attack_timer <= .16:
+                self.attack_buffered = True
+            return False
+        self.attack_buffered = False
+        self.combo_step = self.combo_step % 3 + 1 if self.combo_window > 0 else 1
+        mult = (1, 1.12, 1.50)[self.combo_step - 1]
+        cooldown = self.cfg["attack_cd"] * (1.28 if self.combo_step == 3 else 1)
+        self.combo_window = cooldown + .48
+        ranged = self.cfg["attack_type"] == "ranged"
+        heavy = self.cfg["attack_type"] == "melee_heavy"
+        duration = .14 if ranged else .20 if heavy else .16
+        self._begin_attack(round(self.cfg["attack_dmg"] * mult),
+                           self.cfg["attack_range"] + (12 if not ranged and self.combo_step == 3 else 0),
+                           duration, cooldown, "basic")
+        if ranged:
+            self._fire_dart(projectiles, self.attack_damage)
+        sounds.play("dart" if ranged else "heavy" if heavy or self.combo_step == 3 else "attack")
+        return True
+
+    def try_secondary(self, projectiles, sounds):
+        if self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
+            return False
+        if not self._spend_stamina(self.cfg["secondary_cost"]):
+            return False
+        self._reset_combo()
+        self.secondary_cd = self.cfg["secondary_cd"]
+        ranged = self.cfg["attack_type"] == "ranged"
+        self._begin_attack(round(self.cfg["attack_dmg"] * self.cfg["secondary_mult"]),
+                           self.cfg["secondary_range"], .20 if ranged else .26, .42, "secondary")
+        if ranged:
+            self._fire_dart(projectiles, self.attack_damage, piercing=True)
+        sounds.play("dart" if ranged else "heavy")
+        self._notice(self.cfg["secondary_name"])
+        return True
+
+    def take_damage(self, amount, sounds, source_x=None, blockable=True):
         if self.invuln > 0:
             return False
         red = self.cfg["defense"]
-        if self.blocking:
-            red = min(0.82, red + 0.35)
+        front = source_x is not None and (source_x - self.rect.centerx) * self.facing >= 0
+        guarded = False
+        if self.blocking and front and blockable:
+            if self._spend_stamina(self.cfg["guard_cost"]):
+                red = min(0.82, red + self.cfg["guard_bonus"])
+                self.guard_flash = .20
+                guarded = True
+                self._notice("Bloqueio")
+                if self.stamina <= 0:
+                    self._break_guard()
+            else:
+                self._break_guard()
         dmg = max(3, int(round(amount * (1.0 - red))))
         self.hp = max(0, self.hp - dmg)
         self.invuln = 0.72
-        self.vy = -6.0
+        self.vy = -2.0 if guarded else -6.0
         if source_x is not None:
-            self.knockback_vx = 5.5 if self.rect.centerx >= source_x else -5.5
+            self.knockback_vx = (2.0 if guarded else 5.5) * (1 if self.rect.centerx >= source_x else -1)
+        if not guarded:
+            self._reset_combo()
+            self.attack_active = 0
+            self.melee_hitbox = None
         self.idle_time = 0.0
-        sounds.play("hurt")
+        sounds.play("hit" if guarded else "hurt")
         return True
 
     def draw(self, surf, cam_x):
-        if self.invuln > 0 and int(self.invuln * 20) % 2 == 0:
+        if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
         spr = make_oleake_sprite(self.char_id, self.facing, self.state, self.anim_t, self.state_t)
         draw_x = self.rect.centerx - int(round(cam_x)) - 56
         draw_y = self.rect.bottom - 90
         surf.blit(spr, (draw_x, draw_y))
+        cx = self.rect.centerx - int(round(cam_x))
+        cy = self.rect.centery
+        if self.blocking or self.guard_flash > 0:
+            fx = pygame.Surface((76, 90), pygame.SRCALPHA)
+            col = (245, 211, 120, 220) if self.guard_flash > 0 else (154, 210, 209, 130)
+            pygame.draw.arc(fx, col, (4, 4, 68, 82), -1.12, 1.12, 4)
+            if self.facing < 0:
+                fx = pygame.transform.flip(fx, True, False)
+            surf.blit(fx, (cx - 38, cy - 45))
+        if self.melee_hitbox and (self.attack_kind == "secondary" or self.combo_step == 3):
+            w = self.attack_range + 34
+            fx = pygame.Surface((w, 94), pygame.SRCALPHA)
+            pygame.draw.arc(fx, (243, 204, 109, 185), (0, 4, w, 86), -.95, 1.1, 5)
+            if self.attack_facing < 0:
+                fx = pygame.transform.flip(fx, True, False)
+            surf.blit(fx, (cx - 15 if self.attack_facing > 0 else cx - w + 15, cy - 47))
 
 
 class Enemy:
@@ -844,13 +992,13 @@ class Enemy:
         return (self.ai_state == "chase" if self.kind == "nogard_boss"
                 else self.kind != "nogard_archer" and self.ai_state == "attack")
 
-    def take_damage(self, dmg, knock_dir=0):
+    def take_damage(self, dmg, knock_dir=0, knock_strength=4.5):
         if self.kind == "nogard_guard" and self.ai_state == "guard":
             dmg = max(4, int(dmg * 0.45))
         self.hp = max(0, self.hp - dmg)
         self.hit_flash = 0.14
         if self.kind != "nogard_boss":
-            self.knockback_vx = knock_dir * 4.5
+            self.knockback_vx = knock_dir * knock_strength
         return self.hp <= 0
 
     def draw(self, surf, cam_x):

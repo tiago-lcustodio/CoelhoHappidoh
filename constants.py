@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.08.2"
+VERSION = "0.09.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -43,7 +43,11 @@ CHARACTERS = {
         "attack_range": 68,
         "attack_type": "melee_fast",
         "defense": 0.15,
-        "special_name": "Botão Dir.: Passo Ágil (Esquiva) • Salto Duplo",
+        "special_name": "Passo Ágil",
+        "secondary_name": "Corte Crescente",
+        "stamina": 100, "regen": 25, "dodge_cost": 18,
+        "guard_cost": 14, "guard_bonus": .28, "secondary_cost": 30,
+        "secondary_cd": 1.15, "secondary_range": 108, "secondary_mult": 1.75,
     },
     "form": {
         "name": "Form",
@@ -66,7 +70,11 @@ CHARACTERS = {
         "attack_range": 340,
         "attack_type": "ranged",
         "defense": 0.25,
-        "special_name": "Botão Dir.: Esquiva Tática • Botão Esq.: Dardo",
+        "special_name": "Esquiva Tática",
+        "secondary_name": "Dardo Perfurante",
+        "stamina": 110, "regen": 23, "dodge_cost": 22,
+        "guard_cost": 13, "guard_bonus": .30, "secondary_cost": 34,
+        "secondary_cd": 1.30, "secondary_range": 0, "secondary_mult": 1.70,
     },
     "forty": {
         "name": "Forty",
@@ -89,7 +97,11 @@ CHARACTERS = {
         "attack_range": 84,
         "attack_type": "melee_heavy",
         "defense": 0.40,
-        "special_name": "Segurar Botão Dir.: Guarda Firme (Escudo)",
+        "special_name": "Guarda Firme",
+        "secondary_name": "Investida de Escudo",
+        "stamina": 120, "regen": 20, "dodge_cost": 28,
+        "guard_cost": 9, "guard_bonus": .40, "secondary_cost": 35,
+        "secondary_cd": 1.45, "secondary_range": 110, "secondary_mult": 1.60,
     },
 }
 

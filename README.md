@@ -1,4 +1,23 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.08.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.09.0)
+
+## v0.09.0 — Combate e stamina
+
+- Combos de três ataques consecutivos: o terceiro causa 50% mais dano (com recuperação mais longa). Há uma pequena janela de entrada antecipada; o combo expira após uma pausa ou dano sem bloqueio. Ataques normais não gastam stamina.
+- Stamina individual, regenerada automaticamente após 0,8 s sem gasto. Guarda consome 6/s mais o custo por impacto; só reduz ataques frontais. Guarda rompida exige soltar o botão para rearmar.
+- Esquiva invulnerável curta (Q para qualquer herói), com custo e recarga. Mantém a direção inicial e não atravessa paredes.
+- Happidoh: Corte Crescente de maior alcance (30 stamina); Form: Dardo Perfurante, atinge até dois inimigos distintos (34); Forty: Investida de Escudo, avanço no chão e maior repulsão (35). Chefes mantêm resistência a repulsão.
+- HUD mostra vida, stamina, combo, custo e recarga de habilidades. Recuperação completa ao iniciar fase ou retornar ao checkpoint.
+- Valores iniciais de balanceamento, sujeitos à homologação. Não altera campanha ou desbloqueio de personagens nesta etapa.
+
+| Controle | Ação |
+|---|---|
+| WASD / setas; espaço | Andar, pular e agachar |
+| Mouse esquerdo / F | Ataque normal / combo |
+| Mouse direito | Esquiva (Happidoh/Form); segurar para guarda (Forty) |
+| E / mouse central | Habilidade secundária |
+| Q | Esquiva (todos) |
+| Shift (segurar) | Guarda frontal (todos) |
+| Esc / M | Pausa / áudio |
 
 ## v0.08.2 — Identidade visual de Aurenval
 
