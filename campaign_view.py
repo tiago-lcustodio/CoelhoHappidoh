@@ -1,0 +1,109 @@
+"""Apresentação do mapa; regras de desbloqueio pertencem a campaign."""
+from pathlib import Path
+import pygame
+from constants import GOLD, WHITE, UI_BORDER, STAGE_INFO
+
+
+class CampaignView:
+    def __init__(self):
+        self.rect = pygame.Rect(22, 84, 900, 600)
+        self.start_rect = pygame.Rect(950, 630, 308, 44)
+        self.title = pygame.font.SysFont("georgia", 30, bold=True)
+        self.heading = pygame.font.SysFont("georgia", 23, bold=True)
+        self.body = pygame.font.SysFont("georgia", 18)
+        self.small = pygame.font.SysFont("georgia", 15)
+        self.marker = pygame.font.SysFont("consolas", 17, bold=True)
+        self.art = pygame.image.load(str(Path(__file__).resolve().parent / "art" / "oleakia.png")).convert()
+        self.stage_info = {s["id"]: s for s in STAGE_INFO}
+
+    def point(self, xy):
+        return self.rect.x + xy[0], self.rect.y + xy[1]
+
+    def hit_node(self, campaign, pos):
+        for key, node in campaign.nodes.items():
+            if pygame.Vector2(pos).distance_to(self.point(node.position)) <= 24:
+                return key
+        return None
+
+    def _text(self, screen, value, pos, font=None, color=WHITE):
+        screen.blit((font or self.body).render(value, True, color), pos)
+
+    def _wrap(self, screen, value, x, y, width=282, font=None, color=WHITE):
+        font = font or self.body
+        line = ""
+        for word in value.split():
+            trial = (line + " " + word).strip()
+            if line and font.size(trial)[0] > width:
+                self._text(screen, line, (x, y), font, color)
+                y += font.get_linesize() + 3
+                line = word
+            else:
+                line = trial
+        if line:
+            self._text(screen, line, (x, y), font, color)
+            y += font.get_linesize() + 3
+        return y
+
+    def draw(self, screen, campaign):
+        screen.fill((20, 26, 34))
+        self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
+        self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
+        screen.blit(self.art, self.rect)
+        pygame.draw.rect(screen, UI_BORDER, self.rect, 2)
+        for route in campaign.routes:
+            points = [self.point(p) for p in (campaign.nodes[route.source].position, *route.bends, campaign.nodes[route.target].position)]
+            unlocked = route.source in campaign.completed and campaign.available(route.target)
+            color = (84, 132, 112) if route.target in campaign.completed and unlocked else (240, 193, 87) if unlocked else (122, 107, 93)
+            pygame.draw.lines(screen, (65, 52, 43), False, points, 7 if unlocked else 4)
+            pygame.draw.lines(screen, color, False, points, 4 if unlocked else 2)
+        for key, node in campaign.nodes.items():
+            x, y = self.point(node.position)
+            status = campaign.status(key)
+            col = {"locked": (115, 110, 103), "open": (238, 190, 83), "complete": (82, 155, 123)}[status]
+            if key == campaign.focus:
+                pygame.draw.circle(screen, (255, 242, 173), (x, y), 25, 3)
+            pygame.draw.circle(screen, (65, 46, 34), (x, y), 18)
+            if node.fortress:
+                pygame.draw.rect(screen, (65, 46, 34), (x-15, y-17, 30, 14))
+                for dx in (-12, 0, 12):
+                    pygame.draw.rect(screen, col, (x+dx-3, y-19, 6, 10))
+            pygame.draw.circle(screen, col, (x, y), 14)
+            num = self.marker.render(str(node.stage_id), True, (32, 32, 33))
+            screen.blit(num, num.get_rect(center=(x,y)))
+            label = self.small.render(node.short_name, True, (51, 37, 28))
+            lx, ly = node.label_offset
+            box = label.get_rect(center=(x+lx, y+ly)).inflate(8, 4)
+            pygame.draw.rect(screen, (239, 218, 170), box, border_radius=3)
+            screen.blit(label, label.get_rect(center=box.center))
+        panel = pygame.Rect(936, 84, 336, 600)
+        pygame.draw.rect(screen, (28, 35, 44), panel, border_radius=10)
+        pygame.draw.rect(screen, UI_BORDER, panel, 1, border_radius=10)
+        x = 952
+        self._text(screen, f"Exploradas: {len(campaign.completed)}/{len(campaign.nodes)}", (x, 99), self.small, GOLD)
+        self._text(screen, f"Pontuação: {campaign.total_score}", (x, 121), self.small)
+        pygame.draw.line(screen, UI_BORDER, (x, 150), (1256, 150))
+        node = campaign.nodes[campaign.focus]
+        status = campaign.status(node.id)
+        stage = self.stage_info.get(node.stage_id, {})
+        y = self._wrap(screen, f"{node.stage_id}. {stage.get('name', node.short_name)}", x, 164, 304, self.heading, GOLD)
+        y = self._wrap(screen, node.region + (" • Fortaleza" if node.fortress else ""), x, y+6, 304, self.small, (186, 204, 216))
+        y = self._wrap(screen, {"open":"Disponível", "complete":"Concluída • revisitar", "locked":"Bloqueada"}[status], x, y+8, 304, self.body, (137,205,170) if status=="complete" else GOLD if status=="open" else (193,184,168))
+        y = self._wrap(screen, node.description, x, y+8, 304)
+        if status == "locked":
+            required = [campaign.nodes[k].short_name for k in campaign.incoming[node.id]]
+            join = " e " if node.requires_all else " ou "
+            y = self._wrap(screen, "Conclua: " + join.join(required), x, y+10, 304, self.small, GOLD)
+        elif status == "complete":
+            y = self._wrap(screen, f"Recorde: {campaign.records[node.id]} pontos", x, y+10, 304, self.small)
+        if campaign.outgoing[node.id]:
+            exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id]]
+            y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)
+        if campaign.finished:
+            self._wrap(screen, "Arco provisório concluído! Você pode explorar as rotas restantes.", x, max(y+12, 507), 304, self.small, GOLD)
+        for index, (label,col) in enumerate((("Bloqueada",(115,110,103)),("Disponível",(238,190,83)),("Concluída",(82,155,123)))):
+            xx = x + index*103
+            pygame.draw.circle(screen,col,(xx+5,607),5)
+            self._text(screen,label,(xx+13,598),self.small)
+        pygame.draw.rect(screen, (90, 76, 43) if status=="locked" else (156, 111, 43), self.start_rect, border_radius=6)
+        btn = self.body.render("Bloqueada" if status=="locked" else "Revisitar fase" if status=="complete" else "Entrar na fase", True, WHITE)
+        screen.blit(btn,btn.get_rect(center=self.start_rect.center))

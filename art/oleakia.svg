@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="600" viewBox="0 0 900 600">
+<defs>
+ <linearGradient id="sea" x2=".8" y2="1"><stop stop-color="#9ab8b3"/><stop offset=".56" stop-color="#6e9b9e"/><stop offset="1" stop-color="#477780"/></linearGradient>
+ <linearGradient id="land" x2=".8" y2="1"><stop stop-color="#ecd9ae"/><stop offset=".48" stop-color="#d8bd8c"/><stop offset="1" stop-color="#c3a171"/></linearGradient>
+ <linearGradient id="forest" x2=".6" y2="1"><stop stop-color="#617e54"/><stop offset="1" stop-color="#405e47"/></linearGradient>
+ <pattern id="grain" width="35" height="31" patternUnits="userSpaceOnUse"><path d="M2 6l4 1m17 13 5 1M10 28l3-1" stroke="#665641" stroke-opacity=".12" stroke-width="1" fill="none"/><circle cx="17" cy="5" r="1" fill="#a58a5c" opacity=".15"/></pattern>
+ <path id="oleakia" d="M-12-12H411 C418 20 429 41 445 60 L452 76 466 106 C474 132 438 147 432 173 C425 200 455 227 469 252 C485 281 518 302 543 325 Q568 347 561 369 Q562 390 537 401 Q510 423 476 418 Q438 418 410 395 Q385 386 362 359 Q343 335 313 325 Q279 312 255 293 Q221 282 194 266 Q171 250 141 250 Q102 247 75 236 L-12 218Z"/>
+ <path id="south" d="M-12 473 Q55 453 86 456 Q134 444 158 452 Q191 432 225 448 Q267 438 301 456 Q341 465 364 470 Q399 478 417 497 Q458 503 486 521 Q520 534 557 537 Q573 545 572 566 L564 610H-12Z"/>
+ <path id="isle" d="M606 428 Q619 418 634 426 Q646 433 649 447 L644 457 Q661 478 652 493 L642 501 Q644 520 628 529 Q613 522 607 506 L595 492 Q589 476 600 465 L593 448Z"/>
+ <path id="east" d="M787 351 Q806 337 832 340 L853 322 877 330 912 322 V612H787 Q776 571 777 548 Q755 525 755 504 Q733 492 733 473 Q710 452 727 438 Q739 422 761 427 Q771 408 765 390Z"/>
+ <clipPath id="mainclip"><use xlink:href="#oleakia"/></clipPath>
+ <g id="tree" stroke="#3e5140" stroke-width=".9" stroke-linejoin="round"><path d="M0 0 0 9" stroke="#765c3b" stroke-width="1.5"/><path d="M0-13-7-3-4-3-9 4-5 5 0 3 5 5 9 4 4-3 7-3Z" fill="url(#forest)"/><path d="M0-12-4-3-2-3-5 3 0 2" fill="none" stroke="#96a071" opacity=".8"/></g>
+ <g id="hill"><path d="M-17 9Q-6-2 0-13Q10-5 19 9" fill="#b29a75" stroke="#88714f" stroke-width="1.2"/><path d="M0-13-4 0-9 8 0 6 5 8 8 8" fill="#e5d1a4" opacity=".7"/><path d="M0-10 6-1 13 6" stroke="#947951" fill="none"/></g>
+ <g id="wave"><path d="M-19 0q5-4 10 0t10 0 10 0t10 0" stroke="#d6e0cf" stroke-width="1" opacity=".62" fill="none"/><path d="M-10 6q5-2 10 0t10 0" stroke="#466e79" stroke-width=".8" opacity=".65" fill="none"/></g>
+</defs>
+<rect width="900" height="600" fill="url(#sea)"/>
+<!-- Coastal contours / shelf tint. -->
+<g fill="none" stroke-linejoin="round" opacity=".42">
+ <use xlink:href="#oleakia" stroke="#d3d7bd" stroke-width="19"/><use xlink:href="#south" stroke="#d3d7bd" stroke-width="19"/><use xlink:href="#isle" stroke="#d3d7bd" stroke-width="17"/><use xlink:href="#east" stroke="#d3d7bd" stroke-width="19"/>
+</g>
+<g fill="url(#land)" stroke="#4c625d" stroke-width="3.2" stroke-linejoin="round">
+ <use xlink:href="#oleakia"/><use xlink:href="#south"/><use xlink:href="#isle"/><use xlink:href="#east"/>
+</g>
+<g fill="url(#grain)"><use xlink:href="#oleakia"/><use xlink:href="#south"/><use xlink:href="#isle"/><use xlink:href="#east"/></g>
+<g clip-path="url(#mainclip)">
+ <path d="M36 8Q98 37 155 72T225 142Q230 183 269 216T321 301Q238 272 210 237T94 202L0 174V0Z" fill="#9a9d72" opacity=".35"/>
+ <path d="M235 125Q294 119 334 169T381 253Q362 304 311 302Q271 292 250 259Q214 230 217 188Z" fill="#607e59" opacity=".34" stroke="#607851" stroke-width="2"/>
+ <path d="M409 310Q474 302 532 338Q565 363 538 394Q480 426 435 388Z" fill="#e8d5a3" opacity=".7"/>
+ <path d="M420 337Q468 328 519 351M429 353Q477 340 536 366M450 375Q487 362 533 381" stroke="#b19867" stroke-width="1.1" fill="none" opacity=".7"/>
+ <!-- Regional boundaries from the reference, schematic rather than territorial claims. -->
+ <path d="M160 0Q165 55 204 87Q232 112 224 146L189 165M222 146Q270 128 310 127Q355 120 432 173" fill="none" stroke="#92764f" stroke-width="1.6" stroke-dasharray="5 5" opacity=".75"/>
+ <path d="M126 44Q188 63 205 102T275 140Q328 142 362 163L414 189" fill="none" stroke="#a78d64" stroke-width="2.2" stroke-dasharray="2.5 5"/>
+</g>
+<!-- Hand drawn trees and relief; insertion marker for deterministic decorative map symbols. -->
+<use xlink:href="#tree" transform="translate(251 174) scale(1.01)"/>
+<use xlink:href="#tree" transform="translate(280 171) scale(1.13)"/>
+<use xlink:href="#tree" transform="translate(299 178) scale(0.82)"/>
+<use xlink:href="#tree" transform="translate(310 174) scale(0.97)"/>
+<use xlink:href="#tree" transform="translate(236 196) scale(0.91)"/>
+<use xlink:href="#tree" transform="translate(253 188) scale(0.94)"/>
+<use xlink:href="#tree" transform="translate(273 195) scale(1.10)"/>
+<use xlink:href="#tree" transform="translate(296 191) scale(1.11)"/>
+<use xlink:href="#tree" transform="translate(313 190) scale(0.83)"/>
+<use xlink:href="#tree" transform="translate(335 189) scale(0.90)"/>
+<use xlink:href="#tree" transform="translate(238 208) scale(1.05)"/>
+<use xlink:href="#tree" transform="translate(253 207) scale(0.94)"/>
+<use xlink:href="#tree" transform="translate(270 210) scale(1.13)"/>
+<use xlink:href="#tree" transform="translate(291 210) scale(0.83)"/>
+<use xlink:href="#tree" transform="translate(310 211) scale(1.14)"/>
+<use xlink:href="#tree" transform="translate(335 208) scale(0.85)"/>
+<use xlink:href="#tree" transform="translate(235 230) scale(0.80)"/>
+<use xlink:href="#tree" transform="translate(260 229) scale(1.12)"/>
+<use xlink:href="#tree" transform="translate(294 225) scale(1.03)"/>
+<use xlink:href="#tree" transform="translate(313 227) scale(0.96)"/>
+<use xlink:href="#tree" transform="translate(330 227) scale(1.01)"/>
+<use xlink:href="#tree" transform="translate(235 246) scale(0.90)"/>
+<use xlink:href="#tree" transform="translate(259 250) scale(0.90)"/>
+<use xlink:href="#tree" transform="translate(270 246) scale(0.80)"/>
+<use xlink:href="#tree" transform="translate(298 250) scale(1.05)"/>
+<use xlink:href="#tree" transform="translate(318 242) scale(1.15)"/>
+<use xlink:href="#tree" transform="translate(236 262) scale(0.90)"/>
+<use xlink:href="#tree" transform="translate(258 260) scale(1.00)"/>
+<use xlink:href="#tree" transform="translate(271 268) scale(0.87)"/>
+<use xlink:href="#tree" transform="translate(292 266) scale(0.93)"/>
+<use xlink:href="#tree" transform="translate(314 262) scale(1.06)"/>
+<use xlink:href="#tree" transform="translate(333 268) scale(0.89)"/>
+<use xlink:href="#tree" transform="translate(261 279) scale(0.85)"/>
+<use xlink:href="#tree" transform="translate(276 278) scale(0.86)"/>
+<use xlink:href="#tree" transform="translate(290 278) scale(1.00)"/>
+<use xlink:href="#tree" transform="translate(312 283) scale(0.91)"/>
+<use xlink:href="#hill" transform="translate(41 40) scale(0.84)"/>
+<use xlink:href="#hill" transform="translate(68 55) scale(1.02)"/>
+<use xlink:href="#hill" transform="translate(85 34) scale(0.95)"/>
+<use xlink:href="#hill" transform="translate(112 55) scale(0.96)"/>
+<use xlink:href="#hill" transform="translate(143 67) scale(1.12)"/>
+<use xlink:href="#hill" transform="translate(153 113) scale(0.76)"/>
+<use xlink:href="#hill" transform="translate(181 125) scale(0.86)"/>
+<use xlink:href="#hill" transform="translate(205 145) scale(0.88)"/>
+<use xlink:href="#hill" transform="translate(83 189) scale(1.13)"/>
+<use xlink:href="#hill" transform="translate(115 200) scale(0.79)"/>
+<use xlink:href="#hill" transform="translate(143 212) scale(1.01)"/>
+<use xlink:href="#hill" transform="translate(75 530) scale(1.20)"/>
+<use xlink:href="#hill" transform="translate(111 512) scale(1.19)"/>
+<use xlink:href="#hill" transform="translate(143 527) scale(1.11)"/>
+<use xlink:href="#hill" transform="translate(190 503) scale(1.10)"/>
+<use xlink:href="#hill" transform="translate(226 518) scale(0.88)"/>
+<use xlink:href="#hill" transform="translate(268 533) scale(1.13)"/>
+<use xlink:href="#hill" transform="translate(315 510) scale(0.81)"/>
+<use xlink:href="#hill" transform="translate(813 483) scale(1.11)"/>
+<use xlink:href="#hill" transform="translate(840 470) scale(0.78)"/>
+<use xlink:href="#hill" transform="translate(858 451) scale(0.96)"/>
+<use xlink:href="#wave" transform="translate(56 311)"/>
+<use xlink:href="#wave" transform="translate(114 339)"/>
+<use xlink:href="#wave" transform="translate(242 359)"/>
+<use xlink:href="#wave" transform="translate(348 432)"/>
+<use xlink:href="#wave" transform="translate(435 455)"/>
+<use xlink:href="#wave" transform="translate(660 135)"/>
+<use xlink:href="#wave" transform="translate(593 269)"/>
+<use xlink:href="#wave" transform="translate(685 365)"/>
+<use xlink:href="#wave" transform="translate(864 260)"/>
+<use xlink:href="#wave" transform="translate(842 310)"/>
+<use xlink:href="#wave" transform="translate(670 550)"/>
+<use xlink:href="#wave" transform="translate(700 502)"/>
+<use xlink:href="#wave" transform="translate(63 400)"/>
+<use xlink:href="#wave" transform="translate(306 405)"/>
+<g stroke="#887157" fill="none" stroke-width="1.1" opacity=".72"><path d="M43 477Q95 466 139 474T243 473 331 486 404 510"/><path d="M775 433Q790 460 788 485L807 534"/></g>
+<!-- Settlements named on the reference. -->
+<g fill="#933f35" stroke="#f1d6a5" stroke-width="1.5">
+ <circle cx="338" cy="50" r="4"/><circle cx="400" cy="103" r="4"/>
+ <circle cx="378" cy="523" r="4"/><circle cx="553" cy="558" r="4"/><circle cx="757" cy="452" r="4"/>
+</g>
+<g font-family="Georgia,DejaVu Serif,serif" font-size="12" fill="#523d2c">
+ <text x="348" y="49">Jun Daixo</text><text x="409" y="105">Trogu</text>
+ <text x="348" y="539">Edramil</text><text x="500" y="577">Mirasse</text><text x="765" y="446">Nhal-Sular</text>
+</g>
+<g font-family="Georgia,DejaVu Serif,serif" fill="#564330" text-anchor="middle" letter-spacing="2" font-weight="bold">
+ <text x="102" y="103" font-size="25">RACIA</text>
+ <text x="329" y="91" font-size="26">CAVIA</text>
+ <text x="337" y="168" font-size="29">OLEAKIA</text>
+ <text x="270" y="296" font-size="12" letter-spacing=".7">BOSQUE DE AURENVAL</text>
+ <text x="183" y="559" font-size="17">THAELORIEN</text>
+ <text x="814" y="538" font-size="17">SULARIEN</text>
+ <text x="627" y="419" font-size="15">NOGARD</text>
+</g>
+<g font-family="Georgia,DejaVu Serif,serif" fill="#365e63" font-style="italic" text-anchor="middle">
+ <text x="659" y="220" font-size="23" letter-spacing="1">Mar de Lombonia</text>
+ <text x="206" y="403" font-size="18" letter-spacing=".6">Mar das Espadas</text>
+</g>
+<!-- Compass, simple original nautical ornament. -->
+<g transform="translate(824 77)" stroke="#3e6064" fill="none"><circle r="37" stroke-width="1.4"/><circle r="26" stroke-width=".8"/><path d="M0-38 8-8 38 0 8 8 0 38-8 8-38 0-8-8Z" stroke-width="1.2"/><path d="M0-38 8-8 0 0-8-8Z M38 0 8 8 0 0 8-8Z M0 38-8 8 0 0 8 8Z M-38 0-8-8 0 0-8 8Z" fill="#f1d8a5"/><path d="M0-38 0 0 8-8Z M38 0 0 0 8 8Z M0 38 0 0-8 8Z M-38 0 0 0-8-8Z" fill="#486d6e"/><circle r="3" fill="#3e6064"/></g>
+<g font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#365e63" text-anchor="middle"><text x="824" y="31">N</text><text x="824" y="127">S</text><text x="774" y="81">O</text><text x="875" y="81">L</text></g>
+<!-- Small decorative ship in eastern sea, not part of the route. -->
+<g transform="translate(737 310)" stroke="#5d6e66" stroke-width="1.2" opacity=".82"><path d="M-26 16 27 16 17 24-17 24Z" fill="#9b7950"/><path d="M-1-27 0 16" stroke="#5d5144" stroke-width="2"/><path d="M-3-24-3 12-22 12Z M3-22 23 10 3 12Z" fill="#e5d9b3"/><path d="M0-27 14-23 0-19Z" fill="#976751"/></g>
+<rect x="4" y="4" width="892" height="592" rx="2" fill="none" stroke="#4b6a68" stroke-width="2"/>
+</svg>

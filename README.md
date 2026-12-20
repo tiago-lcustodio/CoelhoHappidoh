@@ -1,4 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.09.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.10.0)
+
+## v0.10.0 — Mapa de campanha
+
+- Mapa vetorial original de Oleakia, com referência ao atlas de Virtude (III Era, ano 788); os nós são locais de gameplay do arco provisório de 786, não novos assentamentos canônicos.
+- Aurenval abre duas alternativas: Clareiras (leste) e Dunas (sul). Qualquer uma libera a travessia do Estreito; a travessia libera a fortaleza na Ilha de Nogard.
+- Navegação por setas/WASD, Tab ou clique; Enter ou botão para entrar na fase. Esc volta ao menu. A seleção de herói continua disponível antes da entrada.
+- Cenas de celebração preservadas; a conclusão retorna ao mapa, inclusive após a fortaleza. É possível revisitar fases e explorar o trajeto ignorado.
+- Pontuação global soma o melhor resultado de cada fase, evitando acumular pontos indefinidamente por repetição. O avanço é mantido durante a sessão; retomada após fechar o jogo será implementada na v0.19.
+- Grafo extensível, aceita pré-requisitos alternativos ou cumulativos. Cinco fases provisórias ainda; recrutamento narrativo na v0.11 e 20 fases iniciais na v0.17.
+- No menu, N inicia nova campanha quando há progresso. Voltar ao mapa pela pausa abandona a tentativa e o checkpoint, sem perder recordes anteriores.
 
 ## v0.09.2 — Travessias, itens e celebração
 

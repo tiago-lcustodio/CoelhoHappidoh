@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.09.2 — Travessias e celebração)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.10.0 — Mapa de campanha)."""
 
 import sys
 from copy import deepcopy
@@ -11,6 +11,8 @@ from constants import (
     CHARACTERS, CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
+from campaign import Campaign
+from campaign_view import CampaignView
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects
 from levels import build_level, draw_background, draw_platform, draw_props, draw_structures
@@ -37,6 +39,10 @@ class Game:
         self.stage_idx = 0
         self.selected_char_idx = 0
         self.total_score = 0
+        self.campaign = Campaign()
+        self.map_view = CampaignView()
+        self.attempt_base_score = 0
+        self.last_reward = 0
         self.level = None
         self.player = None
         self.portrait = None
@@ -62,6 +68,7 @@ class Game:
         char_id = CHAR_ORDER[self.selected_char_idx]
         snapshot = self.checkpoint_snapshot if from_checkpoint else None
         if snapshot is None:
+            self.attempt_base_score = self.total_score
             self.checkpoint_snapshot = None
             self.level = build_level(stage_meta["id"])
             self.respawn_pos = self.level["spawn"]
@@ -86,6 +93,31 @@ class Game:
         self.fade_alpha = 255.0
         self.celebration_t = 0.0
         self.state = "PLAY"
+
+    def enter_map_node(self):
+        key = self.campaign.focus
+        if not self.campaign.available(key):
+            return False
+        stage_id = self.campaign.nodes[key].stage_id
+        self.stage_idx = next(i for i, stage in enumerate(STAGE_INFO) if stage["id"] == stage_id)
+        self.checkpoint_snapshot = None
+        self.sounds.play("select")
+        self.state = "SELECT"
+        return True
+
+    def return_to_map(self, after_clear=False):
+        key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
+        self.campaign.focus = self.campaign.next_focus(key) if after_clear else key
+        self.checkpoint_snapshot = None
+        self.sounds.set_rain_volume(0.0)
+        self.state = "MAP"
+
+    def new_campaign(self):
+        self.campaign = Campaign()
+        self.total_score = 0
+        self.stage_idx = self.selected_char_idx = 0
+        self.checkpoint_snapshot = None
+        self.state = "MAP"
 
     def capture_checkpoint(self):
         """Retrato consistente: cenário, itens, inimigos e pontuação."""
@@ -130,7 +162,25 @@ class Game:
                 if self.state == "TITLE":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
-                        self.state = "SELECT"
+                        self.state = "MAP"
+                    elif ev.key == pygame.K_n and self.campaign.completed:
+                        self.new_campaign()
+                elif self.state == "MAP":
+                    directions = {
+                        pygame.K_LEFT: (-1,0), pygame.K_a: (-1,0),
+                        pygame.K_RIGHT: (1,0), pygame.K_d: (1,0),
+                        pygame.K_UP: (0,-1), pygame.K_w: (0,-1),
+                        pygame.K_DOWN: (0,1), pygame.K_s: (0,1),
+                    }
+                    if ev.key in directions:
+                        self.campaign.move(*directions[ev.key])
+                        self.sounds.play("select")
+                    elif ev.key == pygame.K_TAB:
+                        self.campaign.cycle(-1 if ev.mod & pygame.KMOD_SHIFT else 1)
+                    elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.enter_map_node()
+                    elif ev.key == pygame.K_ESCAPE:
+                        self.state = "TITLE"
                 elif self.state == "SELECT":
                     if ev.key in (pygame.K_LEFT, pygame.K_a):
                         self.selected_char_idx = (self.selected_char_idx - 1) % len(CHAR_ORDER)
@@ -141,6 +191,8 @@ class Game:
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
                         self.start_stage(False)
+                    elif ev.key == pygame.K_ESCAPE:
+                        self.return_to_map()
                 elif self.state == "PLAY":
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if self.player.try_jump(self.sounds, self.collision_platforms()):
@@ -172,23 +224,27 @@ class Game:
                         elif self.pause_idx == 1:
                             self.start_stage(False)
                         else:
-                            self.state = "SELECT"
+                            self.return_to_map()
                 elif self.state == "STAGE_CLEAR":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
-                        self.stage_idx += 1
-                        self.state = "VICTORY" if self.stage_idx >= len(STAGE_INFO) else "SELECT"
-                elif self.state in ("GAME_OVER", "VICTORY"):
-                    if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.return_to_map(True)
+                elif self.state == "GAME_OVER":
+                    if ev.key == pygame.K_ESCAPE:
+                        self.return_to_map()
+                    elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
-                        if self.state == "VICTORY":
-                            self.stage_idx = 0
-                            self.total_score = 0
-                            self.state = "SELECT"
-                        elif self.state == "GAME_OVER" and self.level and self.level["checkpoint_active"]:
+                        if self.level and self.checkpoint_snapshot is not None:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
+            if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "MAP" and ev.button == 1:
+                node = self.map_view.hit_node(self.campaign, ev.pos)
+                if node is not None:
+                    self.campaign.focus = node
+                    self.sounds.play("select")
+                elif self.map_view.start_rect.collidepoint(ev.pos):
+                    self.enter_map_node()
             if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "PLAY":
                 if ev.button == 1:
                     self.player.try_attack(self.projectiles, self.sounds)
@@ -201,7 +257,9 @@ class Game:
         if self.state != "PLAY":
             return
         p = self.player
-        self.total_score = p.score + 500
+        key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
+        self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
+        self.total_score = self.campaign.total_score
         self.sounds.play("stage_clear")
         self.sounds.set_rain_volume(0.0)
         self.projectiles.clear()
@@ -432,7 +490,7 @@ class Game:
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
         d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • Mouse Dir. especial • E secundário • Q esquiva • Shift guarda", True, (205, 200, 185))
-        p = self.f_ui.render("Pressione ENTER para iniciar", True, WHITE)
+        p = self.f_ui.render("ENTER para abrir o mapa" + ("  •  N: nova campanha" if self.campaign.completed else ""), True, WHITE)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 195))
         self.screen.blit(s, (WIDTH // 2 - s.get_width() // 2, 275))
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
@@ -449,7 +507,7 @@ class Game:
         self.screen.fill((20, 24, 32))
         hdr = self.f_sub.render(f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
-        sub = self.f_ui.render("Escolha seu herói (← / → ou A / D) e pressione ENTER", True, WHITE)
+        sub = self.f_ui.render("Escolha seu herói (← / → ou A / D) • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
         for i, cid in enumerate(CHAR_ORDER):
             c = CHARACTERS[cid]
@@ -609,7 +667,7 @@ class Game:
         self.screen.blit(ov, (0, 0))
         t = self.f_title.render("PAUSA", True, GOLD)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 210))
-        for i, opt in enumerate(["Continuar", "Reiniciar Fase", "Trocar Herói"]):
+        for i, opt in enumerate(["Continuar", "Reiniciar Fase", "Voltar ao mapa"]):
             col = GOLD if i == self.pause_idx else WHITE
             lbl = self.f_sub.render(("> " if i == self.pause_idx else "  ") + opt, True, col)
             self.screen.blit(lbl, (WIDTH // 2 - lbl.get_width() // 2, 310 + i * 54))
@@ -637,6 +695,8 @@ class Game:
 
             if self.state == "TITLE":
                 self.draw_title()
+            elif self.state == "MAP":
+                self.map_view.draw(self.screen, self.campaign)
             elif self.state == "SELECT":
                 self.draw_select()
             elif self.state in ("PLAY","CELEBRATE"):
@@ -649,20 +709,13 @@ class Game:
                 st = STAGE_INFO[self.stage_idx]
                 self.draw_overlay(
                     "FASE CONCLUÍDA",
-                    f"{st['name']} — Pontuação total: {self.total_score}",
-                    "Pressione ENTER para avançar"
-                )
-            elif self.state == "VICTORY":
-                self.screen.fill((18, 26, 36))
-                self.draw_overlay(
-                    "VITÓRIA SOBRE NOGARD!",
-                    f"Oleakia resistiu! Pontuação final: {self.total_score}",
-                    "Pressione ENTER para jogar novamente"
+                    f"{st['name']} — +{self.last_reward} pontos • Total: {self.total_score}",
+                    "Pressione ENTER para voltar ao mapa"
                 )
             elif self.state == "GAME_OVER":
                 self.draw_play()
                 sub = "Voltando ao Checkpoint!" if (self.level and self.level["checkpoint_active"]) else "A linha de defesa caiu neste trecho."
-                self.draw_overlay("DERROTA", sub, "Pressione ENTER para tentar novamente")
+                self.draw_overlay("DERROTA", sub, "ENTER tentar novamente • ESC mapa")
 
             pygame.display.flip()
 

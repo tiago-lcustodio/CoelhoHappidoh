@@ -38,3 +38,7 @@ compartilhadas do cache; copiar antes de aplicar efeitos destrutivos.
 Os clipes victory usam state_regions para o rosto frontal e mãos gestuais;
 clip.hide permite ocultar o equipamento durante uma comemoração. Itens
 item_scroll e item_berry são regiões independentes, reutilizadas no cenário/HUD.
+
+## Mapa regional
+
+`oleakia.svg` contém a cartografia vetorial original em 900 × 600; `oleakia.png` é o recurso rasterizado usado pelo Pygame. Os marcadores e caminhos são desenhados por `campaign_view.py`, a partir de coordenadas locais de `campaign.py`. A arte é uma interpretação do mapa de referência, não uma alteração do cânone.
