@@ -20,7 +20,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | 0.11.0 | Recrutamento narrativo e diálogos implementados: Happidoh inicial, Forty ao fim da primeira rota alternativa, Form antes da fase 5 |
 | 0.12.0 | Gerador por segmentos, galerias inferiores transitáveis, mirantes, ruínas, sementes por campanha e recompensas de exploração |
 | 0.13.0 | Lanceiros, infantaria pesada, cavalaria, arqueiros com preparação e chefe com três padrões de ataque |
-| 0.14 | Experiência, níveis e atributos individuais simples |
+| 0.14.0 | XP individual, níveis, atributos, recompensas únicas por evento, HUD e painel do grupo |
 | 0.15 | Inventário leve, equipamentos, consumíveis, moedas, comerciantes e pergaminhos úteis |
 | 0.16 | NPCs, diálogos, missões opcionais, segredos e registros históricos |
 | 0.17 | 20 fases procedurais iniciais, fortaleza com chefe a cada cinco fases |

@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.13.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.14.0)
+
+## v0.14.0 — Evolução dos heróis
+
+- XP individual, independente dos pontos: inimigos (10% da pontuação, mínimo 5), pergaminhos (+15), galerias descobertas (+25) e conclusão (+100).
+- Até dez níveis, metas cumulativas crescentes (nível 2: 160 XP; nível 3: 380 XP). Por nível: Happidoh ganha 5 HP, 1 ataque e 4 stamina; Form, 6 HP, 2 ataque e 3 stamina; Forty, 8 HP, 2 ataque e 3 stamina. Mobilidade, defesa e custos preservados.
+- XP recebido imediatamente em combate e exploração, mantido em derrotas, reinícios e revisitas. Cada herói recebe recompensa de cada evento procedural uma vez por fase/campanha, sem duplicação por checkpoint. Heróis recrutados começam no nível 1 e podem treinar revisitando fases; XP não altera recordes.
+- HUD com nível e barra de XP, efeito visual/sonoro de evolução e resumo ao concluir a fase. P ou botão Grupo no mapa abre as fichas; a seleção de herói exibe os atributos atuais.
+- A progressão permanece na sessão; iniciar uma nova campanha limpa XP. Salvamento em disco, inventário e economia serão desenvolvidos nos próximos marcos. Curva e ganhos provisórios para homologação manual.
 
 ## v0.13.0 — As tropas de Nogard
 

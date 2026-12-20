@@ -8,6 +8,7 @@ import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
 from enemy_design import PROFILES, ADVANCED
+from progression import hero_stats
 import forest_art
 
 
@@ -453,9 +454,10 @@ class Player:
     STAND_H = 72
     CROUCH_H = 46
 
-    def __init__(self, char_id, x, y):
+    def __init__(self, char_id, x, y, level=1):
         self.char_id = char_id
-        self.cfg = CHARACTERS[char_id]
+        self.level = level
+        self.cfg = hero_stats(char_id, level)
         self.pos_x = float(x)
         self.pos_y = float(y)
         self.rect = pygame.Rect(int(x), int(y), 40, self.STAND_H)
@@ -502,6 +504,21 @@ class Player:
         self.melee_hitbox = None
         self.melee_targets = set()
         self.riding_platform = None
+
+    def apply_level(self, level):
+        """Aumenta os tetos sem restaurar toda a vida/energia nem ressuscitar."""
+        if level <= self.level:
+            return
+        cfg = hero_stats(self.char_id, level)
+        if self.hp > 0:
+            self.hp += cfg["hp"] - self.max_hp
+        self.stamina += cfg["stamina"] - self.max_stamina
+        self.max_hp = cfg["hp"]
+        self.max_stamina = float(cfg["stamina"])
+        self.cfg = cfg
+        self.level = level
+        if self.attack_active <= 0:
+            self.attack_damage = cfg["attack_dmg"]
 
     def _try_stand(self, platforms):
         if not self.crouching:

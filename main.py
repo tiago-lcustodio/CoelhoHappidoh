@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.13.0 — As tropas de Nogard)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.14.0 — Evolução dos heróis)."""
 
 import sys
 from copy import deepcopy
@@ -12,6 +12,7 @@ from constants import (
 )
 from audio import SoundManager
 from campaign import Campaign
+from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 from campaign_view import CampaignView
 from dialogue_view import DialogueView
 from assets import configure_assets, get_assets, make_portrait
@@ -49,6 +50,8 @@ class Game:
         self.dialogue_return = None
         self.attempt_base_score = 0
         self.last_reward = 0
+        self.attempt_xp = 0
+        self.level_up_timer = 0.0
         self.level = None
         self.player = None
         self.portrait = None
@@ -76,6 +79,7 @@ class Game:
         snapshot = self.checkpoint_snapshot if from_checkpoint else None
         if snapshot is None:
             self.attempt_base_score = self.total_score
+            self.attempt_xp = 0
             self.checkpoint_snapshot = None
             self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]))
             self.respawn_pos = self.level["spawn"]
@@ -85,7 +89,8 @@ class Game:
             self.level = deepcopy(snapshot["level"])
             self.respawn_pos = snapshot["pos"]
         sx, sy = self.respawn_pos
-        self.player = Player(char_id, sx, sy)
+        self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id))
+        self.level_up_timer = 0.0
         self.player.score = snapshot["score"] if snapshot else self.total_score
         self.player.scrolls = snapshot["scrolls"] if snapshot else 0
         self.portrait = make_portrait(char_id, 52)
@@ -161,6 +166,22 @@ class Game:
         self.checkpoint_snapshot = None
         self.open_dialogue(None, "MAP")
 
+    def award_xp(self, event, amount, x=None, y=None):
+        p = self.player
+        result = self.campaign.progress.award(p.char_id, self.level["stage_id"], event, amount)
+        if not result.amount:
+            return result
+        self.attempt_xp += result.amount
+        self.floating_texts.append(FloatingText(
+            p.rect.centerx if x is None else x, p.rect.top - 40 if y is None else y,
+            f"+{result.amount} XP", (145, 220, 214), 1.15))
+        if result.new_level > result.old_level:
+            p.apply_level(result.new_level)
+            self.level_up_timer = 2.8
+            self.sounds.play("level_up")
+            self.spawn_burst(p.rect.centerx, p.rect.centery, GOLD, 28)
+        return result
+
     def capture_checkpoint(self):
         """Retrato consistente: cenário, itens, inimigos e pontuação."""
         self.checkpoint_snapshot = {
@@ -221,8 +242,13 @@ class Game:
                         self.campaign.cycle(-1 if ev.mod & pygame.KMOD_SHIFT else 1)
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.enter_map_node()
+                    elif ev.key == pygame.K_p:
+                        self.state = "PARTY"
                     elif ev.key == pygame.K_ESCAPE:
                         self.state = "TITLE"
+                elif self.state == "PARTY":
+                    if ev.key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN):
+                        self.state = "MAP"
                 elif self.state == "DIALOGUE":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.advance_dialogue()
@@ -297,6 +323,8 @@ class Game:
                 if node is not None:
                     self.campaign.focus = node
                     self.sounds.play("select")
+                elif self.map_view.party_rect.collidepoint(ev.pos):
+                    self.state = "PARTY"
                 elif self.map_view.start_rect.collidepoint(ev.pos):
                     self.enter_map_node()
             if ev.type == pygame.MOUSEBUTTONDOWN and self.state == "PLAY":
@@ -314,6 +342,7 @@ class Game:
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
+        self.award_xp("clear", CLEAR_XP)
         self.sounds.play("stage_clear")
         self.sounds.set_rain_volume(0.0)
         self.projectiles.clear()
@@ -383,6 +412,7 @@ class Game:
 
         if self.hint_timer > 0:
             self.hint_timer -= dt
+        self.level_up_timer = max(0.0, self.level_up_timer - dt)
 
         for mp in self.level["moving_plats"]:
             mp.update(dt)
@@ -404,6 +434,7 @@ class Game:
             discovered = self.level.setdefault("discovered_tunnels",set())
             if tunnel["index"] not in discovered:
                 discovered.add(tunnel["index"])
+                self.award_xp(f'tunnel:{tunnel["index"]}', TUNNEL_XP)
                 self.floating_texts.append(FloatingText(self.player.rect.centerx,self.player.rect.top-8,
                                                         tunnel["name"], GOLD, 1.6))
         for hz in self.level["hazards"]:
@@ -452,6 +483,7 @@ class Game:
                     if pk.kind == "scroll":
                         self.player.scrolls += 1
                         self.player.score += 100
+                        self.award_xp(getattr(pk, "xp_key", None), SCROLL_XP, pk.rect.centerx, pk.rect.top-28)
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GOLD, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, "+100", GOLD))
                     else:
@@ -483,6 +515,7 @@ class Game:
                             pr.life = 0
                         if dead:
                             self.player.score += en.pts
+                            self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
                             self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -515,6 +548,7 @@ class Game:
                 self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
                 if dead:
                     self.player.score += en.pts
+                    self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                     self.sounds.play("kill")
                     self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
                     self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -564,19 +598,19 @@ class Game:
             spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
             self.screen.blit(spr, (WIDTH // 2 - (len(party)-1)*175//2 - 70 + i*175, 495))
 
-    def draw_select(self):
+    def draw_select(self, party_only=False):
         st = STAGE_INFO[self.stage_idx]
         self.screen.fill((20, 24, 32))
-        hdr = self.f_sub.render(f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
+        hdr = self.f_sub.render("Evolução do grupo" if party_only else f"Fase {st['id']}/{len(STAGE_INFO)}: {st['name']} — {st['subtitle']}", True, GOLD)
         self.screen.blit(hdr, (WIDTH // 2 - hdr.get_width() // 2, 48))
         self.ensure_selected_hero()
-        sub = self.f_ui.render("Escolha um membro do grupo (← / → ou clique) • ENTER jogar • ESC mapa", True, WHITE)
+        sub = self.f_ui.render("XP individual • ESC ou P para voltar" if party_only else "Escolha um membro do grupo (← / → ou clique) • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
         for i, cid in enumerate(CHAR_ORDER):
-            c = CHARACTERS[cid]
+            c = self.campaign.progress.stats(cid)
             card = pygame.Rect(95 + i * 372, 155, 345, 465)
             unlocked = cid in self.campaign.story.party
-            selected = unlocked and (i == self.selected_char_idx)
+            selected = not party_only and unlocked and (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
             pygame.draw.rect(self.screen, GOLD if selected else (96, 88, 72), card, 4 if selected else 2, border_radius=12)
             st_anim = "idle_front" if not selected else ("attack" if (int(self.time_s * 1.5) % 4 == 0) else "idle_front")
@@ -594,20 +628,28 @@ class Game:
                     label = self.f_sm.render(value, True, (157, 159, 164))
                     self.screen.blit(label, (card.centerx-label.get_width()//2, card.y+260+j*30))
                 continue
+            level = self.campaign.progress.level(cid)
+            xp, target = self.campaign.progress.bar(cid)
+            label = f"Nível {level} • XP {xp}/{target}" if level < MAX_LEVEL else f"Nível {level} • Máximo"
+            self.screen.blit(self.f_sm.render(label, True, GOLD), (card.x+28,card.y+214))
+            bar = pygame.Rect(card.x+28,card.y+236,card.width-56,8)
+            pygame.draw.rect(self.screen,(58,59,65),bar,border_radius=4)
+            if xp:
+                pygame.draw.rect(self.screen,TEAL,(bar.x,bar.y,round(bar.width*xp/target),bar.height),border_radius=4)
             for j, ln in enumerate([
                 f"Vida: {c['hp']}",
                 f"Velocidade: {c['speed']}",
                 f"Ataque: {c['attack_dmg']} • Defesa: {int(c['defense']*100)}%",
                 f"Pulos: {c['max_jumps']} • Stamina: {c['stamina']}",
             ]):
-                self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 230 + j * 27))
+                self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 254 + j * 24))
             primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
             for j, ln in enumerate([
                 f"Dir.  {c['special_name']}",
                 primary_cost,
                 f"E  {c['secondary_name']} ({c['secondary_cost']})",
             ]):
-                self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 352 + j * 25))
+                self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
 
     def draw_play(self):
         st = STAGE_INFO[self.stage_idx]
@@ -669,7 +711,7 @@ class Game:
 
         # HUD: recursos e habilidades legíveis sem sobrepor o cenário.
         p = self.player
-        hud_rect = pygame.Rect(16, 14, 454, 140)
+        hud_rect = pygame.Rect(16, 14, 454, 164)
         pygame.draw.rect(self.screen, UI_BG, hud_rect, border_radius=10)
         pygame.draw.rect(self.screen, UI_BORDER, hud_rect, 2, border_radius=10)
         pbox = pygame.Rect(26, 29, 56, 56)
@@ -678,7 +720,7 @@ class Game:
         if self.portrait:
             self.screen.blit(self.portrait, (28, 31))
         pct = max(0,min(100,int(100 * p.rect.centerx / self.level["width"])))
-        self.screen.blit(self.f_ui.render(f"{p.cfg['name']} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
+        self.screen.blit(self.f_ui.render(f"{p.cfg['name']} Nv.{p.level} • Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)", True, GOLD), (92, 22))
 
         def gauge(y, value, maximum, col, label):
             r = pygame.Rect(92, y, 205, 19)
@@ -692,6 +734,11 @@ class Game:
             self.screen.blit(txt, (r.centerx-txt.get_width()//2, r.centery-txt.get_height()//2))
         gauge(49, p.hp, p.max_hp, GREEN if p.hp/p.max_hp > .3 else RED, "Vida")
         gauge(74, p.stamina, p.max_stamina, TEAL if p.stamina >= p.cfg["dodge_cost"] else (155, 108, 50), "Stamina")
+        xp, xp_target = self.campaign.progress.bar(p.char_id)
+        if p.level < MAX_LEVEL:
+            gauge(99, xp, xp_target, (63, 124, 145), "XP")
+        else:
+            self.screen.blit(self.f_sm.render("Nível máximo", True, GOLD), (92, 99))
         icon = get_assets().item_icon("scroll",20)
         if icon:
             self.screen.blit(icon,(307,48))
@@ -713,12 +760,12 @@ class Game:
             primary_ready = dodge_ready
             if p.dash_cd > 0:
                 primary += f" {p.dash_cd:.1f}s"
-        ability(primary, primary_ready, 92, 102)
+        ability(primary, primary_ready, 92, 126)
         secondary = f"E {p.cfg['secondary_name']}"
         secondary += f" {p.secondary_cd:.1f}s" if p.secondary_cd > 0 else f" ({p.cfg['secondary_cost']})"
-        ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 124)
+        ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 148)
         if p.char_id == "forty":
-            ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 102)
+            ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 126)
         boss = next((enemy for enemy in self.level["enemies"] if enemy.kind=="nogard_boss"
                      and abs(enemy.rect.centerx-p.rect.centerx)<850),None)
         if boss:
@@ -737,7 +784,10 @@ class Game:
                 self.screen.blit(hint,(bar.centerx-hint.get_width()//2,bar.bottom+5))
         if p.notice_timer > 0:
             notice = self.f_ui.render(p.combat_notice, True, GOLD)
-            self.screen.blit(notice, (16, 162))
+            self.screen.blit(notice, (16, 188))
+        if self.level_up_timer > 0:
+            toast = self.f_ui.render(f"NÍVEL {p.level}! Vida, ataque e stamina +", True, GOLD)
+            self.screen.blit(toast, (16, 214))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
             for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. especial",
@@ -792,6 +842,8 @@ class Game:
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
             elif self.state == "SELECT":
                 self.draw_select()
+            elif self.state == "PARTY":
+                self.draw_select(party_only=True)
             elif self.state in ("PLAY","CELEBRATE"):
                 self.draw_play()
             elif self.state == "PAUSE":
@@ -802,7 +854,7 @@ class Game:
                 st = STAGE_INFO[self.stage_idx]
                 self.draw_overlay(
                     "FASE CONCLUÍDA",
-                    f"{st['name']} — +{self.last_reward} pontos • Total: {self.total_score}",
+                    f"+{self.last_reward} pontos (total {self.total_score}) • +{self.attempt_xp} XP • Nível {self.player.level}",
                     "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
             elif self.state == "GAME_OVER":

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import math
 import random
 from story import StoryProgress
+from progression import Progression
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,7 @@ class Campaign:
         self.seed = random.SystemRandom().getrandbits(64) if seed is None else int(seed)
         self.records = {}
         self.story = StoryProgress()
+        self.progress = Progression()
         self.focus = start
 
     def seed_for_stage(self, stage_id):

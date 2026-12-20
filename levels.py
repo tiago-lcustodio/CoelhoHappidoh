@@ -199,6 +199,11 @@ def build_level(stage_id, seed=None):
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
         enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,LEVEL_WIDTH-240,diff=diff))
 
+    # Identidades estáveis para recompensas, inclusive após checkpoint/revisita.
+    for i, enemy in enumerate(enemies):
+        enemy.xp_key = f"enemy:{i}"
+    for i, item in enumerate(pickups):
+        item.xp_key = f"pickup:{i}"
     goal = pygame.Rect(LEVEL_WIDTH-120,final_y-104,56,104)
     return {
         "stage_id":stage_id, "width":LEVEL_WIDTH, "ground_y":GROUND_Y, "seed":seed,

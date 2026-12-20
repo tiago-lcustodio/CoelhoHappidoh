@@ -67,6 +67,7 @@ class SoundManager:
         self.sounds["kill"] = self._make_wave(360, 110, 0.20, 0.26, "square", 0.30)
         self.sounds["dash"] = self._make_wave(300, 620, 0.12, 0.16, "triangle", 0.35)
         self.sounds["stage_clear"] = self._make_wave(440, 880, 0.45, 0.25, "triangle")
+        self.sounds["level_up"] = self._make_wave(440, 1320, 0.55, 0.24, "sine")
         self.sounds["select"] = self._make_wave(420, 640, 0.08, 0.18, "sine")
         self.sounds["boss_roar"] = self._make_wave(150, 58, 0.42, 0.32, "square", 0.45)
         self.sounds["thunder"] = self._make_wave(110, 38, 0.72, 0.34, "square", 0.78)
