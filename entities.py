@@ -45,7 +45,7 @@ class FloatingText:
         self.y -= 34.0 * dt
         self.life -= dt
 
-    def draw(self, surf, font, cam_x):
+    def draw(self, surf, font, cam_x, cam_y=0):
         if self.life <= 0:
             return
         alpha = max(0, min(255, int(255 * (self.life / self.max_life))))
@@ -54,7 +54,7 @@ class FloatingText:
         shadow = font.render(self.text, True, (18, 16, 14))
         shadow.set_alpha(alpha)
         sx = int(round(self.x - cam_x)) - txt.get_width() // 2
-        sy = int(round(self.y))
+        sy = int(round(self.y-cam_y))
         surf.blit(shadow, (sx + 1, sy + 1))
         surf.blit(txt, (sx, sy))
 
@@ -77,12 +77,12 @@ class Particle:
         self.vy += self.gravity * dt * 60
         self.life -= dt
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         if self.life <= 0:
             return
         alpha = max(0, min(255, int(255 * (self.life / self.max_life))))
         s = _particle_sprite(self.size,self.color,min(255,round(alpha/16)*16))
-        surf.blit(s, (self.x - int(round(cam_x)) - self.size, self.y - self.size))
+        surf.blit(s, (self.x - int(round(cam_x)) - self.size, self.y - self.size-round(cam_y)))
 
 
 class AmbientMote:
@@ -326,7 +326,7 @@ class CrumblePlatform:
         elif self.state == "fall":
             self.vy = min(14.0, self.vy + 0.55 * dt * 60)
             self.rect.y += int(self.vy * dt * 60)
-            if self.rect.y > 900:
+            if self.rect.y > self.home_y+450:
                 self.state = "gone"
                 self.timer = 3.2
         elif self.state == "gone":
@@ -360,7 +360,7 @@ class FallingHazard:
         elif self.state == "fall":
             self.vy = min(14.0, self.vy + 0.65 * dt * 60)
             self.rect.y += int(self.vy * dt * 60)
-            if self.rect.y > 820:
+            if self.rect.y > self.home_y+450:
                 self.state = "gone"
                 self.timer = 4.0
         elif self.state == "gone":
@@ -370,12 +370,12 @@ class FallingHazard:
                 self.vy = 0.0
                 self.state = "idle"
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         if self.state == "gone":
             return
         dx = random.choice([-2, 2]) if self.state == "warn" else 0
         cx = self.rect.centerx - int(round(cam_x)) + dx
-        cy = self.rect.centery
+        cy = self.rect.centery-round(cam_y)
         if getattr(self,"context",None) == "carga":
             box=pygame.Rect(cx-14,cy-14,28,28)
             pygame.draw.rect(surf,(123,89,54),box,border_radius=2)
@@ -416,9 +416,9 @@ class Projectile:
                 self.life = 0
                 break
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         cx = self.rect.centerx - int(round(cam_x))
-        cy = self.rect.centery
+        cy = self.rect.centery-round(cam_y)
         pygame.draw.circle(surf, self.color, (cx, cy), self.radius)
         pygame.draw.circle(surf, WHITE, (cx, cy), max(2, self.radius // 2))
 
@@ -435,11 +435,11 @@ class Pickup:
         self.t += dt * 3.5
         self.rect.y = int(round(self.base_y + math.sin(self.t) * 4))
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         if self.collected:
             return
         x = self.rect.x - int(round(cam_x))
-        y = self.rect.y
+        y = self.rect.y-round(cam_y)
         if self.kind == 'record':
             pygame.draw.circle(surf, (105,185,190), (x+11,y+11), 15, 2)
             surf.blit(item_symbol('scroll',28),(x-3,y-3))
@@ -891,7 +891,7 @@ class Player:
         sounds.play("hit" if guarded else "hurt")
         return True
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
         facing, state, time = self.facing, self.state, self.state_t
@@ -899,10 +899,10 @@ class Player:
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
         spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
-        draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)
+        draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)
         surf.blit(spr, (draw_x, draw_y))
         cx = self.rect.centerx - int(round(cam_x))
-        cy = self.rect.centery
+        cy = self.rect.centery-round(cam_y)
         if self.blocking or self.guard_flash > 0:
             fx = pygame.Surface((76, 90), pygame.SRCALPHA)
             col = (245, 211, 120, 220) if self.guard_flash > 0 else (154, 210, 209, 130)
@@ -1176,7 +1176,7 @@ class Enemy:
             self.knockback_vx = knock_dir*knock_strength*resistance
         return self.hp <= 0
 
-    def draw(self, surf, cam_x):
+    def draw(self, surf, cam_x, cam_y=0):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
         if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
             visual_state = self.ai_state+"_"+self.attack_pattern
@@ -1194,25 +1194,25 @@ class Enemy:
         if ground_y is not None:
             # Cada silhueta tem uma âncora de pés/patas; hitbox não muda.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
-            y = self.rect.bottom - ground_y
+            y = self.rect.bottom - ground_y-round(cam_y)
         else:
             x = self.rect.x - int(round(cam_x)) - 6
-            y = self.rect.y - 6
+            y = self.rect.y - 6-round(cam_y)
         surf.blit(spr, (x, y))
 
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))
-            pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16),6)
+            pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16-round(cam_y)),6)
             if self.kind in ADVANCED:
                 distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120}.get(self.attack_pattern,50)
                 tip = cx+self.attack_facing*distance
-                y = self.rect.bottom-5
+                y = self.rect.bottom-5-round(cam_y)
                 pygame.draw.line(surf,(211,157,73),(cx,y),(tip,y),2)
                 pygame.draw.polygon(surf,GOLD,[(tip,y),(tip-self.attack_facing*8,y-4),(tip-self.attack_facing*8,y+4)])
 
         if self.hp < self.max_hp:
             bw = self.rect.width + 10
             bx = self.rect.x - int(round(cam_x)) - 5
-            by = self.rect.y - 12
+            by = self.rect.y - 12-round(cam_y)
             pygame.draw.rect(surf, (30, 26, 26), (bx, by, bw, 6))
             pygame.draw.rect(surf, RED, (bx + 1, by + 1, int((bw - 2) * max(0, self.hp / self.max_hp)), 4))

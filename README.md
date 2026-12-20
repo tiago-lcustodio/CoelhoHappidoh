@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.20.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.21.0)
+
+## v0.21.0 — Relevos de Oleakia
+
+- Geração procedural de subidas e descidas em patamares, com direção, ponto de inflexão e altura determinados pela semente. Desníveis crescentes; a partir da fase 6 podem aparecer escarpas com patamar sólido intermediário, chegando a 144 px entre margens sem exigir salto duplo. Vento costeiro limita os vãos inclinados.
+- Câmera vertical suave, com zona neutra; HUD e clima permanecem na tela. Colisões, inimigos, itens, bandeiras, efeitos, suportes e galerias usam coordenadas do mundo. O limite de queda acompanha a profundidade real da fase.
+- Galerias acompanham a altura de seus conveses e mantêm passagens de entrada e saída. Plataformas móveis acompanham a margem mais baixa.
+- Seeds, progresso, módulos, identificadores de recompensas e registros dos saves v0.20.x são preservados; a geometria vertical das fases muda ao entrar novamente. Sem escadas interativas ou cipós ainda (próximo marco).
+- Testes de travessia nos dois sentidos com todos os heróis, múltiplas sementes, compatibilidade de recompensas e câmera vertical.
 
 ## v0.20.1 — Gestos e fluidez
 

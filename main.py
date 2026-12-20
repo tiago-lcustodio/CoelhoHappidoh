@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.20.1 — Gestos e fluidez)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.21.0 — Relevos de Oleakia)."""
 
 import sys
 from copy import deepcopy
@@ -82,6 +82,7 @@ class Game:
         self.motes = []
         self.weather = None
         self.cam_x = 0.0
+        self.cam_y = 0.0
         self.time_s = 0.0
         self.hint_timer = 0.0
         self.hitstop_timer = 0.0
@@ -184,6 +185,7 @@ class Game:
         self.particles = []
         self.floating_texts = []
         self.cam_x = max(0.0, sx - WIDTH / 3.0)
+        self.cam_y = self.player.rect.bottom - 550.0
         self.hint_timer = 8.0
         self.hitstop_timer = 0.0
         self.shake_timer = 0.0
@@ -671,6 +673,13 @@ class Game:
         p.vx = p.vy = 0.0
         self.state = "CELEBRATE"
 
+    def follow_vertical(self, dt):
+        # Zona neutra para que saltos curtos não agitem a câmera.
+        screen_feet = self.player.rect.bottom-self.cam_y
+        target = self.cam_y + (screen_feet-470 if screen_feet<470 else
+                               screen_feet-570 if screen_feet>570 else 0)
+        self.cam_y += (target-self.cam_y)*min(1,dt*9)
+
     def update_celebration(self, dt):
         p = self.player
         self.celebration_t += dt
@@ -695,6 +704,7 @@ class Game:
             if pt.life <= 0:
                 self.particles.remove(pt)
         self.cam_x += (max(0.0,min(self.level["width"]-WIDTH,p.pos_x-WIDTH/3))-self.cam_x)*min(1,dt*10)
+        self.follow_vertical(dt)
         if t >= 1.85 and (p.rect.left > self.level["width"]+90 or t >= 4.2):
             self.state = "STAGE_CLEAR"
 
@@ -785,7 +795,7 @@ class Game:
         if self.player.rect.right > self.level["width"]:
             self.player.rect.right = self.level["width"]
             self.player.pos_x = float(self.player.rect.x)
-        if self.player.rect.top > HEIGHT + 80:
+        if self.player.rect.top > self.level["fall_limit"]:
             self.player.hp = 0
 
         # Checkpoint
@@ -920,6 +930,8 @@ class Game:
         target_cam = max(0.0, min(float(self.level["width"] - WIDTH), self.player.pos_x - WIDTH / 3.0))
         self.cam_x += (target_cam - self.cam_x) * min(1.0, dt * 10.0)
 
+        self.follow_vertical(dt)
+
         boss_alive = any(e.kind == "nogard_boss" for e in self.level["enemies"])
         if self.player.hp > 0 and self.player.rect.colliderect(self.level["goal"]) and not boss_alive:
             self.begin_stage_clear()
@@ -1023,41 +1035,43 @@ class Game:
         st = STAGE_INFO[self.stage_idx]
         shake_ox = random.randint(-self.shake_mag, self.shake_mag) if self.shake_timer > 0 else 0
         shake_cam = self.cam_x + shake_ox
+        cam_y = self.cam_y
 
         draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
-        sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s)
-        draw_structures(self.screen,self.level,st["theme"],shake_cam)
+        sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s,cam_y)
+        draw_structures(self.screen,self.level,st["theme"],shake_cam,cam_y)
         tints = tunnel_platform_tints(self.level)
         for p in self.level["platforms"]:
-            draw_platform(self.screen, p, st["theme"], shake_cam, tint=tints.get(id(p)))
+            draw_platform(self.screen, p, st["theme"], shake_cam, tint=tints.get(id(p)),cam_y=cam_y)
         for mp in self.level["moving_plats"]:
-            draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving")
+            draw_platform(self.screen, mp.rect, st["theme"], shake_cam, tint="moving",cam_y=cam_y)
         for cp in self.level["crumble_plats"]:
             if cp.state != "gone":
                 r = cp.rect.move(cp.shake_x, 0)
-                draw_platform(self.screen, r, st["theme"], shake_cam, tint="crumble")
+                draw_platform(self.screen, r, st["theme"], shake_cam, tint="crumble",cam_y=cam_y)
 
-        draw_props(self.screen, self.level["props"], st["theme"], shake_cam)
+        draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         # Checkpoint
         cp = self.level["checkpoint"]
         cpx = cp.x - int(round(shake_cam))
         fcol = GREEN if self.level["checkpoint_active"] else (120, 118, 128)
-        world_art.flag(self.screen,cpx+10,cp.y,cp.height,fcol,self.time_s)
+        world_art.flag(self.screen,cpx+10,cp.y-round(cam_y),cp.height,fcol,self.time_s)
 
         g = self.level["goal"]
         gx = g.x - int(round(shake_cam))
-        world_art.flag(self.screen,gx+22,g.y,g.height,GOLD,self.time_s,goal=True)
+        world_art.flag(self.screen,gx+22,g.y-round(cam_y),g.height,GOLD,self.time_s,goal=True)
 
         def visible(rect,margin=80):
-            return rect.right>=shake_cam-margin and rect.left<=shake_cam+WIDTH+margin
+            return (rect.right>=shake_cam-margin and rect.left<=shake_cam+WIDTH+margin
+                    and rect.bottom>=cam_y-margin and rect.top<=cam_y+HEIGHT+margin)
         for hz in self.level["hazards"]:
-            if visible(hz.rect):hz.draw(self.screen,shake_cam)
+            if visible(hz.rect):hz.draw(self.screen,shake_cam,cam_y)
         for pk in self.level["pickups"]:
-            if not pk.collected and visible(pk.rect):pk.draw(self.screen,shake_cam)
+            if not pk.collected and visible(pk.rect):pk.draw(self.screen,shake_cam,cam_y)
         npc=self.level.get("npc")
         if npc:
-            r=npc["rect"].move(-int(shake_cam),0)
+            r=npc["rect"].move(-round(shake_cam),-round(cam_y))
             if -100<r.centerx<WIDTH+100:
                 # Pequena lanterna de acampamento e personagem sem colisão.
                 pygame.draw.ellipse(self.screen,(43,39,33),(r.x-20,r.bottom-6,r.width+40,12))
@@ -1071,13 +1085,13 @@ class Game:
                     pygame.draw.rect(self.screen,UI_BG,box,border_radius=5)
                     self.screen.blit(label,label.get_rect(center=box.center))
         for en in self.level["enemies"]:
-            if en.rect.right >= shake_cam - 80 and en.rect.left <= shake_cam + WIDTH + 80:
-                en.draw(self.screen, shake_cam)
+            if visible(en.rect):
+                en.draw(self.screen, shake_cam,cam_y)
         for pr in self.projectiles:
-            if visible(pr.rect):pr.draw(self.screen,shake_cam)
-        self.player.draw(self.screen, shake_cam)
+            if visible(pr.rect):pr.draw(self.screen,shake_cam,cam_y)
+        self.player.draw(self.screen, shake_cam,cam_y)
         for pt in self.particles:
-            if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam)
+            if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam,cam_y)
 
         if not self.low_effects and st["theme"] == "deep_forest":
             forest_art.draw_foreground(self.screen,shake_cam,sheltered)
@@ -1089,7 +1103,7 @@ class Game:
             self.weather.draw(self.screen,sheltered,low_effects=self.low_effects)
         if self.state != "CELEBRATE":
             for ft in self.floating_texts:
-                ft.draw(self.screen, self.f_pop, shake_cam)
+                ft.draw(self.screen, self.f_pop, shake_cam,cam_y)
         else:
             # Sem HUD ou avisos sobrepostos à pequena cena de saída.
             return

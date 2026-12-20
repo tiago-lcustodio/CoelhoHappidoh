@@ -224,7 +224,7 @@ def draw_platform(surf,r,theme):
     tile=terrain(theme,min(r.h,128),r.h<=36)
     x=max(r.left,r.left+((previous.left-r.left)//192)*192)
     while x<min(r.right,previous.right):
-        for y in range(r.top,r.bottom,128):
+        for y in range(r.top,min(r.bottom,previous.bottom),128):
             surf.blit(tile if y==r.top else terrain(theme,min(r.h,128),False,False),(x,y))
         x+=192
     surf.set_clip(previous)
@@ -246,10 +246,11 @@ def foreground(surf,theme,cam,t,sheltered):
             pygame.draw.polygon(surf,c,[(x,h),(x+7,h-18),(x+37,h-18),(x+43,h)])
 
 
-def draw_props(surf,props,theme,cam):
+def draw_props(surf,props,theme,cam,cam_y=0):
     if theme not in COLORS:return False
     d=pygame.draw
     for kind,px,py,seed in props:
+        py-=round(cam_y)
         x=round(px-cam)
         if x<-60 or x>surf.get_width()+60:continue
         base=COLORS[theme][-2]; cap=COLORS[theme][-1]

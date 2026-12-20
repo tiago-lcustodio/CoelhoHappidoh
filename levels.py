@@ -11,7 +11,7 @@ from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHaza
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
-                          RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES)
+                          RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES, TUNNEL_DEPTH)
 
 
 def _lerp_color(c1, c2, t):
@@ -80,6 +80,7 @@ def build_level(stage_id, seed=None):
     rng = random.Random(seed ^ 0xA7E1)
     diff = meta["diff"]
     layout = make_layout(stage_id, theme, seed)
+    world_bottom=max(seg.y for seg in layout)+TUNNEL_DEPTH+240
     platforms, ground, ledges = [], [], []
     moving_plats, crumble_plats, hazards = [], [], []
     enemies, pickups, props, tunnels, lookouts = [], [], [], [], []
@@ -101,7 +102,7 @@ def build_level(stage_id, seed=None):
 
     for seg in layout[:-1]:
         x, gy, seg_w, gap = seg.x, seg.y, seg.width, seg.gap
-        base = pygame.Rect(x, gy, seg_w, DECK_DEPTH if seg.kind == "tunnel" else 240)
+        base = pygame.Rect(x, gy, seg_w, DECK_DEPTH if seg.kind == "tunnel" else world_bottom-gy)
         platforms.append(base)
         ground.append(base)
         if checkpoint is None and x >= LEVEL_WIDTH * .43 and seg.kind != "tunnel":
@@ -158,20 +159,31 @@ def build_level(stage_id, seed=None):
                 enemies.append(Enemy(kind,ex,gy-profile.height,x+20,x+seg_w-20,diff=diff))
 
         if seg.lift:
-            mp = MovingPlatform(base.right+8,gy+42,gap-16,20,dx=0,dy=20,speed=1.4)
+            bank_y = max(gy,layout[seg.index+1].y)
+            mp = MovingPlatform(base.right+8,bank_y+42,gap-16,20,dx=0,dy=20,speed=1.4)
             mp.context = CONTEXT[theme][2]
-            mp.anchors = (base.right-14,base.right+gap+14,gy-100)
+            mp.anchors = (base.right-14,base.right+gap+14,bank_y-100)
             mp.phase = rng.random()*math.tau
             mp.rect.y = round(mp.start_y+math.sin(mp.phase)*mp.dy)
             moving_plats.append(mp)
 
     final = layout[-1]
     x, final_y = final.x, final.y
-    last = pygame.Rect(x,final_y,final.width,240)
+    last = pygame.Rect(x,final_y,final.width,world_bottom-final_y)
     ground.append(last)
     platforms.append(last)
     if checkpoint is None:
         checkpoint = pygame.Rect(last.x+55,last.top-72,28,72)
+
+    # Escarpas sólidas: patamar entre as duas margens, não plataforma
+    # suspensa. Formam uma escada de terreno com degraus <= 72 px.
+    transition_steps = []
+    for a,b in zip(ground,ground[1:]):
+        if abs(a.top-b.top)>MAX_STEP:
+            y=(a.top+b.top)//2
+            step=pygame.Rect(a.right,y,b.left-a.right,world_bottom-y)
+            platforms.append(step)
+            transition_steps.append(step)
 
     # Each lower route is an actual passage under a thin main deck. Gaps at
     # either end are intentionally reserved for an open shaft and a foothold.
@@ -180,20 +192,21 @@ def build_level(stage_id, seed=None):
             continue
         deck = ground[seg.index]
         west, east = ground[seg.index-1], ground[seg.index+1]
-        floor = pygame.Rect(west.right, LOWER_Y, east.left-west.right, 44)
-        left_step = pygame.Rect(west.right, 625, 42, 16)
-        right_step = pygame.Rect(east.left-42, 625, 42, 16)
+        lower_y = deck.top + TUNNEL_DEPTH
+        floor = pygame.Rect(west.right, lower_y, east.left-west.right, 44)
+        left_step = pygame.Rect(west.right, deck.top+75, 42, 16)
+        right_step = pygame.Rect(east.left-42, deck.top+75, 42, 16)
         platforms.extend((floor,left_step,right_step))
         tunnel = {"deck":deck, "floor":floor, "left_step":left_step, "right_step":right_step,
                   "name":TUNNEL_NAMES[theme], "index":seg.index}
         tunnels.append(tunnel)
         for fraction in (.25,.55,.78):
             px = deck.left+int(deck.width*fraction)
-            loot(pygame.Rect(px,LOWER_Y,22,20),"scroll","lower")
-        loot(pygame.Rect(deck.left+45,LOWER_Y,22,20),"berry","lower")
+            loot(pygame.Rect(px,lower_y,22,20),"scroll","lower")
+        loot(pygame.Rect(deck.left+45,lower_y,22,20),"berry","lower")
         if stage_id >= 3:
             kind, eh = ("scorpion",30) if theme=="desert" else ("nogard_scout",64)
-            enemies.append(Enemy(kind,deck.centerx,LOWER_Y-eh,deck.left+50,deck.right-50,diff=diff))
+            enemies.append(Enemy(kind,deck.centerx,lower_y-eh,deck.left+50,deck.right-50,diff=diff))
 
     if stage_id in BOSSES:
         for ox,dy in ((180,116),(590,116),(390,210)):
@@ -211,7 +224,7 @@ def build_level(stage_id, seed=None):
             loot(pygame.Rect(seg.x+seg.width//2,seg.y,22,20), "coin")
     for tunnel in tunnels:
         deck = tunnel["deck"]
-        loot(pygame.Rect(deck.left+int(deck.width*.40),LOWER_Y,22,20),"tonic","lower")
+        loot(pygame.Rect(deck.left+int(deck.width*.40),tunnel["floor"].top,22,20),"tonic","lower")
     # Contato no início do trecho sem inimigos; registros em pontos estáveis
     # e acessíveis a todos (primeira passarela e primeira galeria).
     npc = None
@@ -221,7 +234,7 @@ def build_level(stage_id, seed=None):
         record = loot(pygame.Rect(upper.left+14,upper.top,22,20),"record","upper")
         record.record_index = 0
         deck = tunnels[0]["deck"]
-        record = loot(pygame.Rect(deck.left+int(deck.width*.65),LOWER_Y,22,20),"record","lower")
+        record = loot(pygame.Rect(deck.left+int(deck.width*.65),tunnels[0]["floor"].top,22,20),"record","lower")
         record.record_index = 1
     # Identidades estáveis para recompensas, inclusive após checkpoint/revisita.
     for i, enemy in enumerate(enemies):
@@ -231,8 +244,10 @@ def build_level(stage_id, seed=None):
     goal = pygame.Rect(LEVEL_WIDTH-120,final_y-104,56,104)
     return {
         "stage_id":stage_id, "width":LEVEL_WIDTH, "ground_y":GROUND_Y, "seed":seed,
+        "fall_limit":max(p.top for p in platforms)+180,
         "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
+        "transition_steps":transition_steps,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
         "props":props,"enemies":enemies,"pickups":pickups,"npc":npc,
         "checkpoint":checkpoint,"checkpoint_active":False,
@@ -348,13 +363,14 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s,stage_id=
             pygame.draw.rect(surf, (242, 168, 64), (cx + 42, 320, flick, 26))
 
 
-def draw_props(surf, props, theme, cam_x):
-    if world_art.draw_props(surf,props,theme,cam_x):
+def draw_props(surf, props, theme, cam_x, cam_y=0):
+    if world_art.draw_props(surf,props,theme,cam_x,cam_y):
         return
-    if theme == "deep_forest" and forest_art.draw_props(surf,props,cam_x):
+    if theme == "deep_forest" and forest_art.draw_props(surf,props,cam_x,cam_y):
         return
     cx = int(round(cam_x))
     for kind, px, py, seed in props:
+        py -= round(cam_y)
         x = px - cx
         if x < -60 or x > 1340:
             continue
@@ -394,14 +410,17 @@ def draw_props(surf, props, theme, cam_x):
             pygame.draw.polygon(surf, gcol, [(x, py), (x + 3, py - 11), (x + 6, py)])
 
 
-def draw_structures(surf, level, theme, cam_x):
+def draw_structures(surf, level, theme, cam_x, cam_y=0):
     """Apoios de fundo sem colisão; origem visível das plataformas especiais."""
     cx = round(cam_x)
+    cy = round(cam_y)
     w = surf.get_width()
     wood = (83,68,48) if theme != "dark_castle" else (73,68,65)
     light = (146,119,78)
     stone = (119,101,77) if theme == "desert" else (75,77,85)
     for r,base_y,context in level.get("ledges",()):
+        r = r.move(0,-cy)
+        base_y -= cy
         lx,rx = r.left-cx,r.right-cx
         if rx < -30 or lx > w+30:
             continue
@@ -425,7 +444,7 @@ def draw_structures(surf, level, theme, cam_x):
     for mp in level["moving_plats"]:
         anchors=getattr(mp,"anchors",None)
         if anchors is None:continue
-        a,b,y=anchors; a-=cx;b-=cx
+        a,b,y=anchors; a-=cx;b-=cx;y-=cy
         if b < -30 or a > w+30:continue
         gy = y+100
         for x in (a,b):
@@ -435,11 +454,11 @@ def draw_structures(surf, level, theme, cam_x):
         for x,edge in ((a,mp.rect.left-cx+5),(b,mp.rect.right-cx-5)):
             pygame.draw.circle(surf,(51,46,42),(x,y+5),8)
             pygame.draw.circle(surf,light,(x,y+5),5,2)
-            pygame.draw.line(surf,(174,144,98),(x,y+9),(edge,mp.rect.top+3),2)
+            pygame.draw.line(surf,(174,144,98),(x,y+9),(edge,mp.rect.top+3-cy),2)
     for cp in level["crumble_plats"]:
         anchors=getattr(cp,"anchors",None)
         if anchors is None:continue
-        a,b=anchors;a-=cx;b-=cx; y=cp.home_y
+        a,b=anchors;a-=cx;b-=cx; y=cp.home_y-cy
         if b < -30 or a > w+30:continue
         for x in (a-4,b+4):
             pygame.draw.rect(surf,wood,(x-4,y-25,8,29),border_radius=2)
@@ -467,13 +486,13 @@ def active_tunnel(level, rect):
     return None
 
 
-def draw_tunnel_backdrops(surf, level, theme, cam_x, time_s):
+def draw_tunnel_backdrops(surf, level, theme, cam_x, time_s, cam_y=0):
     """Cenografia em corte: raízes, rocha, porão ou alvenaria sem colisão extra."""
     offset = int(round(cam_x))
     dark, material, light = TUNNEL_PALETTE[theme]
     protected = []
     for tunnel in level.get("tunnels", ()):
-        deck, floor = tunnel["deck"], tunnel["floor"]
+        deck, floor = (tunnel[k].move(0,-round(cam_y)) for k in ("deck","floor"))
         if floor.right-offset < 0 or floor.left-offset > surf.get_width():
             continue
         room = pygame.Rect(deck.left-offset, deck.bottom, deck.width, floor.top-deck.bottom)
@@ -504,6 +523,7 @@ def draw_tunnel_backdrops(surf, level, theme, cam_x, time_s):
             pygame.draw.ellipse(surf,(253,198,106),(x-4,y-7,8,13))
         # Escadas/apoios laterais sinalizam os poços abertos, sem bloquear.
         for step,sign in ((tunnel["left_step"],1),(tunnel["right_step"],-1)):
+            step=step.move(0,-round(cam_y))
             sx = step.centerx-offset
             pygame.draw.line(surf,material,(sx,step.bottom),(sx+sign*9,floor.top),6)
             pygame.draw.line(surf,light,(sx-4,step.top+4),(sx-4,floor.top),2)
@@ -522,9 +542,9 @@ def tunnel_platform_tints(level):
     return result
 
 
-def draw_platform(surf, rect, theme, cam_x, tint=None):
-    r = pygame.Rect(rect.x - int(round(cam_x)), rect.y, rect.width, rect.height)
-    if r.right < -20 or r.left > 1300:
+def draw_platform(surf, rect, theme, cam_x, tint=None, cam_y=0):
+    r = pygame.Rect(rect.x - int(round(cam_x)), rect.y-round(cam_y), rect.width, rect.height)
+    if r.right < -20 or r.left > surf.get_width()+20 or r.bottom<0 or r.top>surf.get_height():
         return
     is_floating = rect.height <= 36
 

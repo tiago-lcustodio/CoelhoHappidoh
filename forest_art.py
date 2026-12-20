@@ -82,17 +82,23 @@ def draw_platform(surf,rect):
         return True
     floating=rect.height<=36
     tile=get_assets().scenery_region("ledge" if floating else "ground",
-                                    (128,rect.height))
+                                    (128,min(240,rect.height)))
+    # Repetir apenas o subsolo, sem esticar a vegetação da superfície.
+    lower=tile.subsurface((0,64,128,176)) if rect.height>240 else None
     # Corte visual coincide rigorosamente com o retângulo de colisão.
     previous=surf.get_clip()
     surf.set_clip(previous.clip(rect))
-    for x in range(rect.left,rect.right,128):
+    first=max(rect.left,rect.left+((previous.left-rect.left)//128)*128)
+    for x in range(first,min(rect.right,previous.right),128):
         surf.blit(tile,(x,rect.top))
+        if lower is not None:
+            for y in range(rect.top+240,min(rect.bottom,previous.bottom),176):
+                surf.blit(lower,(x,y))
     surf.set_clip(previous)
     return True
 
 
-def draw_props(surf,props,cam_x):
+def draw_props(surf,props,cam_x,cam_y=0):
     if not available():
         return False
     a=get_assets()
@@ -100,6 +106,7 @@ def draw_props(surf,props,cam_x):
            "mushroom":(29,24),"flower":(29,24)}
     mapping={"tuft":"fern"}
     for kind,px,py,seed in props:
+        py-=round(cam_y)
         x=round(px-cam_x)
         if x < -80 or x > surf.get_width()+80:
             continue

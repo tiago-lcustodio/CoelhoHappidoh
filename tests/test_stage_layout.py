@@ -3,7 +3,7 @@ import unittest
 from campaign import Campaign
 from stage_catalog import STAGES
 from stage_layout import (make_layout,TUNNEL_NAMES,LEVEL_WIDTH,LOWER_Y,DECK_DEPTH,
-                          MAX_GAP,MAX_STEP,MIN_HEADROOM)
+                          MAX_GAP,MAX_STEP,MAX_ESCARPMENT,MIN_HEADROOM,TUNNEL_DEPTH,TUNNEL_STEP,base_layout)
 
 
 class LayoutTests(unittest.TestCase):
@@ -27,14 +27,33 @@ class LayoutTests(unittest.TestCase):
                 for a,b in zip(layout,layout[1:]):
                     self.assertEqual(a.right+a.gap,b.x)
                     self.assertLessEqual(a.gap,MAX_GAP)
-                    self.assertLessEqual(abs(a.y-b.y),MAX_STEP)
+                    self.assertLessEqual(abs(a.y-b.y),MAX_ESCARPMENT)
+                    if abs(a.y-b.y)>MAX_STEP:
+                        self.assertFalse(a.lift)
+                        self.assertNotIn("tunnel",(a.kind,b.kind))
                 tunnels=[seg for seg in layout if seg.kind=="tunnel"]
                 self.assertEqual(len(tunnels), 1 if stage<3 else 2 if stage<11 else 3)
                 for t in tunnels:
                     prev=layout[t.index-1]
                     self.assertFalse(prev.lift or t.lift)
+                    self.assertLessEqual(abs(prev.y-t.y),TUNNEL_STEP)
+                    self.assertLessEqual(abs(layout[t.index+1].y-t.y),TUNNEL_STEP)
                     self.assertGreaterEqual(min(prev.gap,t.gap)-42, 40)
-                    self.assertGreaterEqual(LOWER_Y-t.y-DECK_DEPTH,MIN_HEADROOM)
+                    self.assertGreaterEqual(TUNNEL_DEPTH-DECK_DEPTH,MIN_HEADROOM)
+
+    def test_elevation_growth_and_existing_module_identity(self):
+        for seed in range(100):
+            for s in STAGES:
+                a=make_layout(s.id,s.theme,seed)
+                old=base_layout(s.id,s.theme,seed)
+                self.assertEqual([(r.index,r.x,r.width,r.gap,r.kind,r.lift) for r in a],
+                                 [(r.index,r.x,r.width,r.gap,r.kind,r.lift) for r in old])
+                self.assertTrue(any(r.y>l.y for l,r in zip(a,a[1:])))
+                self.assertTrue(any(r.y<l.y for l,r in zip(a,a[1:])))
+        early=[make_layout(s.id,s.theme,786) for s in STAGES[:5]]
+        late=[make_layout(s.id,s.theme,786) for s in STAGES[-5:]]
+        relief=lambda a:max(r.y for r in a)-min(r.y for r in a)
+        self.assertGreater(sum(map(relief,late)),sum(map(relief,early))*1.5)
 
     def test_campaign_seed_stable_per_stage(self):
         c=Campaign(seed=786)

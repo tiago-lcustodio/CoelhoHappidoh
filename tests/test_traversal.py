@@ -22,7 +22,10 @@ class TraversalTests(unittest.TestCase):
                 self.assertEqual(ground[-1].right,lvl["width"])
                 for left,right in zip(ground,ground[1:]):
                     self.assertLessEqual(right.left-left.right,MAX_GAP)
-                    self.assertLessEqual(abs(right.top-left.top),MAX_STEP)
+                    if abs(right.top-left.top)>MAX_STEP:
+                        step=next(r for r in lvl["transition_steps"] if r.left==left.right)
+                        self.assertLessEqual(abs(step.top-left.top),MAX_STEP)
+                        self.assertLessEqual(abs(right.top-step.top),MAX_STEP)
                 for r,base_y,_ in lvl["ledges"]:
                     base=next(b for b in ground if b.left<=r.left and r.right<=b.right)
                     self.assertGreaterEqual(base.top-r.bottom,MIN_HEADROOM)
@@ -44,21 +47,29 @@ class TraversalTests(unittest.TestCase):
     def test_normal_jump_crosses_every_main_gap_all_heroes(self):
         sounds=SilentSounds()
         for meta in STAGE_INFO:
-            lvl=build_level(meta["id"])
-            for cid in CHAR_ORDER:
-                for a,b in zip(lvl["ground"],lvl["ground"][1:]):
-                    p=Player(cid,a.right-42,a.top-Player.STAND_H)
-                    p.on_ground=True
-                    self.assertTrue(p.try_jump(sounds,lvl["platforms"]))
-                    for _ in range(100):
-                        keys=defaultdict(bool)
-                        keys[pygame.K_d]=p.rect.left < b.left+5
-                        wind=-1.35 if meta["theme"]=="desert" and keys[pygame.K_d] else 0
-                        p.update(1/60,keys,(False,False,False),lvl["platforms"],[],[],wind,sounds)
-                        if p.on_ground and p.rect.left>=b.left and p.rect.bottom==b.top:
-                            break
-                    else:
-                        self.fail(f"Gap {meta['id']} {cid}: {a.right}->{b.left}; {p.rect}")
+            for seed in (0,1,10,786,999,meta["id"]*786):
+                lvl=build_level(meta["id"],seed)
+                path=sorted(lvl["ground"]+lvl["transition_steps"],key=lambda r:r.left)
+                for cid in CHAR_ORDER:
+                    for backward in (False,True):
+                        route=path[::-1] if backward else path
+                        for a,b in zip(route,route[1:]):
+                            p=Player(cid,a.left+5 if backward else a.right-42,a.top-Player.STAND_H)
+                            p.on_ground=True
+                            self.assertTrue(p.try_jump(sounds,lvl["platforms"]))
+                            for _ in range(100):
+                                keys=defaultdict(bool)
+                                if backward:
+                                    keys[pygame.K_a]=p.rect.right>b.right-5
+                                else:
+                                    keys[pygame.K_d]=p.rect.left<b.left+5
+                                wind=(1.35 if backward else -1.35) if meta["theme"]=="desert" else 0
+                                p.update(1/60,keys,(False,False,False),lvl["platforms"],[],[],wind,sounds)
+                                arrived=p.rect.right<=b.right if backward else p.rect.left>=b.left
+                                if p.on_ground and arrived and p.rect.bottom==b.top:
+                                    break
+                            else:
+                                self.fail(f"Gap {meta['id']} seed={seed} {cid} retorno={backward}: {a}->{b}; {p.rect}")
 
 class CompletionTests(unittest.TestCase):
     def setUp(self):
