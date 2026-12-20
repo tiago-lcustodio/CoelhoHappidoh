@@ -38,6 +38,108 @@
       0,
       12,
       30
+    ],
+    "h_body": [
+      0,
+      80,
+      72,
+      72
+    ],
+    "h_head": [
+      76,
+      80,
+      72,
+      60
+    ],
+    "h_ear": [
+      152,
+      80,
+      28,
+      60
+    ],
+    "h_upper": [
+      184,
+      80,
+      28,
+      38
+    ],
+    "h_fore": [
+      216,
+      80,
+      28,
+      38
+    ],
+    "h_thigh": [
+      248,
+      80,
+      28,
+      36
+    ],
+    "h_boot": [
+      280,
+      80,
+      40,
+      46
+    ],
+    "h_blade": [
+      324,
+      80,
+      24,
+      64
+    ],
+    "h_scarf": [
+      352,
+      80,
+      48,
+      46
+    ],
+    "h_tail": [
+      404,
+      80,
+      30,
+      30
+    ],
+    "n_body": [
+      0,
+      158,
+      60,
+      58
+    ],
+    "n_head": [
+      64,
+      158,
+      62,
+      52
+    ],
+    "n_upper": [
+      130,
+      158,
+      26,
+      34
+    ],
+    "n_fore": [
+      160,
+      158,
+      26,
+      36
+    ],
+    "n_thigh": [
+      190,
+      158,
+      28,
+      32
+    ],
+    "n_boot": [
+      220,
+      158,
+      36,
+      38
+    ],
+    "n_spear": [
+      260,
+      158,
+      20,
+      110
     ]
   },
   "rigs": {
@@ -839,9 +941,1891 @@
           ]
         }
       }
+    },
+    "happidoh_aurenval": {
+      "size": [
+        112,
+        98
+      ],
+      "render_scale": 2,
+      "bones": {
+        "body": {
+          "region": "h_body",
+          "offset": [
+            55,
+            53
+          ],
+          "pivot": [
+            18,
+            15
+          ],
+          "parent": null
+        },
+        "head": {
+          "region": "h_head",
+          "offset": [
+            0,
+            -12
+          ],
+          "pivot": [
+            18,
+            25
+          ],
+          "parent": "body"
+        },
+        "far_ear": {
+          "region": "h_ear",
+          "offset": [
+            -8,
+            -12
+          ],
+          "pivot": [
+            7,
+            27
+          ],
+          "parent": "head"
+        },
+        "near_ear": {
+          "region": "h_ear",
+          "offset": [
+            3,
+            -12
+          ],
+          "pivot": [
+            7,
+            27
+          ],
+          "parent": "head"
+        },
+        "tail": {
+          "region": "h_tail",
+          "offset": [
+            -14,
+            13
+          ],
+          "pivot": [
+            11,
+            8
+          ],
+          "parent": "body"
+        },
+        "scarf": {
+          "region": "h_scarf",
+          "offset": [
+            -9,
+            -11
+          ],
+          "pivot": [
+            22,
+            6
+          ],
+          "parent": "body"
+        },
+        "far_thigh": {
+          "region": "h_thigh",
+          "offset": [
+            -7,
+            8
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "far_boot": {
+          "region": "h_boot",
+          "offset": [
+            0,
+            12
+          ],
+          "pivot": [
+            8,
+            2
+          ],
+          "parent": "far_thigh"
+        },
+        "far_upper": {
+          "region": "h_upper",
+          "offset": [
+            -14,
+            -8
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "far_fore": {
+          "region": "h_fore",
+          "offset": [
+            0,
+            13
+          ],
+          "pivot": [
+            7,
+            2
+          ],
+          "parent": "far_upper"
+        },
+        "near_thigh": {
+          "region": "h_thigh",
+          "offset": [
+            7,
+            8
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "near_boot": {
+          "region": "h_boot",
+          "offset": [
+            0,
+            12
+          ],
+          "pivot": [
+            8,
+            2
+          ],
+          "parent": "near_thigh"
+        },
+        "near_upper": {
+          "region": "h_upper",
+          "offset": [
+            14,
+            -8
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "near_fore": {
+          "region": "h_fore",
+          "offset": [
+            0,
+            13
+          ],
+          "pivot": [
+            7,
+            2
+          ],
+          "parent": "near_upper"
+        },
+        "dagger": {
+          "region": "h_blade",
+          "offset": [
+            0,
+            14
+          ],
+          "pivot": [
+            6,
+            6
+          ],
+          "parent": "near_fore"
+        }
+      },
+      "draw_order": [
+        "tail",
+        "far_ear",
+        "far_thigh",
+        "far_boot",
+        "far_upper",
+        "far_fore",
+        "near_thigh",
+        "near_boot",
+        "body",
+        "head",
+        "near_ear",
+        "scarf",
+        "near_upper",
+        "near_fore",
+        "dagger"
+      ],
+      "clips": {
+        "idle": {
+          "duration": 2.4,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "far_ear": [
+                  0,
+                  0,
+                  9
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -4
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  9
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "t": 1.2,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  0
+                ],
+                "head": [
+                  0,
+                  0,
+                  2
+                ],
+                "far_ear": [
+                  0,
+                  0,
+                  13
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -1
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -4
+                ]
+              }
+            },
+            {
+              "t": 2.4,
+              "pose": {
+                "far_ear": [
+                  0,
+                  0,
+                  9
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -4
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  9
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        "idle_front": {
+          "duration": 2.4,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "far_ear": [
+                  0,
+                  0,
+                  9
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -4
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  9
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "t": 1.2,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  0
+                ],
+                "head": [
+                  0,
+                  0,
+                  2
+                ],
+                "far_ear": [
+                  0,
+                  0,
+                  13
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -1
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -4
+                ]
+              }
+            },
+            {
+              "t": 2.4,
+              "pose": {
+                "far_ear": [
+                  0,
+                  0,
+                  9
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -4
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  9
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "duration": 0.56,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  -3
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  34
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -28
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  8
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -8
+                ]
+              }
+            },
+            {
+              "t": 0.14,
+              "pose": {
+                "body": [
+                  0,
+                  -2,
+                  -5
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  6
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -35
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -3
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  2
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  4
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -8
+                ]
+              }
+            },
+            {
+              "t": 0.28,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  -3
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -28
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  34
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -30
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  8
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  2
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -3
+                ]
+              }
+            },
+            {
+              "t": 0.42,
+              "pose": {
+                "body": [
+                  0,
+                  -2,
+                  -5
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  6
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -35
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -3
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  2
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  4
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -8
+                ]
+              }
+            },
+            {
+              "t": 0.56,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  -3
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  34
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -28
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  8
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -8
+                ]
+              }
+            }
+          ]
+        },
+        "jump": {
+          "duration": 0.25,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  0,
+                  -4,
+                  -7
+                ],
+                "near_thigh": [
+                  0,
+                  -1,
+                  50
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -65
+                ],
+                "far_thigh": [
+                  0,
+                  -1,
+                  -20
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -35
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  22
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -32
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  15
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -20
+                ]
+              }
+            },
+            {
+              "t": 0.25,
+              "pose": {
+                "body": [
+                  0,
+                  -4,
+                  -7
+                ],
+                "near_thigh": [
+                  0,
+                  -1,
+                  50
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -65
+                ],
+                "far_thigh": [
+                  0,
+                  -1,
+                  -20
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -35
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  22
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -32
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  15
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -20
+                ]
+              }
+            }
+          ]
+        },
+        "fall": {
+          "duration": 0.22,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  0,
+                  -2,
+                  7
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -13
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  17
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -15
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -6
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  30
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  30
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -18
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  15
+                ]
+              }
+            },
+            {
+              "t": 0.22,
+              "pose": {
+                "body": [
+                  0,
+                  -2,
+                  7
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -13
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  17
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -15
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -6
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  30
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  30
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -18
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  15
+                ]
+              }
+            }
+          ]
+        },
+        "crouch": {
+          "duration": 0.06,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  0,
+                  14,
+                  -8
+                ],
+                "far_thigh": [
+                  0,
+                  -3,
+                  -55
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  57
+                ],
+                "near_thigh": [
+                  0,
+                  -4,
+                  58
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -78
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  28
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  42
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  30
+                ]
+              }
+            },
+            {
+              "t": 0.06,
+              "pose": {
+                "body": [
+                  0,
+                  14,
+                  -8
+                ],
+                "far_thigh": [
+                  0,
+                  -3,
+                  -55
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  57
+                ],
+                "near_thigh": [
+                  0,
+                  -4,
+                  58
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -78
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  28
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  42
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  30
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "duration": 0.16,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  -1,
+                  0,
+                  9
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -45
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  -20
+                ],
+                "dagger": [
+                  0,
+                  0,
+                  20
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  27
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  8
+                ]
+              }
+            },
+            {
+              "t": 0.045,
+              "pose": {
+                "body": [
+                  3,
+                  -2,
+                  -12
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  67
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  14
+                ],
+                "dagger": [
+                  0,
+                  0,
+                  0
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  18
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -22
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  16
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -19
+                ]
+              }
+            },
+            {
+              "t": 0.105,
+              "pose": {
+                "body": [
+                  1,
+                  -1,
+                  -7
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  80
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  7
+                ],
+                "dagger": [
+                  0,
+                  0,
+                  -15
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  10
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -12
+                ]
+              }
+            },
+            {
+              "t": 0.16,
+              "pose": {
+                "far_ear": [
+                  0,
+                  0,
+                  9
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  -4
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  9
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        "block": {
+          "duration": 0.1,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  0,
+                  2,
+                  7
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  45
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  45
+                ]
+              }
+            },
+            {
+              "t": 0.1,
+              "pose": {
+                "body": [
+                  0,
+                  2,
+                  7
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  45
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  45
+                ]
+              }
+            }
+          ]
+        },
+        "dash": {
+          "duration": 0.16,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  2,
+                  -3,
+                  -23
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -38
+                ],
+                "far_thigh": [
+                  0,
+                  -2,
+                  50
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -26
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  20
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  20
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  30
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -35
+                ]
+              }
+            },
+            {
+              "t": 0.16,
+              "pose": {
+                "body": [
+                  2,
+                  -3,
+                  -23
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -38
+                ],
+                "far_thigh": [
+                  0,
+                  -2,
+                  50
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -30
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -26
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  20
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  20
+                ],
+                "near_ear": [
+                  0,
+                  0,
+                  30
+                ],
+                "scarf": [
+                  0,
+                  0,
+                  -35
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "nogard_scout_aurenval": {
+      "size": [
+        144,
+        86
+      ],
+      "render_scale": 2,
+      "bones": {
+        "body": {
+          "region": "n_body",
+          "offset": [
+            72,
+            42
+          ],
+          "pivot": [
+            15,
+            13
+          ],
+          "parent": null
+        },
+        "head": {
+          "region": "n_head",
+          "offset": [
+            0,
+            -9
+          ],
+          "pivot": [
+            15,
+            22
+          ],
+          "parent": "body"
+        },
+        "far_thigh": {
+          "region": "n_thigh",
+          "offset": [
+            -6,
+            10
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "far_boot": {
+          "region": "n_boot",
+          "offset": [
+            0,
+            10
+          ],
+          "pivot": [
+            8,
+            2
+          ],
+          "parent": "far_thigh"
+        },
+        "far_upper": {
+          "region": "n_upper",
+          "offset": [
+            -12,
+            -7
+          ],
+          "pivot": [
+            6,
+            3
+          ],
+          "parent": "body"
+        },
+        "far_fore": {
+          "region": "n_fore",
+          "offset": [
+            0,
+            11
+          ],
+          "pivot": [
+            6,
+            2
+          ],
+          "parent": "far_upper"
+        },
+        "near_thigh": {
+          "region": "n_thigh",
+          "offset": [
+            6,
+            10
+          ],
+          "pivot": [
+            7,
+            3
+          ],
+          "parent": "body"
+        },
+        "near_boot": {
+          "region": "n_boot",
+          "offset": [
+            0,
+            10
+          ],
+          "pivot": [
+            8,
+            2
+          ],
+          "parent": "near_thigh"
+        },
+        "near_upper": {
+          "region": "n_upper",
+          "offset": [
+            12,
+            -7
+          ],
+          "pivot": [
+            6,
+            3
+          ],
+          "parent": "body"
+        },
+        "near_fore": {
+          "region": "n_fore",
+          "offset": [
+            0,
+            11
+          ],
+          "pivot": [
+            6,
+            2
+          ],
+          "parent": "near_upper"
+        },
+        "spear": {
+          "region": "n_spear",
+          "offset": [
+            0,
+            13
+          ],
+          "pivot": [
+            5,
+            40
+          ],
+          "parent": "near_fore"
+        }
+      },
+      "draw_order": [
+        "far_thigh",
+        "far_boot",
+        "far_upper",
+        "far_fore",
+        "near_thigh",
+        "near_boot",
+        "body",
+        "head",
+        "near_upper",
+        "near_fore",
+        "spear"
+      ],
+      "clips": {
+        "idle": {
+          "duration": 1.6,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {}
+            },
+            {
+              "t": 0.8,
+              "pose": {
+                "body": [
+                  0,
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "t": 1.6,
+              "pose": {}
+            }
+          ]
+        },
+        "patrol": {
+          "duration": 0.68,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "far_thigh": [
+                  0,
+                  0,
+                  24
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -22
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  10
+                ]
+              }
+            },
+            {
+              "t": 0.17,
+              "pose": {}
+            },
+            {
+              "t": 0.34,
+              "pose": {
+                "far_thigh": [
+                  0,
+                  0,
+                  -22
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  24
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -20
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  7
+                ]
+              }
+            },
+            {
+              "t": 0.51,
+              "pose": {}
+            },
+            {
+              "t": 0.68,
+              "pose": {
+                "far_thigh": [
+                  0,
+                  0,
+                  24
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -22
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  10
+                ]
+              }
+            }
+          ]
+        },
+        "windup": {
+          "duration": 0.22,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {}
+            },
+            {
+              "t": 0.22,
+              "pose": {
+                "body": [
+                  -2,
+                  2,
+                  8
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  30
+                ],
+                "spear": [
+                  0,
+                  0,
+                  -45
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -15
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  18
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "duration": 0.25,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  3,
+                  -1,
+                  -8
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  70
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "spear": [
+                  0,
+                  0,
+                  -164
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  20
+                ]
+              }
+            },
+            {
+              "t": 0.25,
+              "pose": {
+                "body": [
+                  3,
+                  -1,
+                  -8
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  70
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  12
+                ],
+                "spear": [
+                  0,
+                  0,
+                  -164
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -25
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  20
+                ]
+              }
+            }
+          ]
+        },
+        "retreat": {
+          "duration": 0.36,
+          "loop": true,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  -1,
+                  1,
+                  10
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  5
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -12
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  18
+                ]
+              }
+            },
+            {
+              "t": 0.18,
+              "pose": {
+                "far_thigh": [
+                  0,
+                  0,
+                  24
+                ],
+                "far_boot": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -22
+                ],
+                "near_boot": [
+                  0,
+                  0,
+                  -8
+                ],
+                "far_upper": [
+                  0,
+                  0,
+                  -10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  10
+                ]
+              }
+            },
+            {
+              "t": 0.36,
+              "pose": {
+                "body": [
+                  -1,
+                  1,
+                  10
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  10
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  5
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  -12
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  18
+                ]
+              }
+            }
+          ]
+        },
+        "guard": {
+          "duration": 0.2,
+          "loop": false,
+          "frames": [
+            {
+              "t": 0,
+              "pose": {
+                "body": [
+                  -2,
+                  2,
+                  8
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  30
+                ],
+                "spear": [
+                  0,
+                  0,
+                  -45
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -15
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  18
+                ]
+              }
+            },
+            {
+              "t": 0.2,
+              "pose": {
+                "body": [
+                  -2,
+                  2,
+                  8
+                ],
+                "near_upper": [
+                  0,
+                  0,
+                  -20
+                ],
+                "near_fore": [
+                  0,
+                  0,
+                  30
+                ],
+                "spear": [
+                  0,
+                  0,
+                  -45
+                ],
+                "far_thigh": [
+                  0,
+                  0,
+                  -15
+                ],
+                "near_thigh": [
+                  0,
+                  0,
+                  18
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   },
-  "actors": {},
+  "actors": {
+    "hero:happidoh": "happidoh_aurenval",
+    "enemy:nogard_scout": "nogard_scout_aurenval"
+  },
   "preview_actors": {
     "hero:happidoh": "prototype_oleake"
   }

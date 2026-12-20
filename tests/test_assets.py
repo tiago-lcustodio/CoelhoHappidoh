@@ -40,16 +40,38 @@ class AssetTests(unittest.TestCase):
         self.assertIsNotNone(a.atlas)
         self.assertEqual(a.region("torso").get_size(),(36,40))
         self.assertIs(a.region("torso"),a.region("torso"))
-        self.assertEqual(a.actors,{})
+        self.assertEqual(a.actors,{"hero:happidoh":"happidoh_aurenval", "enemy:nogard_scout":"nogard_scout_aurenval"})
         self.assertEqual(a.hero("happidoh").get_size(),(112,98))
         self.assertIs(a.hero("happidoh",time_s=.001),a.hero("happidoh",time_s=.002))
         self.assertIs(a.enemy("wolf"),a.enemy("wolf"))
+
+    def test_new_rigs_and_scenery(self):
+        a=configure_assets(False)
+        for state in a.rigs["happidoh_aurenval"].clips:
+            sprite=a.hero("happidoh",1,state,.12)
+            self.assertEqual(sprite.get_size(),(112,98))
+            self.assertGreater(sprite.get_bounding_rect().height,30)
+        for state in a.rigs["nogard_scout_aurenval"].clips:
+            sprite=a.enemy("nogard_scout",1,0,state,.12)
+            self.assertEqual(sprite.get_size(),(144,86))
+            self.assertGreater(sprite.get_bounding_rect().height,30)
+        import forest_art
+        self.assertTrue(forest_art.available())
+        surf=pygame.Surface((320,240),pygame.SRCALPHA)
+        self.assertTrue(forest_art.draw_background(surf,100,2))
+        surf.fill((0,0,0,0))
+        rect=pygame.Rect(13,27,139,45)
+        self.assertTrue(forest_art.draw_platform(surf,rect))
+        self.assertTrue(rect.contains(surf.get_bounding_rect()))
+        forest_art.draw_weather_fog(surf,.8,2)
+        self.assertIs(a.scenery_region("oak",(90,140)),a.scenery_region("oak",(90,140)))
 
     def test_missing_asset_directory_falls_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             a=AssetManager(tmp,preview=True)
             self.assertTrue(a.errors)
             self.assertIsNone(a.atlas)
+            self.assertIsNone(a.scenery)
             self.assertIsNone(a.region("missing"))
             self.assertEqual(a.hero("form").get_size(),(112,98))
             self.assertGreater(a.enemy("wolf").get_width(),0)

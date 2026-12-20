@@ -1,0 +1,1 @@
+{"schema":1,"image":"aurenval.png","source":"aurenval.svg","regions":{"oak":[0,0,256,512],"distant":[260,0,176,440],"ground":[440,0,128,160],"ledge":[440,164,128,32],"fern":[580,0,64,48],"bush":[580,54,76,46],"rock":[580,106,64,35],"mushroom":[650,0,48,40],"flower":[650,46,48,40],"grass":[580,154,112,60]}}

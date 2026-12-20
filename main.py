@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.1 — Infraestrutura gráfica)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.08.2 — A arte de Aurenval)."""
 
 import sys
 from copy import deepcopy
 import random
 import pygame
+import forest_art
 from constants import (
     VERSION, WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
     CHARACTERS, CHAR_ORDER, STAGE_INFO
@@ -361,7 +362,7 @@ class Game:
         self.screen.blit(d, (WIDTH // 2 - d.get_width() // 2, 330))
         self.screen.blit(p, (WIDTH // 2 - p.get_width() // 2, 415))
         if self.art_preview:
-            notice = self.f_sm.render("Modo de demonstração técnica de arte — Happidoh articulado", True, GOLD)
+            notice = self.f_sm.render("Comparação técnica — protótipo de Happidoh (v0.08.1)", True, GOLD)
             self.screen.blit(notice, (WIDTH // 2 - notice.get_width() // 2, 455))
         for i, cid in enumerate(CHAR_ORDER):
             spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
@@ -439,6 +440,8 @@ class Game:
         for pt in self.particles:
             pt.draw(self.screen, shake_cam)
 
+        if st["theme"] == "deep_forest":
+            forest_art.draw_foreground(self.screen,shake_cam)
         for m in self.motes:
             m.draw(self.screen)
         if self.weather:

@@ -6,7 +6,8 @@ import math
 import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
-from assets import make_oleake_sprite, make_enemy_sprite
+from assets import make_oleake_sprite, make_enemy_sprite, get_assets
+import forest_art
 
 
 class FloatingText:
@@ -127,6 +128,7 @@ class WeatherSystem:
         self.timer = random.uniform(7.0, 11.0)
         self.thunder_cd = random.uniform(6.0, 12.0)
         self.flash_alpha = 0.0
+        self.visual_t = 0.0
         self.drops = [
             [random.uniform(0, width + 180), random.uniform(-height, height), random.uniform(11, 18)]
             for _ in range(135)
@@ -154,6 +156,7 @@ class WeatherSystem:
         return 0.0
 
     def update(self, dt, sounds):
+        self.visual_t += dt
         self.timer -= dt
         if self.timer <= 0:
             next_mode = random.choice(self.modes)
@@ -221,6 +224,8 @@ class WeatherSystem:
             for i in range(active):
                 x, y, ln = self.drops[i]
                 pygame.draw.line(ov, col, (int(x), int(y)), (int(x - ln * 0.35), int(y + ln)), 1)
+        elif self.mode == "fog" and self.theme == "deep_forest" and forest_art.available():
+            forest_art.draw_weather_fog(ov,self.intensity,self.visual_t)
         elif self.mode == "fog":
             fog_col = (26, 24, 34) if self.theme == "dark_castle" else (186, 206, 198)
             for i in range(3):
@@ -854,8 +859,13 @@ class Enemy:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
             spr = flash
-        x = self.rect.x - int(round(cam_x)) - 6
-        y = self.rect.y - 6
+        if "enemy:"+self.kind in get_assets().actors:
+            # O canvas inclui espaço para a lança sem ampliar a hitbox.
+            x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
+            y = self.rect.bottom - 79
+        else:
+            x = self.rect.x - int(round(cam_x)) - 6
+            y = self.rect.y - 6
         surf.blit(spr, (x, y))
 
         if self.ai_state == "windup":

@@ -6,6 +6,7 @@ import math
 import random
 import pygame
 from constants import STAGE_INFO
+import forest_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
 
 
@@ -182,6 +183,9 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
     progress = max(0.0, min(1.0, cam_x / max(1, level_w - width)))
 
     if theme == "deep_forest":
+        if forest_art.draw_background(surf,cam_x,time_s):
+            _draw_birds(surf,width,time_s,cam_x,(53,77,65),105)
+            return
         if progress < 0.5:
             p = progress * 2.0
             top_c = _lerp_color((18, 38, 32), (38, 72, 58), p)
@@ -261,6 +265,8 @@ def draw_background(surf, theme, cam_x, width, height, level_w, time_s):
 
 
 def draw_props(surf, props, theme, cam_x):
+    if theme == "deep_forest" and forest_art.draw_props(surf,props,cam_x):
+        return
     cx = int(round(cam_x))
     for kind, px, py, seed in props:
         x = px - cx
@@ -322,6 +328,8 @@ def draw_platform(surf, rect, theme, cam_x, tint=None):
         return
 
     if theme == "deep_forest":
+        if forest_art.draw_platform(surf,r):
+            return
         if is_floating:
             pygame.draw.rect(surf, (78, 52, 32), r, border_radius=8)
             pygame.draw.rect(surf, (54, 36, 22), (r.x, r.y + r.height // 2, r.width, r.height // 2), border_radius=6)

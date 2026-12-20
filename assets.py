@@ -46,7 +46,10 @@ class AssetManager:
         self.rigs = {}
         self.actors = {}
         self.errors = []
+        self.scenery = None
+        self.scenery_regions = {}
         self._load()
+        self._load_scenery()
 
     def _warn(self, message):
         if message not in self.errors:
@@ -81,6 +84,31 @@ class AssetManager:
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
             self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
 
+    def _load_scenery(self):
+        try:
+            data = json.loads((self.directory / "aurenval.json").read_text(encoding="utf-8"))
+            if data["schema"] != 1:
+                raise ValueError("Versão de manifesto desconhecida")
+            image = pygame.image.load(str(self.directory / data["image"]))
+            if pygame.display.get_surface() is not None:
+                image = image.convert_alpha()
+            regions = {name:pygame.Rect(coords) for name,coords in data["regions"].items()}
+            if any(r.width <= 0 or r.height <= 0 or not image.get_rect().contains(r)
+                   for r in regions.values()):
+                raise ValueError("Região de cenário inválida")
+            self.scenery, self.scenery_regions = image, regions
+        except (OSError, ValueError, TypeError, KeyError, pygame.error) as exc:
+            self._warn(f"Cenário vetorial indisponível; cenário original mantido: {exc}")
+
+    def scenery_region(self, name, size=None):
+        if self.scenery is None or name not in self.scenery_regions:
+            return None
+        key = ("scenery", name, tuple(size) if size else None)
+        def create():
+            sprite = self.scenery.subsurface(self.scenery_regions[name]).copy()
+            return pygame.transform.smoothscale(sprite,size) if size else sprite
+        return self.cache.get(key,create)
+
     def region(self, name):
         """Retorna área recortada do atlas, ou None quando indisponível."""
         if self.atlas is None or name not in self.regions:
@@ -93,7 +121,8 @@ class AssetManager:
 
     def _rig_sprite(self, rig_name, facing, state, sample):
         rig = self.rigs[rig_name]
-        surf = pygame.Surface(rig.size, pygame.SRCALPHA)
+        scale = rig.render_scale
+        surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
         # Ordem de pintura independente da ordem hierárquica.
         world = rig.world_pose(state, sample)
         for name in rig.order:
@@ -104,10 +133,12 @@ class AssetManager:
             rotated = pygame.transform.rotate(original, angle)
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
-            ox,oy = bone["pivot"]
+            ox,oy = (v*scale for v in bone["pivot"])
             dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
-            dest = rotated.get_rect(center=(round(x+dx),round(y+dy)))
+            dest = rotated.get_rect(center=(round(x*scale+dx),round(y*scale+dy)))
             surf.blit(rotated, dest)
+        if scale != 1:
+            surf = pygame.transform.smoothscale(surf, rig.size)
         return pygame.transform.flip(surf, True, False) if facing < 0 else surf
 
     def _legacy_time(self, state, time_s):
@@ -145,7 +176,7 @@ class AssetManager:
         def create():
             sprite = self.hero(char_id)
             # Enquadramento histórico das artes legadas; demonstração usa cabeça central.
-            crop = (30,0,52,52) if "hero:"+char_id in self.actors else (20,0,52,52)
+            crop = (30,1,52,52) if "hero:"+char_id in self.actors else (20,0,52,52)
             return pygame.transform.smoothscale(sprite.subsurface(crop), (size,size))
         return self.cache.get(key, create)
 

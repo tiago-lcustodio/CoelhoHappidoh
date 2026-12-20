@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.08.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.08.2)
+
+## v0.08.2 — Identidade visual de Aurenval
+
+- Happidoh e o batedor de Nogard redesenhados em SVG, com animações articuladas e renderização suavizada em 2×.
+- Bosque de Aurenval com cenário ilustrado, três planos de paralaxe, vegetação, feixes de luz e neblina móvel.
+- Terreno vetorial alinhado à colisão existente; plataformas móveis e frágeis mantêm sua identificação.
+- Sem alterações de atributos, física, combate ou progressão; demais personagens e biomas preservados.
+- O modo `--art-preview` permite comparar o protótipo anterior de Happidoh.
 
 ## v0.08.1 — Infraestrutura de arte
 
@@ -6,7 +14,7 @@
 - Sistema de articulações com pivôs, hierarquia, interpolação de poses e clipes animados.
 - Fonte vetorial SVG original e exportador Inkscape opcional (não é necessário para jogar).
 - A arte normal permanece intacta. Para experimentar o rig provisório do Happidoh, execute `python main.py --art-preview`.
-- Documentação da arquitetura gráfica em [art/README.md](art/README.md). Redesign visual definitivo na v0.08.2.
+- Documentação da arquitetura gráfica em [art/README.md](art/README.md). Primeiro redesign visual na v0.08.2.
 
 ## v0.08.0 — Estabilização técnica
 

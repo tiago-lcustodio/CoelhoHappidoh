@@ -18,6 +18,9 @@ class Rig:
 
     def __init__(self, data):
         self.size = tuple(data["size"])
+        self.render_scale = data.get("render_scale", 1)
+        if self.render_scale not in (1, 2):
+            raise ValueError("Escala do rig deve ser 1 ou 2")
         self.bones = data["bones"]
         self.order = data["draw_order"]
         self.clips = data["clips"]
