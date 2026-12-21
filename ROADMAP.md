@@ -207,3 +207,47 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   percurso principal, acampamentos/checkpoints, segredos, IDs de recompensas
   e contexto marítimo; verificar diversidade por setor e jogabilidade dos
   três protagonistas. Complementa o item de diversificação da abertura.
+
+## Próximo ciclo — variedade clássica e campanha de 30 fases (a partir de 0.50.0)
+Proposta aprovada durante a homologação da 0.49.2: a campanha final terá 30
+fases. As atuais 25 formam a base; as fases 26–30 ocorrerão na ilha de Nogard
+e representarão o ápice do desafio, exploração e narrativa. Implementação
+pendente, separada das correções de homologação. Usar inspiração em princípios
+de design dos plataformas clássicos (variedade, ritmo, segredos, domínio de
+mecânicas), com cenários, personagens, arte e desafios próprios de Virtude.
+
+| Fases | Progressão proposta |
+| --- | --- |
+| 1–5 | Introdução gradual dos elementos existentes |
+| 6–10 | Consolidação de verticalidade, galerias e travessias |
+| 11–13 | Inimigos aéreos, espinhos e cipós sobre abismos fatais |
+| 14–16 | Gangorras, plataformas móveis/desmoronáveis, emboscadas e armadilhas |
+| 17–19 | Fogo/lava contextual, esmagadores, camuflagem, desafios combinados |
+| 20–25 | Travessias especiais, fugas, desafios marítimos no trecho adequado e aproximação de Nogard |
+| 26–30 | Ilha de Nogard: ápice progressivo da campanha, combinações avançadas, segredos raros, chefes complexos e clímax final |
+
+- Introduzir novas mecânicas isoladamente e de modo legível antes de combiná-las;
+  desafios fatais devem ser sinalizados e ter travessia justa para os três heróis.
+- Ampliar obstáculos contextuais: cipós sobre abismos reais, espinhos, fogo,
+  lava, rochas/objetos traiçoeiros (com sinais de perigo), tetos esmagadores,
+  plataformas móveis, temporárias, giratórias e desmoronáveis, gangorras,
+  pêndulos, vento, terrenos escorregadios, inundações e objetos rolantes.
+- Diversificar inimigos: aéreos, temporariamente invisíveis/camuflados,
+  emboscadas vindas do teto/solo, defesas e pontos fracos temporários,
+  coordenação de grupos e entidades espectrais somente se coerentes com a lore.
+- Seções especiais de fase: carrinhos, fugas de desabamento, trechos com
+  deslocamento automático, tempestades e travessias entre navios, galerias
+  inundáveis e exploração/planagem temporária. Evitar deslocamento automático
+  em áreas que devem permitir exploração livre.
+- Chefões progressivamente mais complexos por comportamento, padrões, fases de
+  combate, interação com arquitetura e estratégias, não só por vida/dano.
+  Reavaliar a distribuição dos chefes e a conclusão narrativa atual ao expandir
+  a campanha de 25 para 30 fases; a ilha de Nogard deve conter o clímax genuíno.
+- Segredos/macetes: personagens secretos opcionais (após consolidar o trio),
+  equipamentos lendários, voo/planagem temporários, passagens condicionais,
+  comerciantes e chefes secretos, fases bônus, capítulos ocultos de lore,
+  combinações de ações e atalhos de habilidade; sem spoilers no Jornal/mapa.
+- Preservar a progressão homologada das fases 1–10, identidade de cada bioma,
+  liberdade de exploração, desempenho, saves e acesso ao percurso principal.
+  Antes do arco 26–30, revisar o mapa/lore de Nogard e migrar corretamente a
+  conclusão, desbloqueios, rotas, chefes e epílogo dos saves de 25 fases.
