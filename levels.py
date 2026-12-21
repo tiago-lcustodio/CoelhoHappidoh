@@ -328,6 +328,10 @@ def build_level(stage_id, seed=None, legacy=False):
         install_caverns(level,theme)
         from underworld import install as install_underworld
         install_underworld(level,theme)
+        from caverns import ensure_alternate_exit
+        ensure_alternate_exit(level)
+    from hero_gear import install as install_gear
+    install_gear(level)
     return level
 
 

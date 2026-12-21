@@ -72,7 +72,8 @@ class InventoryView:
             item=article_for(hero,kind)
             y=402+i*49
             screen.blit(item_symbol(equipment_icon(hero,kind),37),(58,y))
-            self.label(screen,item.name if owned else base_article(hero,basic),(105,y),WHITE,self.body)
+            name=stats.get("primary_name") if basic=="weapon" else stats.get("secondary_name") if basic=="technique" and stats.get("secondary_style") else None
+            self.label(screen,name or (item.name if owned else base_article(hero,basic)),(105,y),WHITE,self.body)
             self.label(screen,item.detail if owned else "Equipamento inicial" if basic in ("weapon","armor") else "Sem aprimoramento",(105,y+23),(149,213,173) if owned else (171,173,179),self.small)
         self.label(screen,"Mercadorias • compra e venda",(658,118),GOLD,self.heading)
         for i, kind in enumerate(self.rows):

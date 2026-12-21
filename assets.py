@@ -156,7 +156,7 @@ class AssetManager:
     def _facing(facing):
         return -1 if facing < 0 else 1
 
-    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None):
+    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None):
         rig = self.rigs[rig_name]
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
@@ -166,6 +166,13 @@ class AssetManager:
         dirty = None
         for name in rig.order:
             if name in hidden:
+                continue
+            if name=="dagger" and weapon_style in ("bow","staff","fireball"):
+                from gear_art import draw
+                x,y,a=world[name]
+                draw(surf,weapon_style,x,y,a,scale)
+                rect=pygame.Rect(round((x-40)*scale),round((y-40)*scale),80*scale,80*scale).clip(surf.get_rect())
+                dirty=rect if dirty is None else dirty.union(rect)
                 continue
             bone = rig.bones[name]
             x,y,angle = world[name]
@@ -196,6 +203,12 @@ class AssetManager:
             rect = surf.blit(rotated, dest)
             if rect.w and rect.h:
                 dirty = rect.copy() if dirty is None else dirty.union(rect)
+            if name=="far_fore" and weapon_style=="sword":
+                from gear_art import draw
+                dx,dy=rotate_offset(0,14,angle)
+                draw(surf,"sword",x+dx,y+dy,angle,scale)
+                extra=pygame.Rect(round((x+dx-40)*scale),round((y+dy-40)*scale),80*scale,80*scale).clip(surf.get_rect())
+                dirty=extra if dirty is None else dirty.union(extra)
         if scale != 1:
             # Reduz apenas a região ocupada (alinhada a pixels lógicos).
             # A superfície final conserva dimensões e âncora do rig.
@@ -252,6 +265,14 @@ class AssetManager:
         if kind == "rig":
             return self._cached_rig(self.hero_cache,name,facing,state,frame,FRAME_RATE)
         return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
+
+    def armed_hero(self,char_id,facing,state,time_s,state_t,style):
+        key=self._hero_key(char_id,facing,state,time_s,state_t)
+        kind,name,facing,state,frame=key
+        if kind!="rig" or state in ("climb","hang"):return self.hero(char_id,facing,state,time_s,state_t)
+        k=("armed",name,state,frame,style)
+        def canonical():return self.hero_cache.get(k,lambda:self._rig_sprite(name,1,state,frame/FRAME_RATE,weapon_style=style))
+        return self.hero_cache.get(("mirror",k),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
     def climb_hero(self,char_id,phase,facing=1,top_clearance=None):
         from climb_art import render

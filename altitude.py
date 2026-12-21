@@ -9,12 +9,14 @@ from treasure import Chest
 # Patamares de 260–350 px: não exigem saltos impossíveis; cada escada
 # começa sobre a plataforma anterior e termina com desembarque livre.
 def install(level,theme):
-    if level.get("maritime"):return
+    from difficulty_curve import altitude_ratio,districts
+    sid=level["stage_id"]
+    if level.get("maritime") or not altitude_ratio(sid):return
     rng=random.Random(level["seed"]^0xA173)
     platforms=level["platforms"]
     level["altitude_routes"]=[]
     lowest=max(p.top for p in platforms)
-    target=lowest-math.ceil(level["width"]*VERTICAL_RATIO)
+    target=lowest-math.ceil(level["width"]*altitude_ratio(sid))
     bases=[r for r in level["ground"][1:-1] if r.width>=450 and r.height>36]
     # Preservar o corredor de salto duplo e de balanço dos mirantes
     # anteriores. Escadas sem colisão podem atravessar este espaço.
@@ -116,12 +118,12 @@ def install(level,theme):
         level["altitude_target_missing"]=True
     # Outros polos menores espalhados horizontalmente, sem transformar
     # toda a exploração vertical numa única torre no meio da fase.
-    for i,(lo,hi) in enumerate(((.08,.32),(.34,.64),(.67,.89))):
+    for i,(lo,hi) in enumerate(((.08,.32),(.34,.64),(.67,.89))[:districts(sid)]):
         candidates=[q for q in options() if lo*level["width"]<=q[1].centerx<=hi*level["width"]]
         rng.shuffle(candidates)
         for option in candidates:
             if any(abs(option[1].centerx-r[0].centerx)<420 for r in level["altitude_routes"]):continue
-            end=max(target,option[1].top-rng.randint(850,1400))
+            end=round(max(target,option[1].top-rng.randint(850,1400)*min(1.,sid/8)))
             route=plan(option,end)
             if len(route)<3 or route[-1][0].top>end:continue
             commit(option,route,"district"+str(i));break

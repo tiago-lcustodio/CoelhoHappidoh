@@ -35,7 +35,7 @@ class NetworkTests(unittest.TestCase):
                 self.assertFalse(any(pygame.Rect(hatch.x-20,hatch.feet-72,40,72).colliderect(r) for r in l["platforms"]))
                 room=build_room(s["id"],hatch,seed,s["theme"])
                 self.assertGreaterEqual(room["ladders"][0].bottom-room["ladders"][0].top,500)
-                self.assertEqual("sky_route" in l,s["id"] not in (22,23))
+                self.assertEqual("sky_route" in l,s["id"] not in (1,22,23))
                 if "sky_route" in l:
                     a,b=l["sky_route"]
                     self.assertGreaterEqual(b.left-a.right,200)
@@ -54,7 +54,7 @@ class NetworkTests(unittest.TestCase):
             self.assertTrue(p.on_ground)
 
     def test_sky_rope_crosses_gap_all_heroes(self):
-        for sid in (1,2,4,12,25):
+        for sid in (2,3,4,12,25):
             level=build_level(sid,786);a,b=level["sky_route"];v=level["sky_vines"][0]
             for hero in CHAR_ORDER:
                 v.phase=-math.pi/2

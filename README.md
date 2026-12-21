@@ -1,4 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.48.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.49.0)
+
+## v0.49.0 — Jornada e arsenal
+- Fases 1–10 com complexidade gradual: relevo inicial moderado, rotas suspensas na 2, galerias a partir da 3, poços de recuperação com molas a partir da 5 e escala vertical completa (1:3) na 10. Fases posteriores conservadas.
+- 18 achados exclusivos de classe, seis por herói: arco e acessórios de batedor, espada de uma mão mantendo o escudo e equipamentos de defesa, Fireball e implementos arcanos. Acione R junto ao estojo para adquirir automaticamente; F usa a arma principal e E mantém a técnica de classe ou conjura Fireball. Achados permanentes por herói, mesmo quando encontrados por um companheiro.
+- Inventário e status mostram equipamento; projéteis e armas têm arte própria. Saves existentes permanecem compatíveis: revisite fases anteriores para procurar o equipamento ainda não descoberto.
 
 ## v0.48.1 — Refinamento visual da escalada
 - Vista posterior original para cada herói, com membros alternados, mãos livres, equipamento guardado e apoio sincronizado com degraus de 18 px.

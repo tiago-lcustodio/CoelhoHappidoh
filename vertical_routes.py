@@ -5,7 +5,7 @@ from exploration import Ladder,Vine,Portal
 from treasure import Chest
 
 def install(level,theme):
-    if level.get("maritime"):return
+    if level.get("maritime") or level["stage_id"]<4:return
     rng=random.Random(level["seed"]^0x4A12)
     level["vertical_routes"]=[]
     # Dois conjuntos com quatro patamares, um vão de cipó e retorno por
@@ -51,7 +51,7 @@ def install(level,theme):
         i=len(level["vertical_routes"])
         level["chests"].append(Chest("chest:tier:"+str(i),c.centerx,c.top,(("coin",14+level["stage_id"]),("tonic",1))))
         level["vertical_routes"].append((a,b,c,lower,v))
-        if len(level["vertical_routes"])>=2:break
+        if len(level["vertical_routes"])>=(1 if level["stage_id"]<7 else 2):break
     if not level["vertical_routes"] and "sky_route" in level:
         _,b=level["sky_route"]
         roof=pygame.Rect(b.left-42,b.top-275,125,22)

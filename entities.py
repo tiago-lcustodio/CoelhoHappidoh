@@ -429,6 +429,16 @@ class Projectile:
             blade=[(cx+facing*x,cy+y) for x,y in ((-12,-17),(5,-11),(15,0),(5,11),(-12,17),(-2,0))]
             pygame.draw.polygon(surf,self.color,blade)
             pygame.draw.lines(surf,WHITE,False,blade[:5],2)
+        elif getattr(self,"visual_style",None)=="arrow":
+            sign=1 if self.vx>0 else -1
+            pygame.draw.line(surf,(79,62,42),(cx-sign*14,cy),(cx+sign*10,cy),3)
+            pygame.draw.polygon(surf,(220,224,210),[(cx+sign*16,cy),(cx+sign*7,cy-4),(cx+sign*7,cy+4)])
+            pygame.draw.polygon(surf,(180,153,93),[(cx-sign*16,cy-4),(cx-sign*8,cy),(cx-sign*16,cy+4)])
+        elif getattr(self,"visual_style",None)=="fireball":
+            sign=1 if self.vx>0 else -1;r=self.radius
+            pygame.draw.polygon(surf,(171,67,36),[(cx-sign*(r+15),cy),(cx-sign*r,cy-r),(cx+sign*r,cy),(cx-sign*r,cy+r)])
+            pygame.draw.circle(surf,(248,125,40),(cx,cy),r)
+            pygame.draw.circle(surf,(255,215,107),(cx+sign*2,cy),max(3,r//2))
         else:
             pygame.draw.circle(surf, self.color, (cx, cy), self.radius)
             pygame.draw.circle(surf, WHITE, (cx, cy), max(2, self.radius // 2))
@@ -485,10 +495,11 @@ class Player:
     STAND_H = 72
     CROUCH_H = 46
 
-    def __init__(self, char_id, x, y, level=1, bonuses=None):
+    def __init__(self, char_id, x, y, level=1, bonuses=None, loadout=None):
         self.char_id = char_id
         self.level = level
         self.bonuses = dict(bonuses or {})
+        self.loadout=dict(loadout or {})
         self.cfg = self._stats(level)
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -551,6 +562,7 @@ class Player:
 
     def _stats(self, level):
         cfg = hero_stats(self.char_id, level)
+        cfg.update(self.loadout)
         for stat, bonus in self.bonuses.items():
             cfg[stat] += bonus
         return cfg
@@ -569,6 +581,19 @@ class Player:
         self.level = level
         if self.attack_active <= 0:
             self.attack_damage = cfg["attack_dmg"]
+
+    def refresh_equipment(self,bonuses,loadout):
+        self.bonuses=dict(bonuses);self.loadout=dict(loadout)
+        cfg=self._stats(self.level)
+        if self.hp>0:self.hp=max(1,min(cfg["hp"],self.hp+cfg["hp"]-self.max_hp))
+        self.stamina=max(0,min(cfg["stamina"],self.stamina+cfg["stamina"]-self.max_stamina))
+        self.max_hp=cfg["hp"];self.max_stamina=float(cfg["stamina"]);self.cfg=cfg
+        if self.attack_active<=0:self.attack_damage=cfg["attack_dmg"]
+
+    def attack_ranged(self):
+        if self.attack_kind=="secondary":
+            return self.char_id=="form"
+        return self.cfg["attack_type"]=="ranged"
 
     def _try_stand(self, platforms):
         if not self.crouching:
@@ -755,7 +780,7 @@ class Player:
             self.just_landed = True
             self.landing_t = LANDING_TIME[self.char_id]
 
-        if self.attack_active > 0 and self.cfg["attack_type"] != "ranged":
+        if self.attack_active > 0 and not self.attack_ranged():
             rng = self.attack_range
             self.facing = self.attack_facing
             if self.attack_facing > 0:
@@ -877,6 +902,15 @@ class Player:
         pr.piercing = piercing
         projectiles.append(pr)
 
+    def _fire_gear_projectile(self,projectiles,damage,style):
+        speed={"arrow":self.cfg.get("arrow_speed",13.5),"orb":10.8,"fireball":9.6}[style]
+        radius={"arrow":5,"orb":8,"fireball":self.cfg.get("fire_radius",11)}[style]
+        color={"arrow":(211,188,128),"orb":(137,189,238),"fireball":(248,145,59)}[style]
+        pr=Projectile(self.rect.centerx+self.facing*24,self.rect.centery-4,self.facing*speed,0,damage,True,color,1.0 if style!="fireball" else 1.25,radius)
+        pr.visual_style=style
+        if style=="fireball":pr.hits_left=2;pr.piercing=True
+        projectiles.append(pr)
+
     def try_attack(self, projectiles, sounds):
         if self.safe_camp or self.attachment is not None or self.blocking or self.dash_timer > 0:
             return False
@@ -896,7 +930,12 @@ class Player:
                            self.cfg["attack_range"] + (12 if not ranged and self.combo_step == 3 else 0),
                            duration, cooldown, "basic")
         if ranged:
-            self._fire_dart(projectiles, self.attack_damage)
+            style=self.cfg.get("primary_style")
+            if style=="bow":
+                self._fire_gear_projectile(projectiles,self.attack_damage,"arrow")
+            elif style=="staff":
+                self._fire_gear_projectile(projectiles,self.attack_damage,"orb")
+            else:self._fire_dart(projectiles, self.attack_damage)
         sounds.play("dart" if ranged else "heavy" if heavy or self.combo_step == 3 else "attack")
         return True
 
@@ -907,11 +946,12 @@ class Player:
             return False
         self._reset_combo()
         self.secondary_cd = self.cfg["secondary_cd"]
-        ranged = self.cfg["attack_type"] == "ranged"
+        ranged = self.char_id=="form"
         self._begin_attack(round(self.cfg["attack_dmg"] * self.cfg["secondary_mult"]),
                            self.cfg["secondary_range"], .20 if ranged else .26, .42, "secondary")
         if ranged:
-            self._fire_dart(projectiles, self.attack_damage, piercing=True)
+            if self.cfg.get("secondary_style")=="fireball":self._fire_gear_projectile(projectiles,self.attack_damage,"fireball")
+            else:self._fire_dart(projectiles, self.attack_damage, piercing=True)
         sounds.play("dart" if ranged else "heavy")
         self._notice(self.cfg["secondary_name"])
         return True
@@ -984,7 +1024,11 @@ class Player:
         if state=="climb" and isinstance(self.attachment,Ladder):
             spr=get_assets().climb_hero(self.char_id,phase,top_clearance=max(0,self.rect.bottom-self.attachment.top))
         else:
-            spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
+            style=self.cfg.get("primary_style")
+            if self.attack_active>0 and self.attack_kind=="secondary":
+                if self.char_id=="happidoh":style=None
+                elif self.cfg.get("secondary_style")=="fireball":style="fireball"
+            spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style) if style else make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)
         if self.on_ground:

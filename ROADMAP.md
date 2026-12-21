@@ -86,3 +86,6 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.48.0: subsolo dos terrenos comuns, rede bidirecional, molas e saída lateral de escadas (implementado).
 
 - 0.48.1: arte posterior de escalada, contato nos degraus e montantes de desembarque (implementado).
+
+- 0.49.0: progressão de exploração das fases 1–10 e seis achados de equipamento exclusivos por herói (implementado; homologação jogada pendente).
+- Próximo ciclo: novos elementos de exploração a partir da fase 11, após a avaliação da jornada e do arsenal.

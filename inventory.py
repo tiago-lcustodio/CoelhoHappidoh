@@ -189,10 +189,18 @@ class Inventory:
                    key=lambda k:CATALOG[k].bonus,default=None)
 
     def stat_bonuses(self, hero):
-        return {CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}
+        from hero_gear import bonuses
+        result={CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}
+        for stat,value in bonuses(self,hero).items():result[stat]=result.get(stat,0)+value
+        return result
+
+    def loadout(self,hero):
+        from hero_gear import profile
+        return profile(self,hero)
 
     def stats(self, hero, base):
         result = dict(base)
+        result.update(self.loadout(hero))
         for stat, bonus in self.stat_bonuses(hero).items():
             result[stat] += bonus
         return result

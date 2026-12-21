@@ -24,10 +24,10 @@ class CavernTests(unittest.TestCase):
         for meta in STAGE_INFO:
             for seed in range(12):
                 l=build_level(meta["id"],seed)
-                if l.get("maritime"):
+                if l.get("maritime") or meta["id"]<3:
                     self.assertFalse(l["caverns"]);continue
-                self.assertGreaterEqual(len(l["caverns"]),2)
-                self.assertTrue(l["cavern_contacts"])
+                self.assertGreaterEqual(len(l["caverns"]),1 if meta["id"]<5 else 2)
+                if meta["id"]>=6:self.assertTrue(l["cavern_contacts"])
                 if meta["id"] in ALT_ENDS:self.assertTrue(l["cavern_exits"])
                 for g in l["caverns"]:
                     self.assertFalse(any(h.colliderect(r) for h in g["holes"] for r in l["platforms"]))
@@ -41,7 +41,7 @@ class CavernTests(unittest.TestCase):
 
     def test_walk_in_and_climb_both_ways(self):
         for hero in CHAR_ORDER:
-            l=build_level(1,786)
+            l=build_level(7,786)
             g=next(g for g in l["caverns"] if g["ladder"])
             p=Player(hero,0,0)
             position(p,g["face"]-g["sign"]*27,g["entry"]);p.on_ground=True
@@ -63,28 +63,28 @@ class CavernTests(unittest.TestCase):
     def test_keys_and_quests_persist(self):
         with patch("main.SoundManager",return_value=SilentSounds()):g=Game()
         try:
-            g.campaign.seed=786;g.stage_idx=0;g.start_stage()
+            g.campaign.seed=786;g.stage_idx=6;g.start_stage()
             l=g.level;inv=g.campaign.inventory
             chest=next(c for c in l["chests"] if c.key_event)
             position(g.player,chest.x,chest.feet)
-            inv.mark(1,"treasure:key")
+            inv.mark(7,"treasure:key")
             self.assertFalse(g.open_treasure(chest))
-            inv.mark(1,chest.key_event)
+            inv.mark(7,chest.key_event)
             self.assertTrue(g.open_treasure(chest));self.assertFalse(g.open_treasure(chest))
             q=l["cavern_contacts"][0]
             position(g.player,q.rect.centerx,q.rect.bottom)
             inv.supplies["bandage"]=2
             self.assertTrue(g.interact_exploration())
-            self.assertEqual(q.status(g.campaign,1),"active")
+            self.assertEqual(q.status(g.campaign,7),"active")
             self.assertTrue(g.interact_exploration())
-            self.assertEqual(q.status(g.campaign,1),"complete")
+            self.assertEqual(q.status(g.campaign,7),"complete")
             coins=inv.coins
             self.assertTrue(g.interact_exploration());self.assertEqual(inv.coins,coins)
             self.assertEqual(inv.supplies["bandage"],1)
             c=restore(snapshot(g.campaign,"happidoh"))[0]
-            self.assertEqual(q.status(c,1),"complete")
-            self.assertTrue(c.inventory.claimed(1,chest.id))
-            g.journal_view.draw(g.screen,g.campaign,1,5)
+            self.assertEqual(q.status(c,7),"complete")
+            self.assertTrue(c.inventory.claimed(7,chest.id))
+            g.journal_view.draw(g.screen,g.campaign,7,5)
             g.draw_play()
         finally:pygame.quit()
 

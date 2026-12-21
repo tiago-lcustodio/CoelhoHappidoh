@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.48.1 — Rede subterrânea)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.49.0 — Jornada e arsenal)."""
 
 import sys
 from copy import deepcopy
@@ -30,6 +30,7 @@ from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
 import caverns
 import underworld
+import hero_gear
 from journey_view import JourneyView
 from performance import Performance
 from npc_art import npc_sprite
@@ -221,7 +222,7 @@ class Game:
         sx, sy = self.respawn_pos
         inv = self.campaign.inventory
         self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id),
-                             inv.stat_bonuses(char_id))
+                             inv.stat_bonuses(char_id),inv.loadout(char_id))
         self.camp_focus=None
         self.camp_lines=()
         self.player.safe_camp=in_camp(self.level,self.player)
@@ -391,7 +392,7 @@ class Game:
         p = self.player
         if p.attachment is not None:
             return p.attachment
-        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level.get("cavern_exits",()), *self.level.get("cavern_links",()), *self.level.get("springs",()), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
+        for obj in (*self.level.get("gear_caches",()), *(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level.get("cavern_exits",()), *self.level.get("cavern_links",()), *self.level.get("springs",()), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
             if obj.nearby(p):
                 return obj
         return None
@@ -417,6 +418,19 @@ class Game:
             self.save_campaign()
             return True
         obj = self.nearby_exploration()
+        if isinstance(obj,hero_gear.GearCache):
+            gear=obj.gear;inv=self.campaign.inventory
+            if inv.claimed(gear.stage,gear.event):
+                self.quest_notice="Equipamento já recolhido";self.quest_notice_timer=2
+                return True
+            if gear.hero not in self.campaign.story.party:
+                self.quest_notice="Equipamento de um futuro companheiro";self.quest_notice_timer=4
+                return True
+            inv.mark(gear.stage,gear.event)
+            if p.char_id==gear.hero:p.refresh_equipment(inv.stat_bonuses(p.char_id),inv.loadout(p.char_id))
+            self.quest_notice=CHARACTERS[gear.hero]["name"]+" • "+gear.name+" equipado!";self.quest_notice_timer=5
+            self.award_xp(gear.event,30);self.save_campaign();self.sounds.play("checkpoint")
+            return True
         if isinstance(obj,underworld.CaveLink):
             if not obj.nearby(p) or self.room_return is not None:return False
             test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(obj.dest_x,obj.dest_y)
@@ -794,7 +808,7 @@ class Game:
                 or hero==old.char_id or hero not in self.campaign.story.party):return False
         self.party_session.remember(old)
         new=Player(hero,old.rect.x,camp_zone(self.level).bottom-old.STAND_H,self.campaign.progress.level(hero),
-                   self.campaign.inventory.stat_bonuses(hero))
+                   self.campaign.inventory.stat_bonuses(hero),self.campaign.inventory.loadout(hero))
         self.party_session.restore(new)
         new.score,new.scrolls=old.score,old.scrolls
         new.facing=old.facing
@@ -1619,16 +1633,22 @@ class Game:
                 self.screen.blit(self.f_sm.render(ln, True, WHITE), (card.x + 28, card.y + 254 + j * 24))
             if party_only:
                 inv=self.campaign.inventory
-                for j,basic in enumerate(("weapon","armor","charm","technique")):
-                    kind=inv.equipped_for(cid,CATALOG[basic].stat)
-                    name=article_for(cid,kind).name if kind else base_article(cid,basic)
-                    self.screen.blit(self.f_sm.render(name,True,GOLD if kind else WHITE),(card.x+18,card.y+355+j*24))
+                discoveries=hero_gear.owned(inv,cid)
+                if discoveries:
+                    self.screen.blit(self.f_sm.render(f"Achados de classe: {len(discoveries)}/6",True,GOLD),(card.x+18,card.y+348))
+                    for j,gear in enumerate(discoveries):
+                        self.screen.blit(self.f_sm.render(gear.name,True,WHITE),(card.x+18,card.y+368+j*15))
+                else:
+                    for j,basic in enumerate(("weapon","armor","charm","technique")):
+                        kind=inv.equipped_for(cid,CATALOG[basic].stat)
+                        name=article_for(cid,kind).name if kind else base_article(cid,basic)
+                        self.screen.blit(self.f_sm.render(name,True,GOLD if kind else WHITE),(card.x+18,card.y+355+j*24))
             else:
                 primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
                 for j, ln in enumerate([f"Dir.  {c['special_name']}",primary_cost,f"E  {c['secondary_name']} ({c['secondary_cost']})"]):
                     self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
                 weapon=self.campaign.inventory.equipped_for(cid,"attack_dmg")
-                name=article_for(cid,weapon).name if weapon else base_article(cid,"weapon")
+                name=c.get("primary_name") or (article_for(cid,weapon).name if weapon else base_article(cid,"weapon"))
                 self.screen.blit(self.f_sm.render(name,True,GOLD),(card.x+18,card.y+437))
         if party_only:
             training=self.f_sm.render("Ao recrutar ou vencer uma fase, o treino aproxima os membros até três níveis do líder.",True,WHITE)
@@ -1696,6 +1716,8 @@ class Game:
         for door in self.level.get("secret_doors",()):door.draw(self.screen,shake_cam,cam_y,self.campaign)
         for chest in self.level.get("chests", ()):
             chest.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(self.level["stage_id"],chest.id))
+        for cache in self.level.get("gear_caches",()):
+            cache.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(cache.gear.stage,cache.gear.event))
         draw_camp(self.screen,self.level,self.campaign.story.party,self.player.char_id,shake_cam,cam_y,self.time_s)
         # Checkpoint
         cp = self.level["checkpoint"]
@@ -1759,7 +1781,7 @@ class Game:
 
         # HUD: recursos e habilidades legíveis sem sobrepor o cenário.
         p = self.player
-        hud_rect = pygame.Rect(16, 14, 454, 164)
+        hud_rect = pygame.Rect(16, 14, 454, 186 if p.cfg.get("primary_name") else 164)
         pygame.draw.rect(self.screen, UI_BG, hud_rect, border_radius=10)
         pygame.draw.rect(self.screen, UI_BORDER, hud_rect, 2, border_radius=10)
         pbox = pygame.Rect(26, 29, 56, 56)
@@ -1821,6 +1843,8 @@ class Game:
         secondary = f"E {p.cfg['secondary_name']}"
         secondary += f" {p.secondary_cd:.1f}s" if p.secondary_cd > 0 else f" ({p.cfg['secondary_cost']})"
         ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 148)
+        if p.cfg.get("primary_name"):
+            ability("F • "+p.cfg["primary_name"],p.attack_timer<=0,92,170)
         if p.char_id == "forty":
             ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 126)
         boss = next((enemy for enemy in self.level["enemies"] if enemy.kind=="nogard_boss"
@@ -1841,10 +1865,10 @@ class Game:
                 self.screen.blit(hint,(bar.centerx-hint.get_width()//2,bar.bottom+5))
         if p.notice_timer > 0:
             notice = self.f_ui.render(p.combat_notice, True, GOLD)
-            self.screen.blit(notice, (16, 188))
+            self.screen.blit(notice, (16, 210 if p.cfg.get("primary_name") else 188))
         if self.level_up_timer > 0:
             toast = self.f_ui.render(f"NÍVEL {p.level}! Vida, ataque e stamina +", True, GOLD)
-            self.screen.blit(toast, (16, 214))
+            self.screen.blit(toast, (16, 236 if p.cfg.get("primary_name") else 214))
         stage=self.level["stage_id"]
         journal=self.campaign.journal
         if stage in journal.accepted and stage not in journal.completed:
@@ -1886,6 +1910,8 @@ class Game:
             hint = None
             if p.attachment is not None:
                 hint = "W/S subir/descer • A/D sair • ESPAÇO saltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
+            elif isinstance(obj,hero_gear.GearCache):
+                hint="Achado recolhido" if self.campaign.inventory.claimed(obj.gear.stage,obj.gear.event) else "R • "+obj.gear.name+" ("+CHARACTERS[obj.gear.hero]["name"]+")"
             elif isinstance(obj, Chest):
                 inv = self.campaign.inventory
                 stage = self.level["stage_id"]

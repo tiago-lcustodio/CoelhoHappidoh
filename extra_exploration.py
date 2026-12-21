@@ -29,7 +29,7 @@ def install(level,theme):
     x,y=choose_access(level,rng.uniform(.20,.76),("ground","lower"))
     name="Escotilha inferior" if theme=="ships" else "Fenda sob o terreno"
     level["hatches"].append(Hatch("depth",x,y,name))
-    if level.get("maritime") or level.get("legacy_layout"):return
+    if level.get("maritime") or level.get("legacy_layout") or sid<2:return
     # Procura setor amplo completamente desobstruído para adicionar uma rota
     # vertical sem modificar as superfícies principais da v0.43.
     candidates=[]

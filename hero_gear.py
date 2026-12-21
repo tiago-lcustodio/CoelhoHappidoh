@@ -1,0 +1,99 @@
+"""Achados exclusivos de classe, persistentes pelos IDs de recompensa existentes."""
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Gear:
+    id:str
+    hero:str
+    stage:int
+    name:str
+    detail:str
+    bonuses:tuple=()
+    profile:tuple=()
+    @property
+    def event(self):return "gear:"+self.id
+
+GEAR=(
+    Gear("h_bow","happidoh",4,"Arco do Batedor","F dispara flechas; E mantém o corte de adaga.",(("attack_dmg",2),),(("attack_type","ranged"),("primary_style","bow"),("primary_name","Arco do Batedor"))),
+    Gear("h_boots","happidoh",7,"Botas das trilhas","Velocidade +0,25; esquiva custa 2 a menos.",(("speed",.25),("dodge_cost",-2))),
+    Gear("h_quiver","happidoh",10,"Aljava de teixo","Ataque +4; cadência mais rápida.",(("attack_dmg",4),("attack_cd",-.025))),
+    Gear("h_cloak","happidoh",13,"Manto das raízes","Defesa +5 pontos percentuais.",(("defense",.05),)),
+    Gear("h_ring","happidoh",17,"Anel do vento","Stamina +14; regeneração +3.",(("stamina",14),("regen",3))),
+    Gear("h_longbow","happidoh",21,"Arco dos estreitos","Ataque +6; flechas mais velozes.",(("attack_dmg",6),),(("attack_type","ranged"),("primary_style","bow"),("primary_name","Arco dos estreitos"),("arrow_speed",15.5))),
+    Gear("t_sword","forty",6,"Espada da Guarda","Espada F e escudo E/guarda; ataque +4.",(("attack_dmg",4),("attack_range",13),("attack_cd",-.035)),(("primary_style","sword"),("primary_name","Espada da Guarda"))),
+    Gear("t_bracer","forty",8,"Braçadeiras de ferro","Guarda custa 2 a menos; vida +8.",(("guard_cost",-2),("hp",8))),
+    Gear("t_shield","forty",11,"Escudo da muralha","Defesa +4 pontos; guarda +5 pontos.",(("defense",.04),("guard_bonus",.05))),
+    Gear("t_armor","forty",15,"Couraça da vigília","Vida +22; defesa +3 pontos.",(("hp",22),("defense",.03))),
+    Gear("t_charm","forty",19,"Talismã da coragem","Stamina +18; E custa 4 a menos.",(("stamina",18),("secondary_cost",-4))),
+    Gear("t_blade","forty",23,"Espada do estreito","Ataque +7 e alcance +7.",(("attack_dmg",7),("attack_range",7)),(("primary_style","sword"),("primary_name","Espada do estreito"))),
+    Gear("f_fire","form",7,"Tomo da Fireball","E conjura uma bola de fogo; atravessa dois alvos.",(("secondary_mult",.15),),(("secondary_style","fireball"),("secondary_name","Fireball"))),
+    Gear("f_staff","form",9,"Cajado de salgueiro","F lança orbes arcanos em vez de dardos.",(("attack_dmg",3),),(("primary_style","staff"),("primary_name","Cajado de salgueiro"))),
+    Gear("f_robe","form",12,"Manto do estudioso","Vida +14; defesa +3 pontos.",(("hp",14),("defense",.03))),
+    Gear("f_ring","form",16,"Anel de concentração","Stamina +16; regeneração +3.",(("stamina",16),("regen",3))),
+    Gear("f_crystal","form",20,"Cristal de âmbar","Ataque +5; E custa 4 a menos.",(("attack_dmg",5),("secondary_cost",-4))),
+    Gear("f_grimoire","form",24,"Grimório da chama","Fireball ampliada: +0,25 multiplicador; recarga menor.",(("secondary_mult",.25),("secondary_cd",-.18)),(("secondary_style","fireball"),("fire_radius",15),("secondary_name","Fireball maior"))),
+)
+BY_ID={g.id:g for g in GEAR}
+def owned(inv,hero):return tuple(g for g in GEAR if g.hero==hero and inv.claimed(g.stage,g.event))
+def bonuses(inv,hero):
+    result={}
+    for g in owned(inv,hero):
+        for name,value in g.bonuses:result[name]=result.get(name,0)+value
+    return result
+def profile(inv,hero):
+    result={}
+    for g in owned(inv,hero):result.update(g.profile)
+    return result
+
+@dataclass(frozen=True)
+class GearCache:
+    gear:Gear
+    x:int
+    feet:int
+    def nearby(self,p):return abs(p.rect.centerx-self.x)<=45 and abs(p.rect.bottom-self.feet)<=30
+    def draw(self,screen,cam_x,cam_y,claimed):
+        import pygame
+        x,y=self.x-round(cam_x),self.feet-round(cam_y)
+        if not screen.get_rect().inflate(100,100).collidepoint(x,y):return
+        d=pygame.draw
+        d.ellipse(screen,(40,34,28),(x-27,y-7,54,9))
+        d.rect(screen,(51,40,31),(x-26,y-30,52,30),border_radius=5)
+        d.rect(screen,(97,75,43) if claimed else (136,104,59),(x-23,y-27,46,25),border_radius=4)
+        for dx in (-19,14):d.rect(screen,(177,148,85),(x+dx,y-28,5,27),border_radius=2)
+        if not claimed:
+            d.rect(screen,(221,190,105),(x-5,y-40,10,18),border_radius=2)
+            d.polygon(screen,(239,212,131),[(x,y-52),(x+8,y-44),(x,y-36),(x-8,y-44)])
+        else:d.line(screen,(61,49,36),(x-23,y-30),(x+23,y-30),4)
+
+def install(level):
+    import pygame
+    level["gear_caches"]=[]
+    sid=level["stage_id"];ps=level["platforms"]
+    for n,g in enumerate(g for g in GEAR if g.stage==sid):
+        # Equipamento que muda o combate é garantidamente acessível pela rota
+        # principal; acessórios podem estar em patamares ou galerias visitáveis.
+        signature=bool(g.profile) and g.id in ("h_bow","t_sword","f_fire","f_staff")
+        surfaces=[(r,r.top) for r in level["ground"][1:-1] if r.h>36]
+        if not signature:
+            surfaces=([(r,r.top) for r,_,_ in level["ledges"] if r.w>=125]+
+                      [(r,r.top) for r in ps if r.w>=200 and any(r.top==y for c in level.get("caverns",()) for y,_,_ in c["floors"])]+surfaces)
+        target=level["width"]*(.43+.17*n+.10*((sid+level["seed"])%3))
+        occupied=(*level["portals"],*level.get("hatches",()),*level.get("secret_doors",()),*level["chests"],*level.get("cavern_exits",()),*level.get("cavern_links",()),*level.get("springs",()),*level["gear_caches"])
+        opts=[]
+        for r,y in surfaces:
+            for x in range(r.left+55,r.right-54,45):
+                body=pygame.Rect(x-22,y-82,44,82)
+                if any(body.colliderect(p) for p in ps):continue
+                if not any(p.top==y and p.left<=x-22 and p.right>=x+22 for p in ps):continue
+                if body.colliderect(level["camp"].inflate(100,20)):continue
+                if any(abs(o.x-x)<110 and abs(o.feet-y)<60 for o in occupied):continue
+                if any(abs(l.x-x)<65 and l.top-30<=y<=l.bottom+30 for l in level["ladders"]):continue
+                if any(abs(q.rect.centerx-x)<115 and abs(q.rect.bottom-y)<60 for q in level.get("cavern_contacts",())):continue
+                if any(abs(p.rect.centerx-x)<32 and abs(p.rect.bottom-y)<65 for p in level["pickups"]):continue
+                if any(abs(x-z)<80 and abs(y-top)<60 for z,top,_ in level.get("surface_shafts",())):continue
+                opts.append((abs(x-target)-(320 if not signature and r not in level["ground"] else 0),x,y))
+        if opts:
+            _,x,y=min(opts);level["gear_caches"].append(GearCache(g,x,y))
+        else:
+            # A arena final é sempre uma superfície larga, fora da zona da bandeira.
+            r=level["ground"][-1];level["gear_caches"].append(GearCache(g,r.left+75+130*n,r.top))

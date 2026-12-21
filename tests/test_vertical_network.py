@@ -24,7 +24,7 @@ class VerticalNetworkTests(unittest.TestCase):
                  (False,)*3,level["platforms"],[],[],0,SilentSounds(),[])
 
     def test_cliffs_have_safe_bottom_and_reversible_climb(self):
-        for sid in (1,2,4,8,14,18,24,25):
+        for sid in (4,8,14,18,24,25):
             for seed in (0,1,786,2026):
                 level=build_level(sid,seed)
                 self.assertGreaterEqual(len(level["cliffs"]),2)
@@ -47,7 +47,7 @@ class VerticalNetworkTests(unittest.TestCase):
                         self.assertTrue(p.on_ground)
 
     def test_tier_rope_and_recovery_platform(self):
-        for sid in (1,2,4,8,14,24):
+        for sid in (4,5,8,14,24):
             level=build_level(sid,786)
             for a,b,c,lower,v in level["vertical_routes"]:
                 self.assertGreaterEqual(b.left,a.left)

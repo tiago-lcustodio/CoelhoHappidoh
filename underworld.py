@@ -38,7 +38,8 @@ class Spring:
 
 def install(level,theme):
     level["cavern_links"]=[];level["springs"]=[];level["surface_shafts"]=[]
-    if level.get("maritime") or level.get("legacy_layout"):return
+    from difficulty_curve import soil_limit
+    if level.get("maritime") or level.get("legacy_layout") or not soil_limit(level["stage_id"],level["seed"]):return
     from entities import Pickup,Enemy
     sid=level["stage_id"];rng=random.Random(level["seed"]^0x51847)
     platforms=level["platforms"];ground=level["ground"]
@@ -47,7 +48,7 @@ def install(level,theme):
     rng.shuffle(candidates)
     # Uma primeira oportunidade perto do início; outras espalhadas pelo mapa.
     candidates.sort(key=lambda t:(t[0]!=0, t[1].w<620))
-    desired=3+((sid+level["seed"])%3)+(sid>=12)
+    desired=soil_limit(sid,level["seed"])
     made=[];gap_used=set()
     def existing_objects():
         return (*level["portals"],*level.get("secret_doors",()),*level.get("hatches",()),
@@ -120,7 +121,7 @@ def install(level,theme):
             # Nicho interno conectado por bocas de caverna, sem buraco na superfície.
             x0=max(host.left+32,x0);x1=min(host.right-32,x1)
             hall=pygame.Rect(x0,y-head,x1-x0,head);holes=[hall]
-        if len(made)>=desired and not (edge or shaft):continue
+        if (len(made)>=desired or sid<5) and not (edge or shaft):continue
         pieces=[host]
         for h in holes:pieces=[p for r in pieces for p in subtract(r,h)]
         platforms[:]=[p for p in platforms if p is not host]+pieces
@@ -128,7 +129,7 @@ def install(level,theme):
             center=shaft.centerx if shaft else edge[2]
             surface=host.top if shaft else min(ground[edge[0]].top,ground[edge[0]+1].top)
             # A primeira descida e parte das demais usam mola; outras escadas.
-            if len(level["surface_shafts"])%2==0:
+            if sid>=5 and len(level["surface_shafts"])%2==0:
                 spring=Spring(center,y,surface);level["springs"].append(spring)
             else:
                 if shaft:

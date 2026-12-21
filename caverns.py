@@ -42,7 +42,8 @@ def subtract(rect,hole):
 
 def install(level,theme):
     level["caverns"]=[];level["cavern_contacts"]=[];level["cavern_exits"]=[]
-    if level.get("maritime") or level.get("legacy_layout"):return
+    from difficulty_curve import rock_limit
+    if level.get("maritime") or level.get("legacy_layout") or not rock_limit(level["stage_id"]):return
     from entities import Enemy,Pickup
     from settlements import SECRET_BY_STAGE
     from constants import STAGE_INFO
@@ -136,7 +137,7 @@ def install(level,theme):
                 e.xp_key=guard_key;level["enemies"].append(e);guard=True
         gallery["guard"]=guard_key if guard else ""
         # 2–4 maciços são suficientes para manter áreas de rocha maciça.
-        if len(level["caverns"])>= (3 if sid<9 else 4):break
+        if len(level["caverns"])>=rock_limit(sid):break
 
     double=[g for g in level["caverns"] if g["ladder"]]
     if not double:return
@@ -170,6 +171,36 @@ def install(level,theme):
         name="Trilha oculta para outro lugar" if exit_id.startswith("site:") else "Saída alternativa da fase"
         level["cavern_exits"].append(CaveExit(exit_id,x,y,name,key))
     level["fall_limit"]=max(level["fall_limit"],max(p.top for p in level["platforms"])+180)
+
+def ensure_alternate_exit(level):
+    """Mantém a saída alternativa quando a introdução gradual reduz os maciços."""
+    sid=level["stage_id"]
+    if sid not in ALT_ENDS or level["cavern_exits"]:return
+    from entities import Pickup
+    objects=(*level["chests"],*level["portals"],*level["cavern_links"])
+    options=[]
+    for g in level["caverns"]:
+        for y,lo,hi in g["floors"]:
+            for d in range(lo+40,hi-39,30):
+                x=g["face"]+g["sign"]*d
+                body=pygame.Rect(x-20,y-90,40,90)
+                if any(body.colliderect(r) for r in level["platforms"]):continue
+                if not any(body.move(0,1).colliderect(r) for r in level["platforms"]):continue
+                if any(abs(x-o.x)<90 and abs(y-o.feet)<60 for o in objects):continue
+                if any(abs(x-l.x)<65 and l.top-30<=y<=l.bottom+30 for l in level["ladders"]):continue
+                if any(abs(x-q.rect.centerx)<100 and abs(y-q.rect.bottom)<60 for q in level["cavern_contacts"]):continue
+                options.append((x,y))
+    if not options:return
+    x,y=max(options)
+    key="cavern:exit:key"
+    level["cavern_exits"].append(CaveExit("cavern:finish",x,y,"Saída alternativa da fase",key))
+    # Em outra boca de galeria ou em trecho transitável da superfície.
+    distant=[(a,b) for a,b in options if abs(x-a)>140 or abs(y-b)>120]
+    if distant:kx,ky=min(distant)
+    else:
+        r=level["ground"][0];kx,ky=r.left+150,r.top
+    pk=Pickup(kx-11,ky-35,"key");pk.route="cavern";pk.xp_key=key;pk.t=0
+    level["pickups"].append(pk)
 
 def active(level,rect):
     return next((g for g in level.get("caverns",()) if any(h.collidepoint(rect.center) for h in g["holes"])),None)

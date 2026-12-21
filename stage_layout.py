@@ -220,6 +220,8 @@ def make_layout(stage_id, theme, seed, legacy=False):
                          else GROUND_Y+rng.randint(-35,35)))
             result.append(replace(seg,y=y))
         return tuple(result)
+    from difficulty_curve import relief
+    scale=relief(stage_id)
     rng=random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
     profile=PROFILES[stage_id-1]
     # Terreno de verdade: encostas com degraus curtos, ravinas, planaltos
@@ -241,6 +243,7 @@ def make_layout(stage_id, theme, seed, legacy=False):
             magnitude=rng.randint(85,limit)
         else:
             magnitude=rng.randint(52,100 if theme!="desert" else 76)
+        if "tunnel" not in (prev.kind,seg.kind):magnitude=max(3,round(magnitude*(.45+.55*scale)))
         new_y=y+sign*magnitude
         # Não saturar a inclinação: refletir nas cotas-limite.
         if new_y<60 or new_y>1180:
@@ -265,6 +268,7 @@ def make_layout(stage_id, theme, seed, legacy=False):
             legs=((first,sign*amplitude),(n-first,0))
         offsets=[0];prev=0
         for count,target in legs:
+            target=round(target*scale)
             offsets.extend(round(prev+(target-prev)*i/count) for i in range(1,count+1))
             prev=target
         group=0

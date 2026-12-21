@@ -22,10 +22,10 @@ class UnderworldTests(unittest.TestCase):
         for meta in STAGE_INFO:
             for seed in range(16):
                 l=build_level(meta["id"],seed)
-                if l["maritime"]:
+                if l["maritime"] or meta["id"]<3:
                     self.assertFalse(l["cavern_links"]);self.assertFalse(l["springs"]);continue
                 galleries=[g for g in l["caverns"] if g.get("soil")]
-                self.assertGreaterEqual(len(galleries),2)
+                self.assertGreaterEqual(len(galleries),1 if meta["id"]<5 else 2)
                 roots={g["id"] for g in l["caverns"] if not g.get("soil") or g["spring"] or g["surface_ladder"]}
                 graph=defaultdict(set)
                 for link in l["cavern_links"]:
@@ -41,7 +41,7 @@ class UnderworldTests(unittest.TestCase):
                     for hole in g["holes"]:self.assertFalse(any(hole.colliderect(p) for p in l["platforms"]))
 
     def test_drop_and_spring_reaches_surface_all_heroes(self):
-        for sid in (1,2,7,14,21,25):
+        for sid in (5,6,7,14,21,25):
             l=build_level(sid,786)
             for spring in l["springs"]:
                 g=next(g for g in l["caverns"] if g.get("spring")==spring)
@@ -81,7 +81,7 @@ class UnderworldTests(unittest.TestCase):
     def test_game_portal_round_trip_inside_same_level(self):
         with patch("main.SoundManager",return_value=SilentSounds()):g=Game()
         try:
-            g.campaign.seed=786;g.stage_idx=1;g.start_stage()
+            g.campaign.seed=786;g.stage_idx=6;g.start_stage()
             l=g.level;link=l["cavern_links"][0]
             position(g.player,link.x,link.feet);g.player.on_ground=True
             self.assertTrue(g.interact_exploration())
