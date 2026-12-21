@@ -108,7 +108,10 @@ def restore(data):
         raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
     if data["schema"] >= 3:
-        inv.goods={k:integer(v) for k,v in exact_keys(i["goods"],TRADE_GOODS).items()}
+        goods=i["goods"]
+        if not isinstance(goods,dict) or not {"dispatch","amber","relic"}<=set(goods) or not set(goods)<=set(TRADE_GOODS):
+            raise ValueError("Mercadorias inválidas.")
+        inv.goods={k:integer(goods.get(k,0)) for k in TRADE_GOODS}
     j=data["journal"]; journal=c.journal
     journal.accepted=subset(j["accepted"],QUESTS)
     journal.completed=subset(j["completed"],journal.accepted)

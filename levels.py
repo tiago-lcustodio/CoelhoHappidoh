@@ -270,6 +270,16 @@ def build_level(stage_id, seed=None, legacy=False):
         deck = tunnels[0]["deck"]
         record = loot(pygame.Rect(deck.left+int(deck.width*.65),tunnels[0]["floor"].top,22,20),"record","lower")
         record.record_index = 1
+    if not legacy:
+        variety=random.Random(seed ^ 0x73E50)
+        kept_lower=set()
+        for item in pickups:
+            if item.kind!="scroll":continue
+            tunnel=next((t for t in tunnels if t["floor"].left<=item.rect.centerx<t["floor"].right),None)
+            if item.route=="lower" and tunnel and tunnel["index"] not in kept_lower:
+                kept_lower.add(tunnel["index"]);continue
+            if variety.random()<.68:
+                item.kind=variety.choice(("coin","herbs","ore","amber","bandage","tonic"))
     # Identidades estáveis para recompensas, inclusive após checkpoint/revisita.
     for i, enemy in enumerate(enemies):
         enemy.xp_key = f"enemy:{i}"
@@ -292,6 +302,8 @@ def build_level(stage_id, seed=None, legacy=False):
     install_discoveries(level)
     from party import install_camp
     install_camp(level)
+    from extra_exploration import install as install_extra
+    install_extra(level,theme)
     return level
 
 

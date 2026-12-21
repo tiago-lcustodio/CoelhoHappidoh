@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.43.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.44.0)
+
+## v0.44.0 — Exploração e missões secundárias
+
+- Diário (J) separa objetivo principal, descobertas, missões pessoais, comunitárias e documentos/mapas. Use Tab para alternar páginas.
+- Onze missões comunitárias: oito oferecidas por moradores de vilas e entrepostos (T), três iniciadas por notas escondidas. Busca, resgate de prisioneiros após derrotar guardas, socorro com curativos e mensagens entre assentamentos. Volte ao contato para receber moedas e XP; progresso persistente.
+- O relevo anterior permanece. Cada fase ganha uma entrada baixa discreta, revelada ao agachar (S) nas proximidades e acessada com R. A câmara separada tem desnível de 500 px, escadas longas, patamares e baú. As 23 fases não marítimas ganham também uma rota alta com escada, duas plataformas distantes e corda para travessia; conveses 22 e 23 permanecem planos.
+- Baús podem conter notas originais de exploração, mapas da geometria real da fase e cinco artefatos únicos não comercializáveis nas fases avançadas. Menos relatos de viagem avulsos; mais ervas, minerais, moedas e consumíveis. Mapas e notas ficam no diário.
+- Animações e física preservadas. Save v5 compatível; duas novas mercadorias recebem zero em saves anteriores. Itens comuns ainda não recolhidos podem mudar de tipo nas revisitas.
 
 ## v0.43.0 — Relevo e caminhos ocultos
 

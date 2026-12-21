@@ -221,6 +221,9 @@ def follow(p,dt,keys,platforms):
 
 
 def build_room(stage_id,portal,seed,theme):
+    if portal.id=="depth":
+        from extra_exploration import build_depth
+        return build_depth(stage_id,portal,seed,theme)
     from entities import Pickup
     from treasure import room_chests
     width=1280
@@ -290,7 +293,7 @@ def draw_objects(surf,level,cam_x,cam_y):
         for y in range(top,bottom,18):
             d.line(surf,(66,48,32),(x-18,y),(x+18,y),7)
             d.line(surf,(187,145,84),(x-16,y-1),(x+16,y-1),3)
-    for v in level["vines"]:
+    for v in (*level["vines"],*level.get("sky_vines",())):
         x,y=v.x-ox,v.y-oy
         if x<-240 or x>surf.get_width()+240:continue
         hx,hy=v.tip();hx-=ox;hy-=oy
@@ -328,6 +331,6 @@ def contextual_attach(p,level,up=False,down=False,platforms=None):
             if down and p.rect.bottom>=ladder.bottom-3:continue
             if attach(p,ladder,platforms):return True
     if not p.on_ground and not p.crouching:
-        for vine in level["vines"]:
+        for vine in (*level["vines"],*level.get("sky_vines",())):
             if attach(p,vine,platforms):return True
     return False

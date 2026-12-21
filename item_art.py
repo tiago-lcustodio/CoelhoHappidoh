@@ -73,10 +73,19 @@ def item_symbol(kind, size=32):
         d.line(s,gold,(21,21),(39,39),5)
         d.line(s,gold,(31,31),(39,23),5)
         d.line(s,gold,(36,36),(44,28),5)
-    elif kind in ("dispatch","chart"):
+    elif kind=="herbs":
+        for dx,dy in ((-10,-9),(9,-4),(0,8)):
+            d.ellipse(s,(45,80,44),(13+dx,10+dy,21,28))
+            d.line(s,(157,189,96),(22+dx,16+dy),(25+dx,32+dy),2)
+        d.line(s,(143,98,53),(24,23),(24,43),4)
+    elif kind=="ore":
+        d.polygon(s,ink,[(5,30),(15,8),(34,6),(44,27),(34,42),(12,40)])
+        d.polygon(s,(125,156,175),[(9,29),(18,12),(32,10),(39,25),(31,38),(14,36)])
+        d.polygon(s,(188,217,223),[(18,12),(32,10),(29,26),(14,30)])
+    elif kind in ("dispatch","chart","map","lore"):
         d.rect(s,ink,(5,6,38,35),border_radius=5)
         d.rect(s,(213,190,145),(8,8,32,30),border_radius=3)
-        if kind=="dispatch":
+        if kind in ("dispatch","lore"):
             for yy in (14,20,26):d.line(s,(103,75,55),(13,yy),(34,yy),2)
             d.circle(s,(158,52,48),(32,32),7)
             d.circle(s,(220,116,81),(32,32),4,1)

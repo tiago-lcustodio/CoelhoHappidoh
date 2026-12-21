@@ -86,4 +86,6 @@ def room_chests(stage_id, portal, seed):
     is_locked=portal.id=="surface" and stage_id>=4
     kind=rng.choice(("amber","dispatch","relic")) if stage_id>=6 else "amber"
     loot=((kind,1),("coin",8+stage_id//2),("tonic" if stage_id%2 else "bandage",1))
+    if (stage_id+sum(map(ord,portal.id)))%3==0:loot+= (("lore",1),)
+    if stage_id%4==0:loot+= (("map",1),)
     return [Chest("chest:"+portal.id,1100,550,loot,is_locked)]

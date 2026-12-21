@@ -26,7 +26,8 @@ class InventoryView:
         self.greeting=""
         self.market=site.market if site else BASE_MARKET
         self.rows=self.market.rows()
-        self.row_rects=[pygame.Rect(658,150+i*50,566,46) for i in range(len(self.rows))]
+        step=min(50,450//len(self.rows))
+        self.row_rects=[pygame.Rect(658,150+i*step,566,step-3) for i in range(len(self.rows))]
 
     def label(self, screen, text, pos, color=WHITE, font=None):
         screen.blit((font or self.body).render(text, True, color), pos)
@@ -48,14 +49,14 @@ class InventoryView:
             ("scroll",inv.scrolls,"Relatos"),
             ("dispatch",inv.goods["dispatch"],"Ordens"),
             ("amber",inv.goods["amber"],"Âmbar"),
-            ("relic",inv.goods["relic"],"Relíquias"))):
+            ("relic",inv.goods["relic"],"Relíquias"),("herbs",inv.goods["herbs"],"Ervas"),("ore",inv.goods["ore"],"Minério"))):
             x = 57 + (i%3)*183
-            y = 168 + (i//3)*38
+            y = 165 + (i//3)*30
             screen.blit(item_symbol(kind,30),(x,y))
             self.label(screen,f"{count} • {name}",(x+33,y+7),WHITE,self.small)
         keys=sum(inv.has_key(stage) for stage in range(1,21))
         charts=sum(inv.has_chart(stage) for stage in range(1,21))
-        self.label(screen,f"Chaves: {keys}  •  Croquis: {charts} (pistas no diário J)",(57,244),GOLD,self.small)
+        self.label(screen,f"Chaves: {keys}  •  Croquis: {charts} (pistas no diário J)",(57,258),GOLD,self.small)
         pygame.draw.line(screen,UI_BORDER,(57,276),(598,276))
         for rect, symbol in ((self.left_rect,"‹"),(self.right_rect,"›")):
             pygame.draw.rect(screen,(44,54,63),rect,border_radius=6)
@@ -98,9 +99,9 @@ class InventoryView:
                 if previous and not owned:detail += " • substitui atual"
             screen.blit(item_symbol(icon,35),(rect.x+8,rect.y+5))
             self.label(screen,name,(rect.x+52,rect.y+2))
-            self.label(screen,detail,(rect.x+52,rect.y+25),(186,197,206),self.small)
+            self.label(screen,detail,(rect.x+52,rect.y+20),(186,197,206),self.small)
             rendered=self.small.render(price,True,color)
-            screen.blit(rendered,(rect.right-rendered.get_width()-15,rect.y+15))
+            screen.blit(rendered,(rect.right-rendered.get_width()-15,rect.y+13))
         pygame.draw.rect(screen,(44,54,63),self.back_rect,border_radius=7)
         self.label(screen,"ESC • Voltar",(74,644),GOLD)
         self.label(screen,"← → herói  |  ↑ ↓ mercadoria  |  ENTER negociar ou clique",(254,646),WHITE,self.small)

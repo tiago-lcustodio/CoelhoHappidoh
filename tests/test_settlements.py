@@ -203,6 +203,6 @@ class SettlementTests(unittest.TestCase):
                 if s.market:
                     self.assertTrue(g.open_shop(s))
                     g.inventory_view.draw(g.screen,g.campaign,"happidoh",0,"")
-                    self.assertLessEqual(len(g.inventory_view.rows),9)
+                    self.assertLessEqual(g.inventory_view.row_rects[-1].bottom,600)
                 g.leave_settlement()
         finally:pygame.quit()

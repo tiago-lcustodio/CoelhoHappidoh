@@ -172,7 +172,9 @@ class SettlementView:
             screen.blit(img,img.get_rect(midbottom=(vx,FLOOR+4)))
             from personal_quests import contact
             mission=contact(campaign,site,res,hero)
-            if mission and mission.status(campaign) in ("open","ready"):
+            from field_quests import contact as community_contact
+            side=community_contact(campaign,site,res)
+            if side or mission and mission.status(campaign) in ("open","ready"):
                 d.circle(screen,GOLD,(vx,FLOOR-142),9)
                 self.label(screen,"!",(vx-3,FLOOR-152),self.small,(43,43,40))
             name=NPC_NAMES[res.key]

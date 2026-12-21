@@ -32,13 +32,13 @@ class ExplorationTests(unittest.TestCase):
                         p = Player(hero,0,0)
                         position(p,ladder.x,ladder.bottom)
                         self.assertTrue(attach(p, ladder, level["platforms"]))
-                        for _ in range(60):
+                        for _ in range(max(60,round((ladder.bottom-ladder.top)*60/220)+12)):
                             self.tick(p,level,pygame.K_w)
                             if p.attachment is None:break
                         self.assertTrue(p.on_ground)
                         self.assertEqual(p.rect.bottom,ladder.top)
                         self.assertTrue(attach(p,ladder,level["platforms"]))
-                        for _ in range(60):
+                        for _ in range(max(60,round((ladder.bottom-ladder.top)*60/220)+12)):
                             self.tick(p,level,pygame.K_s)
                             if p.attachment is None:break
                         self.assertTrue(p.on_ground)

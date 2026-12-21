@@ -67,11 +67,14 @@ TRADE_GOODS = {
     "dispatch": Article("Ordem militar", "Documento de Nogard • venda", 24),
     "amber": Article("Âmbar de Aurenval", "Mercadoria de coleta • venda", 20),
     "relic": Article("Relíquia antiga", "Objeto de valor • venda", 30),
+    "herbs": Article("Ervas medicinais", "Coleta • venda", 10),
+    "ore": Article("Minério polido", "Material de artesanato • venda", 16),
 }
 RESOURCE_NAMES = {"coin":"moedas","scroll":"relato","bandage":"kit","tonic":"tônico",
                   "dispatch":"ordem militar","amber":"âmbar","relic":"relíquia",
-                  "key":"chave do abrigo","chart":"croqui","keepsake":"objeto da missão pessoal"}
-PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart", "keepsake")
+                  "key":"chave do abrigo","chart":"croqui","keepsake":"objeto da missão pessoal",
+                  "herbs":"ervas","ore":"minério","lore":"pergaminho de lore","map":"mapa de exploração","artifact":"artefato singular"}
+PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart", "keepsake", "lore", "map", "artifact")
 CLEAR_COINS = 35
 POUCH_COINS = 12
 
@@ -99,7 +102,7 @@ class Inventory:
             self.supplies[kind] += amount
         elif kind in TRADE_GOODS:
             self.goods[kind] += amount
-        elif kind in ("key", "chart", "keepsake"):
+        elif kind in ("key", "chart", "keepsake", "lore", "map", "artifact"):
             # As próprias reivindicações identificam a região e persistem no save.
             pass
         else:
