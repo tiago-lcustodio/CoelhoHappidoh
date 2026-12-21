@@ -107,3 +107,16 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   após o diálogo, recuperação do objeto, retorno à NPC e persistência no save.
   Preservar o desafio de localizar segredos: indicar o objetivo, não revelar
   automaticamente a posição exata.
+- **Revelação progressiva do Jornal:** mostrar apenas missões efetivamente
+  oferecidas/recebidas pelo jogador (em andamento, prontas para entrega ou
+  concluídas), pistas conhecidas e documentos realmente encontrados. Ocultar
+  totalmente missões bloqueadas, disponíveis mas ainda não oferecidas, seus
+  títulos, NPCs, locais, objetivos e recompensas; não usar cartões vazios de
+  conteúdo futuro. Aplicar às jornadas pessoais, missões comunitárias,
+  secundárias locais e descobertas. Manter somente o objetivo principal atual.
+  Caso de reprodução: tela Jornadas pessoais na 0.49.0 revela missões ainda
+  bloqueadas de Happidoh, Forty e Form, inclusive fases e recompensas futuras.
+- **Pergaminhos e imersão:** classificar cada documento encontrado como pista
+  de exploração ou lore (ou ambos), com título e origem; remover rótulos
+  metalinguísticos como "anotação de gameplay". Nem todo registro narrativo
+  precisa iniciar uma missão ou levar a uma recompensa.
