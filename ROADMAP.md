@@ -136,3 +136,9 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   combate. Manter desempenho e evitar regressões nas demais animações.
 
 - **Correção de disparo baixo (implementado em 0.49.2):** agachamento mais profundo de Happidoh equipado com arco, postura e origem da flecha alinhadas a inimigos baixos; regressões de tiro e colisão.
+- **Desembarque de escadas (regressão na homologação):** no topo da escada,
+  restaurar a saída para esquerda/direita com W + A ou W + D; no corpo da
+  escada, permitir abandonar lateralmente usando somente A ou D, sem exigir W.
+  Preservar a subida/descida vertical com W/S e a verificação de espaço livre
+  (não atravessar paredes). Testar ambos os lados, escadas curtas e longas e
+  todos os protagonistas, incluindo escadas de galerias.
