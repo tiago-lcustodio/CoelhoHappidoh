@@ -123,6 +123,21 @@ class PhysicsTests(unittest.TestCase):
             self.assertGreater(fastest, middle)
             self.assertGreater(middle, slowest)
 
+    def test_landing_animation_does_not_delay_controls(self):
+        from hero_motion import LANDING_TIME
+        ground = pygame.Rect(0,200,1600,20)
+        for hero in CHAR_ORDER:
+            p = Player(hero,100,120)
+            p.vy = 10
+            self.keys = defaultdict(bool,{pygame.K_d:True})
+            self.step(p,static=[ground])
+            self.assertTrue(p.just_landed)
+            self.assertEqual(p.landing_t, LANDING_TIME[hero])
+            self.assertEqual(p.state,"walk")
+            self.assertAlmostEqual(p.vx, p.cfg["speed"])
+            self.assertTrue(p.try_jump(self.sounds))
+            self.assertLess(p.vy,0)
+
     def test_crouch_cannot_stand_or_jump_under_ceiling(self):
         p = Player("form", 100, 128)
         ground = pygame.Rect(0, 200, 400, 20)

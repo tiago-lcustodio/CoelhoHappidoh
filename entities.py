@@ -13,6 +13,7 @@ from progression import hero_stats
 from item_art import item_symbol
 import forest_art
 from animation import resting_pose
+from hero_motion import LANDING_TIME
 from exploration import follow, release
 
 
@@ -495,6 +496,7 @@ class Player:
         self.facing = 1
         self.on_ground = False
         self.just_landed = False
+        self.landing_t = 0.0
         self.crouching = False
         self.jumps_left = self.cfg["max_jumps"]
         self.hp = self.cfg["hp"]
@@ -586,6 +588,7 @@ class Player:
         self.anim_t += dt
         previous_state = self.state
         self.just_landed = False
+        self.landing_t = max(0., self.landing_t-dt)
         was_on_ground = self.on_ground
         all_rects = solid_rects(solid_platforms, moving_plats, crumble_plats)
         # Transportar a plataforma que sustentava o jogador antes da física.
@@ -734,6 +737,7 @@ class Player:
 
         if self.on_ground and not was_on_ground:
             self.just_landed = True
+            self.landing_t = LANDING_TIME[self.char_id]
 
         if self.attack_active > 0 and self.cfg["attack_type"] != "ranged":
             rng = self.attack_range
@@ -926,7 +930,11 @@ class Player:
         if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
         facing, state, time = self.facing, self.state, self.state_t
-        if state == "idle":
+        if self.landing_t > 0 and self.on_ground and state in ("idle", "walk"):
+            state, time = "land", LANDING_TIME[self.char_id]-self.landing_t
+        elif state == "block" and self.on_ground and abs(self.vx) > .4:
+            state = "guard_walk"
+        elif state == "idle":
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
         elif state == "crouch" and abs(self.vx) > .4:
             state = "crouch_walk"

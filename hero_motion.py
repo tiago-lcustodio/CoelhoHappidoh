@@ -116,3 +116,93 @@ def personalize_rig(rig, hero):
             p["body"] = [0,2,-4]
             p["near_thigh"] = [0,0,18]
             p["far_thigh"] = [0,0,-18]
+
+    refine_motion(rig, hero, profile)
+
+
+# Landing is a visual overlay only; never delays walking, input or collisions.
+LANDING_TIME = {"happidoh": .12, "form": .16, "forty": .20}
+
+
+def refine_motion(rig, hero, profile):
+    from math import sin, cos, pi
+    # Eight phases of a gait: opposing shoulders, knee flexion on the swing
+    # leg, small pelvis oscillation and secondary ear/cloth follow-through.
+    cycle = profile["cycle"]
+    frames = []
+    for i in range(9):
+        phase = 2*pi*(i % 8)/8
+        p = {"body": [0, -1.5*profile["bounce"]*(1-cos(2*phase))/2,
+                      profile["lean"]+1.3*sin(phase)],
+             "head": [0,0,-profile["lean"]*.65-1.3*sin(phase)],
+             "near_ear": [0,0,4+5*sin(phase-.7)],
+             "far_ear": [0,0,9+4*sin(phase-1.1)],
+             "scarf": [0,0,-8-5*sin(phase-.8)]}
+        if hero == "forty":
+            p["near_ear"][2] = 5+3*sin(phase-.8)
+            p["scarf"][2] *= .6
+        for side, shift in (("near",0),("far",pi)):
+            q = phase+shift
+            stride = 34*profile["stride"]*cos(q)
+            swing = max(0.,sin(q))
+            p[side+"_thigh"] = [0,-2*swing,stride]
+            p[side+"_boot"] = [0,0,-stride*.82-24*swing*profile["stride"]]
+            p[side+"_upper"] = [0,0,-24*profile["swing"]*cos(q)]
+            p[side+"_fore"] = [0,0,10+7*swing]
+        if hero == "forty":
+            p["near_upper"][2] = 13+5*cos(phase)
+            p["near_fore"][2] = 25+3*sin(phase)
+        elif hero == "form":
+            p["near_upper"][2] = 8+9*cos(phase)
+            p["near_fore"][2] = 20+3*sin(phase)
+        else:
+            p["scarf"][2] -= 6
+        frames.append({"t": cycle*i/8, "pose": p})
+    rig.clips["walk"]["frames"] = frames
+    # Air poses evolve from takeoff into a tucked/extended silhouette;
+    # never alter jump impulse or air control.
+    for state in ("jump", "fall", "dash"):
+        clip = rig.clips[state]
+        first = deepcopy(clip["frames"][0]["pose"])
+        last = deepcopy(clip["frames"][-1]["pose"])
+        amount = {"happidoh": 1.,"form": .8,"forty": .6}[hero]
+        for side, sign in (("near",1),("far",-1)):
+            last[side+"_thigh"][2] += sign*amount*(8 if state=="jump" else -5)
+            last[side+"_boot"][2] -= sign*amount*7
+        last["head"] = [0,0,-3*amount if state=="jump" else 3*amount]
+        last["near_ear"][2] += 6*amount
+        last["scarf"][2] -= 7*amount
+        clip["frames"] = [{"t":0,"pose":first},{"t":clip["duration"],"pose":last}]
+    # Stepping while guarding uses the same weight transfer but arms and
+    # shield/weapon retain the guarded position instead of swinging freely.
+    blocked = rig.clips["block"]["frames"][-1]["pose"]
+    guard_frames = []
+    for frame in frames:
+        pose = deepcopy(blocked)
+        for side in ("near","far"):
+            for part in ("thigh","boot"):
+                key = side+"_"+part
+                x,y,a = frame["pose"][key]
+                pose[key]=[x,y*.65,a*.55]
+        pose["body"][1] += frame["pose"]["body"][1]*.35-2
+        guard_frames.append({"t":frame["t"]*1.3,"pose":pose})
+    rig.clips["guard_walk"] = {"duration":cycle*1.3,"loop":True,"frames":guard_frames}
+    landing = deepcopy(rig.clips["idle"]["frames"][0]["pose"])
+    flex = {"happidoh": 22,"form": 29,"forty": 37}[hero]
+    soft = deepcopy(landing)
+    soft.update(body=[0,3 if hero=="happidoh" else 5,-4],
+                near_thigh=[0,0,flex],near_boot=[0,0,-flex],
+                far_thigh=[0,0,-flex],far_boot=[0,0,flex],
+                near_ear=[0,0,10],far_ear=[0,0,16])
+    if hero == "forty":
+        soft.update(near_upper=[0,0,16],near_fore=[0,0,25])
+    duration = LANDING_TIME[hero]
+    rig.clips["land"] = {"duration":duration,"loop":False,"frames":[
+        {"t":0,"pose":soft},{"t":duration,"pose":landing}]}
+    # Climbing and hanging retain hands above the head, with individual rhythm.
+    for state in ("climb","hang"):
+        clip=rig.clips[state]
+        factor = cycle/.56
+        clip["duration"] *= factor
+        for frame in clip["frames"]:
+            frame["t"] *= factor

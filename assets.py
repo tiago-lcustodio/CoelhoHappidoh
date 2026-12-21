@@ -198,13 +198,12 @@ class AssetManager:
         rig_name = self.actors.get("hero:"+char_id)
         if rig_name is not None:
             rig = self.rigs[rig_name]
-            if state == "crouch_walk" and state not in rig.clips:
-                state = "crouch"
+            if state not in rig.clips:
+                state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
             t = rig.sample_time(state, state_t if state_t is not None else time_s)
             frame = round(t*FRAME_RATE/2)*2 if state.startswith("idle") else round(t*FRAME_RATE)
             return ("rig", rig_name, facing, state, frame)
-        if state == "crouch_walk":
-            state = "crouch"
+        state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
         return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
 
     def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):

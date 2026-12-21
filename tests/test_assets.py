@@ -109,6 +109,30 @@ class AssetTests(unittest.TestCase):
             self.assertNotEqual(pygame.image.tobytes(a.hero(hero,state="crouch_walk"),"RGBA"),
                                 pygame.image.tobytes(a.hero(hero,state="crouch_walk",time_s=t),"RGBA"))
 
+    def test_portrait_aligned_art_and_follow_through(self):
+        a = AssetManager()
+        forty = a.rigs[a.actors["hero:forty"]]
+        self.assertNotEqual(forty.bones["near_ear"]["region"], forty.bones["far_ear"]["region"])
+        self.assertEqual(forty.state_regions["idle_front"]["near_ear"], "t_bent_ear")
+        self.assertEqual(a.region("t_bent_ear").get_size(), (44,60))
+        for hero in CHAR_ORDER:
+            rig = a.rigs[a.actors["hero:"+hero]]
+            self.assertEqual(len(rig.clips["walk"]["frames"]), 9)
+            for state in ("walk","jump","fall","dash","land","guard_walk"):
+                clip = rig.clips[state]
+                a0 = a.hero(hero,state=state,time_s=0)
+                a1 = a.hero(hero,state=state,time_s=clip["duration"]*.5)
+                self.assertNotEqual(pygame.image.tobytes(a0,"RGBA"),
+                                    pygame.image.tobytes(a1,"RGBA"),(hero,state))
+                for i in range(21):
+                    p = a.hero(hero,state=state,time_s=clip["duration"]*i/20)
+                    b = p.get_bounding_rect()
+                    self.assertGreater(b.top, 0, (hero,state,b))
+                    self.assertLess(b.bottom, p.get_height(), (hero,state,b))
+                    self.assertGreater(b.left, 0, (hero,state,b))
+                    self.assertLess(b.right, p.get_width(), (hero,state,b))
+            self.assertEqual(rig.ground_y, 102)
+
     def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
         a=AssetManager()
         for hero in CHAR_ORDER:

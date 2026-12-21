@@ -1,4 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.41.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.41.3)
+
+## v0.41.3 — Identidade visual e animação
+
+- Rosto, cabelo, paleta, vestes e orelhas redesenhados no atlas vetorial conforme os retratos v11 da Virtude Wikia; Forty tem uma orelha dobrada e Form não usa óculos.
+- Passos em oito fases, braços e tecido com movimento secundário, saltos e quedas com evolução de pose, pousos por biotipo e marcha defensiva.
+- Sem mudanças de velocidade, hitboxes, saltos, combate ou saves.
 
 ## v0.41.2 — Biotipos e movimento
 
