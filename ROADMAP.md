@@ -193,3 +193,17 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   Preservar suavização, retorno ao enquadramento normal ao soltar S, limites
   da câmera, acompanhamento de quedas e acessos subterrâneos. Validar nas
   fases iniciais, profundas e em todos os protagonistas.
+- **Extensão da diversidade estrutural (começo, meio e fim):** tratar cada
+  fase como três setores com identidade, ritmo e composição próprios,
+  aproximadamente 25% abertura, 50% desenvolvimento e 25% fechamento como
+  referência flexível, não como fronteiras rígidas. Variar por fase/bioma e
+  semente a combinação e a ordem de desníveis, rotas superiores/inferiores,
+  galerias, escadas, cipós, plataformas móveis, poços, portas, encontros,
+  recompensas e transições. Evitar repetir o mesmo conjunto no mesmo setor
+  entre fases consecutivas e evitar um molde único para os três setores.
+  Alternar trechos de respiro/descoberta e desafios de travessia/combate; criar
+  encerramentos variados antes da plataforma segura da bandeira e preservar
+  arenas de chefes. Manter progressão de complexidade, acessibilidade do
+  percurso principal, acampamentos/checkpoints, segredos, IDs de recompensas
+  e contexto marítimo; verificar diversidade por setor e jogabilidade dos
+  três protagonistas. Complementa o item de diversificação da abertura.
