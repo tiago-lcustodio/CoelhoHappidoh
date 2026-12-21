@@ -186,3 +186,10 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   recompensas, curvas de complexidade 1–10, verticalidade total e conveses
   marítimos. Testar comparação das aberturas e navegabilidade dos três heróis
   em diversas sementes; evitar que a diversidade seja somente estética.
+- **Câmera ao agachar (S):** reduzir em aproximadamente 50% a amplitude
+  adicional da descida da câmera ao agachar, incluindo o ajuste contextual
+  perto de poços/galerias. Revelar apenas uma pista visual do terreno abaixo,
+  sem deslocar excessivamente o protagonista para fora do centro da tela.
+  Preservar suavização, retorno ao enquadramento normal ao soltar S, limites
+  da câmera, acompanhamento de quedas e acessos subterrâneos. Validar nas
+  fases iniciais, profundas e em todos os protagonistas.
