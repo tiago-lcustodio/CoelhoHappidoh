@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.42.1"
+VERSION = "0.42.2"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -35,7 +35,7 @@ CHARACTERS = {
         "scarf": (196, 168, 112),
         "accent": (72, 162, 152),
         "hp": 95,
-        "speed": 6.8,
+        "speed": 5.8,
         "crouch_speed": .48, "guard_speed": .46, "step_interval": .24, "step_dust": 1,
         "jump": -15.4,
         "max_jumps": 2,

@@ -7,9 +7,9 @@ import math
 
 # Distância (px) percorrida em um ciclo completo, fração de apoio, altura da passada.
 GAITS = {
-    "happidoh": (110., .32, 12.),
-    "form": (100., .36, 9.),
-    "forty": (94., .42, 7.),
+    "happidoh": (148., .26, 9.),
+    "form": (145., .26, 8.),
+    "forty": (140., .29, 6.),
     "nogard_scout": (46., .57, 6.),
     "nogard_archer": (38., .63, 4.),
     "nogard_guard": (42., .64, 4.),

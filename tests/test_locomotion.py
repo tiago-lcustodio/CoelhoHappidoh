@@ -10,6 +10,7 @@ from locomotion import advance_phase,foot_path,gait_spec,GAITS
 from assets import AssetManager
 from animation import rotate_offset
 from entities import Player,Enemy,contact_shadow
+from constants import CHARACTERS,CHAR_ORDER
 from test_regressions import SilentSounds
 
 
@@ -62,6 +63,34 @@ class LocomotionTests(unittest.TestCase):
             p.update(1/60,keys,(False,False,False),[ground,wall],[],[],0,sounds,[])
         self.assertTrue(p.gait_moving)
         self.assertNotEqual(p.gait_phase,phase)
+
+    def test_hero_cadence_is_controlled_at_full_speed(self):
+        rates = {}
+        for actor in CHAR_ORDER:
+            distance,stance,lift = gait_spec(actor,"walk")
+            rates[actor] = 2*CHARACTERS[actor]["speed"]*60/distance
+            self.assertLess(rates[actor],5.0)
+        self.assertGreater(rates["happidoh"],rates["form"])
+        self.assertGreater(rates["form"],rates["forty"])
+
+    def test_repeated_gestures_keep_arms_attached_to_shoulders(self):
+        a=AssetManager()
+        for actor in CHAR_ORDER:
+            rig=a.rigs[a.actors["hero:"+actor]]
+            sx,sy=rig.part_scales["body"]
+            for state in ("idle","idle_gear","climb","hang"):
+                for i in range(31):
+                    t=rig.clip(state)["duration"]*i/30
+                    local=rig.pose(state,t)
+                    for side,target in (("near",(-8*sx,-8*sy)),("far",(11*sx,-9*sy))):
+                        upper=side+"_upper"
+                        x,y=rig.bones[upper]["offset"]
+                        dx,dy,_=local[upper]
+                        self.assertAlmostEqual(x+dx,target[0],places=5)
+                        self.assertAlmostEqual(y+dy,target[1],places=5)
+                        self.assertEqual(local[side+"_fore"][:2],(0.,0.))
+            for frame in (rig.clips["idle_gear"]["frames"][0],rig.clips["idle_gear"]["frames"][-1]):
+                self.assertEqual(frame["pose"],rig.clips["idle"]["frames"][0]["pose"])
 
     def test_contact_shadow_cache(self):
         self.assertIs(contact_shadow(30),contact_shadow(30))

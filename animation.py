@@ -138,22 +138,22 @@ def add_resting_clip(rig, hero):
     base = rig.clips["idle"]["frames"][0]["pose"]
     def pose(**changes):
         p = deepcopy(base)
-        p.update(changes)
+        p.update(deepcopy(changes))
         return p
     # Happidoh inspeciona a lâmina; Form confere o lançador de dardos;
     # Forty ergue o escudo e ajeita a correia com o outro braço.
     if hero == "forty":
         raised = dict(head=[0,1,-8], near_upper=[0,0,18], near_fore=[0,0,27],
                       dagger=[0,0,-35], far_upper=[0,0,35], far_fore=[0,0,32])
-        check = dict(raised, far_fore=[2,-1,45], head=[0,1,-12])
+        check = dict(raised, far_fore=[0,0,45], head=[0,1,-12])
     elif hero == "form":
         raised = dict(head=[0,1,-9],near_upper=[0,0,24],near_fore=[0,0,33],
                       dagger=[0,0,-25],far_upper=[0,0,29],far_fore=[0,0,32])
-        check = dict(raised, near_fore=[0,0,43],far_fore=[3,-1,42])
+        check = dict(raised, near_fore=[0,0,43],far_fore=[0,0,42])
     else:
         raised = dict(head=[0,1,-10],near_upper=[0,0,24],near_fore=[0,0,38],
                       dagger=[0,0,-16],far_upper=[0,0,26],far_fore=[0,0,35])
-        check = dict(raised, far_fore=[3,-3,46],near_fore=[0,0,31])
+        check = dict(raised, far_fore=[0,0,46],near_fore=[0,0,31])
     rig.clips["idle_gear"] = {"duration":2.2,"loop":False,"frames":[
         {"t":0,"pose":pose()},{"t":.45,"pose":pose(**raised)},
         {"t":.85,"pose":pose(**check)},{"t":1.25,"pose":pose(**raised)},

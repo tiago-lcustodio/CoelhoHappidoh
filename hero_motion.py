@@ -227,7 +227,10 @@ def project_three_quarter(rig, hero):
             continue
         rig.state_regions.setdefault(state,{})["body"] = prefix+"_body_side"
         for frame in clip["frames"]:
-            p = frame["pose"]
+            # Alguns clipes reutilizam poses/listas (ex.: gesto de equipamento,
+            # escalada). Cada quadro precisa de sua própria cópia antes de
+            # aplicar a projeção, para não acumular deslocamentos de ombro.
+            p = frame["pose"] = deepcopy(frame["pose"])
             for name,(x,y) in targets.items():
                 tx,ty = x,y
                 if name == "near_upper" and state in ("attack","block","guard_walk"):
@@ -265,3 +268,9 @@ def project_three_quarter(rig, hero):
                     near[2] += 20
                     far[2] += 6
                     p["dagger"] = [0,0,-p["near_upper"][2]-near[2]]
+
+    if "idle_gear" in rig.clips:
+        neutral = rig.clips["idle"]["frames"][0]["pose"]
+        frames = rig.clips["idle_gear"]["frames"]
+        frames[0]["pose"] = deepcopy(neutral)
+        frames[-1]["pose"] = deepcopy(neutral)

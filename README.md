@@ -1,4 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.42.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.42.2)
+
+## v0.42.2 — Cadência e repouso
+
+- Happidoh corre a 348 px/s (antes 408); ciclos dos três heróis com cadência menor, apoios dimensionados e menor elevação das botas.
+- Corrigida a projeção cumulativa dos ombros em poses compartilhadas, especialmente no gesto de inspeção do equipamento e na escalada. Cotovelos permanecem articulados e o gesto retorna à pose neutra.
+- Sem mudanças nas vilas, inimigos, colisões, impulso vertical ou saves.
 
 ## v0.42.1 — Passadas e apoios
 
