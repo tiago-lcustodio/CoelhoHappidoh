@@ -13,8 +13,9 @@ from progression import hero_stats
 from item_art import item_symbol
 import forest_art
 from animation import resting_pose
-from hero_motion import LANDING_TIME, PROFILES as HERO_MOTION_PROFILES
-from organic_motion import START_TIME, STOP_TIME
+from hero_motion import LANDING_TIME
+from organic_motion import STOP_TIME
+from locomotion import advance_phase, GAIT_STATES
 from exploration import follow, release
 
 
@@ -530,6 +531,9 @@ class Player:
         self.state_t = 0.0
         self.idle_time = 0.0
         self.stop_phase = None
+        self.gait_phase = 0.0
+        self.gait_facing = self.facing
+        self.gait_moving = False
         self.attachment = None
         self.safe_camp = False
         self.assist_guard = 0.0
@@ -602,6 +606,7 @@ class Player:
             self.rect.x = round(self.pos_x)
             self.rect.y = round(self.pos_y)
         self.riding_platform = None
+        gait_origin = self.pos_x  # já exclui o transporte pela plataforma
 
         self.attack_timer = max(0.0, self.attack_timer - dt)
         self.combo_window = max(0.0, self.combo_window - dt)
@@ -773,8 +778,14 @@ class Player:
         if self.state != previous_state:
             self.stop_phase = None
             if previous_state == "walk" and self.state == "idle":
-                cycle = HERO_MOTION_PROFILES[self.char_id]["cycle"]
-                self.stop_phase = round(4*(self.state_t % cycle)/cycle)%4
+                self.stop_phase = round(4*self.gait_phase)%4
+        gait_state = ("guard_walk" if self.state=="block" else
+                      "crouch_walk" if self.state=="crouch" else self.state)
+        dx=self.pos_x-gait_origin
+        self.gait_moving=bool(self.on_ground and gait_state in GAIT_STATES and abs(dx)>.05 and abs(self.vx)>.4)
+        if self.gait_moving:
+            self.gait_phase=advance_phase(self.char_id,gait_state,self.gait_phase,dx,self.facing,self.gait_facing)
+            self.gait_facing=self.facing
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
@@ -937,21 +948,28 @@ class Player:
         if self.invuln > 0 and self.dash_timer <= 0 and self.guard_flash <= 0 and int(self.invuln * 20) % 2 == 0:
             return
         facing, state, time = self.facing, self.state, self.state_t
-        if self.landing_t > 0 and self.on_ground and state in ("idle", "walk"):
+        if (self.landing_t > 0 and self.on_ground and state in ("idle", "walk")
+                and (not self.gait_moving or self.landing_t > LANDING_TIME[self.char_id]*.60)):
             state, time = "land", LANDING_TIME[self.char_id]-self.landing_t
-        elif state == "block" and self.on_ground and abs(self.vx) > .4:
+        elif state == "block" and self.gait_moving:
             state = "guard_walk"
-        elif state == "walk" and time < START_TIME:
-            state = "walk_start"
+        elif state == "walk" and not self.gait_moving:
+            state = "idle"
         elif state == "idle" and self.stop_phase is not None and time < STOP_TIME:
             state = f"walk_stop_{self.stop_phase}"
         elif state == "idle":
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
-        elif state == "crouch" and abs(self.vx) > .4:
+        elif state == "crouch" and self.gait_moving:
             state = "crouch_walk"
+        if state in GAIT_STATES:
+            time = get_assets().gait_time(self.char_id,state,self.gait_phase)
         spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)
+        if self.on_ground:
+            shadow=contact_shadow(self.rect.width)
+            surf.blit(shadow,(self.rect.centerx-round(cam_x)-shadow.get_width()//2,
+                              self.rect.bottom-round(cam_y)-shadow.get_height()//2))
         surf.blit(spr, (draw_x, draw_y))
         cx = self.rect.centerx - int(round(cam_x))
         cy = self.rect.centery-round(cam_y)
@@ -969,6 +987,14 @@ class Player:
             if self.attack_facing < 0:
                 fx = pygame.transform.flip(fx, True, False)
             surf.blit(fx, (cx - 15 if self.attack_facing > 0 else cx - w + 15, cy - 47))
+
+
+@lru_cache(maxsize=16)
+def contact_shadow(width):
+    shade=pygame.Surface((width+8,10),pygame.SRCALPHA)
+    pygame.draw.ellipse(shade,(20,18,20,38),shade.get_rect())
+    pygame.draw.ellipse(shade,(20,18,20,28),shade.get_rect().inflate(-10,-4))
+    return shade
 
 
 class Enemy:
@@ -996,6 +1022,9 @@ class Enemy:
         self.facing = -1
         self.anim_t = 0.0
         self.state_t = 0.0
+        self.gait_phase = 0.0
+        self.gait_facing = self.facing
+        self.gait_moving = False
         self.hit_flash = 0.0
         self.knockback_vx = 0.0
         self.shoot_cd = 1.6
@@ -1099,6 +1128,7 @@ class Enemy:
         self.anim_t += dt * 6
         self.visual_attack_t = max(0.0, self.visual_attack_t - dt)
         previous_state = self.ai_state
+        gait_origin = self.pos_x
 
         if abs(self.knockback_vx) > 0.1:
             self.pos_x += self.knockback_vx * dt * 60
@@ -1187,6 +1217,11 @@ class Enemy:
                 self.facing = -1
                 if self.ai_state in ("retreat","attack"):self._set_state("patrol")
         self.state_t = self.state_t + dt if self.ai_state == previous_state else 0.0
+        dx=self.pos_x-gait_origin
+        self.gait_moving=bool(self.ai_state in GAIT_STATES and abs(dx)>.05)
+        if self.gait_moving:
+            self.gait_phase=advance_phase(self.kind,self.ai_state,self.gait_phase,dx,self.facing,self.gait_facing)
+            self.gait_facing=self.facing
 
     @property
     def deals_contact_damage(self):
@@ -1235,10 +1270,12 @@ class Enemy:
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
-        if visual_state in ("patrol","chase","retreat") and visual_time < START_TIME:
-            visual_state += "_start"
+        if visual_state in ("patrol","chase","retreat") and not self.gait_moving:
+            visual_state = "idle"
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
         visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer"}.get(self.kind,self.kind)
+        if visual_state in GAIT_STATES:
+            visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage
                else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
         if self.hit_flash > 0:
@@ -1253,6 +1290,9 @@ class Enemy:
         else:
             x = self.rect.x - int(round(cam_x)) - 6
             y = self.rect.y - 6-round(cam_y)
+        shadow=contact_shadow(self.rect.width)
+        surf.blit(shadow,(self.rect.centerx-round(cam_x)-shadow.get_width()//2,
+                          self.rect.bottom-round(cam_y)-shadow.get_height()//2))
         surf.blit(spr, (x, y))
 
         if self.kind in ("nogard_boarder","nogard_mariner"):

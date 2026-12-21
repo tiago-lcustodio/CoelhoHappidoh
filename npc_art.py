@@ -32,11 +32,12 @@ def npc_sprite(key,size,time_s=0.0,attentive=False):
         gaze=1 if 2<t<4.8 else -1 if 6<t<8.6 else 0
         gesture=round(3*math.sin(math.pi*(t-9)/2)) if 9<t<11 else 0
     blink = int(t*5)%37==0
-    return _npc(key,tuple(size),gaze,gesture,blink)
+    breath = round((1-math.cos(t*math.pi/2))/2)
+    return _npc(key,tuple(size),gaze,gesture,blink,breath)
 
 
 @lru_cache(maxsize=96)
-def _npc(key,size,gaze,gesture,blink):
+def _npc(key,size,gaze,gesture,blink,breath):
     fur,dark,coat,accent=PALETTES[key]
     s=pygame.Surface((144,192),pygame.SRCALPHA)
     d=pygame.draw
@@ -59,6 +60,8 @@ def _npc(key,size,gaze,gesture,blink):
     d.rect(s,(76,53,40),(36,132,72,7),border_radius=2)
     d.rect(s,accent,(67,130,12,11),border_radius=2)
     # asymmetric ears, face and cheek highlights
+    torso=s
+    s=pygame.Surface((144,192),pygame.SRCALPHA)
     dx=gaze*5
     for x,y,w,h in ((43,7,22,66),(80,3,22,70)):
         x+=dx
@@ -68,17 +71,22 @@ def _npc(key,size,gaze,gesture,blink):
         if key=="tima":d.ellipse(s,dark,(x+3,y+3,w-6,14))
     d.ellipse(s,ink,(38+dx,48,68,64))
     d.ellipse(s,fur,(41+dx,51,62,57))
-    d.ellipse(s,cream,(54+dx,83,38,22))
+    d.ellipse(s,cream,(51+dx,83,42,22))
+    d.polygon(s,dark,[(43+dx,63),(48+dx,54),(63+dx,50),(57+dx,60),(70+dx,53),(65+dx,65),(77+dx,57),(75+dx,63)])
     for x in (56+dx,80+dx):
         if not blink:
-            d.ellipse(s,(239,226,199),(x,68,12,14))
-            d.ellipse(s,ink,(x+4+gaze*3,70,5,9))
+            d.ellipse(s,(239,226,199),(x,69,11,10))
+            d.ellipse(s,ink,(x+3+gaze*2,70,5,7))
         else:
             d.line(s,ink,(x,75),(x+11,75),2)
         d.line(s,dark,(x,65),(x+11,63),2)
     d.polygon(s,dark,[(67+dx,86),(77+dx,86),(72+dx,91)])
     d.line(s,ink,(72+dx,92),(72+dx,96),1)
     d.arc(s,ink,(66+dx,92,13,8),3.2,6.1,1)
+    torso.blit(s,(0,breath))
+    s=torso
+    d.line(s,ink,(51,116),(60,129),2)
+    d.line(s,ink,(92,116),(83,129),2)
     d.polygon(s,accent,[(46,103),(70,111),(97,104),(92,119),(72,124),(48,119)])
     if key=="tima":
         d.rect(s,(213,191,147),(86,122,20,25),border_radius=3)

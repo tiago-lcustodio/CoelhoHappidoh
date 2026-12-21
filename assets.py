@@ -186,7 +186,7 @@ class AssetManager:
                 ox,oy = ox*size[0]/w, oy*size[1]/h
             # Rotação inteira em graus: diferença subpixel para as peças,
             # e muito mais reutilização entre quadros/atores.
-            angle = round(angle)
+            angle = round(angle/2)*2 if getattr(rig,"organic_actor",None) and getattr(rig,"organic_actor",None) not in ("happidoh","form","forty") else round(angle)
             rotated = self.part_cache.get(("rot",boss_stage,region,original.get_size(),angle),
                 lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
@@ -266,6 +266,12 @@ class AssetManager:
             return pygame.transform.smoothscale(sprite, size)
         return self.cache.get(("scaled", key, tuple(size)), create)
 
+    def gait_time(self,actor,state,phase,kind="hero"):
+        name=self.actors.get(kind+":"+actor)
+        if name is None:
+            return phase*.56
+        return self.rigs[name].clip(state)["duration"]*(phase%1)
+
     def hero_ground_y(self, char_id):
         rig_name = self.actors.get("hero:"+char_id)
         return (self.rigs[rig_name].ground_y or 90) if rig_name else 90
@@ -324,23 +330,33 @@ class AssetManager:
         rig_name = self.actors.get("enemy:"+kind)
         return self.rigs[rig_name].ground_y if rig_name else None
 
+    def _enemy_frame(self,rig,state,time_s):
+        # Uma quantidade fixa de fases de apoio evita que marchas lentas
+        # lotem o cache; clipes idênticos compartilham a mesma chave.
+        if state in ("patrol","chase","retreat"):
+            if rig.clip(state) is rig.clip("patrol"):
+                state="patrol"
+            duration=rig.clip(state)["duration"]
+            rate=14/duration
+            return state,round(rig.sample_time(state,time_s)*rate)%14,rate
+        return state,round(rig.sample_time(state,time_s)*ENEMY_FRAME_RATE),ENEMY_FRAME_RATE
+
     def boss(self,stage,facing,state,time_s):
         rig_name=self.actors.get("enemy:nogard_boss")
         if rig_name is None:
             return self.enemy("nogard_boss",facing,0,state,time_s)
         rig=self.rigs[rig_name]
         state = state if state in rig.clips else "idle"
-        frame=round(rig.sample_time(state,time_s)*ENEMY_FRAME_RATE)
-        return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,ENEMY_FRAME_RATE,stage)
+        state,frame,rate=self._enemy_frame(rig,state,time_s)
+        return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate,stage)
 
     def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
         rig_name = self.actors.get("enemy:"+kind)
         if rig_name is not None:
             rig = self.rigs[rig_name]
             state = ai_state if ai_state in rig.clips else "idle"
-            t = rig.sample_time(state,state_t if state_t is not None else frame/6)
-            return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,
-                                    round(t*ENEMY_FRAME_RATE),ENEMY_FRAME_RATE)
+            state,frame,rate=self._enemy_frame(rig,state,state_t if state_t is not None else frame/6)
+            return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate)
         key = ("enemy", kind, self._facing(facing), int(frame)%2, ai_state)
         return self.cache.get(key, lambda: legacy.make_enemy_sprite(*key[1:]))
 

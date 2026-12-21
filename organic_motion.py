@@ -4,6 +4,7 @@ Cada pose depende somente do clipe e do tempo amostrado: o cache de sprites
 continua eficaz mesmo com vários inimigos da mesma espécie na tela.
 """
 import math
+from locomotion import constrain_pose
 
 # Peso, balanço e inclinação individuais (em pixels/graus lógicos).
 PROFILES = {
@@ -93,7 +94,8 @@ def organic_pose(rig,state,t,local):
         step=math.sin(phase)
         weight=(1-math.cos(phase*2))/2
         compact=.55 if state in ("crouch_walk","guard_walk") else 1.
-        add("body", .7*step*compact, bob*weight*compact, sway*step*compact)
+        lean={"happidoh":-7.,"form":-5.,"forty":-4.}.get(actor,0.) if state=="walk" else 0.
+        add("body", .7*step*compact, bob*weight*compact, sway*.55*step*compact+lean)
         # Cabeça responde com atraso e compensa parte do giro do tronco.
         add("head", .6*math.sin(phase-.45), -.75*weight*compact,
             -sway*.55*step + follow*.62*math.sin(phase-.55))
@@ -118,6 +120,7 @@ def organic_pose(rig,state,t,local):
         for bone,delay,factor in (("near_ear",.7,1.),("far_ear",1.05,.8),
                                   ("scarf",1.3,1.45),("cape",1.1,1.4),("tail",1.2,.6)):
             add(bone,0,0,follow*factor*math.sin(phase-delay)*compact)
+        constrain_pose(rig,state,t/duration,local,actor)
     elif state in ("idle","idle_front","idle_gear","guard","block","hang","climb"):
         # Respiração e pequenas compensações, sem tremor.
         pulse=(1-math.cos(phase))/2

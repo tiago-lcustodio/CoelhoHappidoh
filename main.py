@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.42.0 — Animações orgânicas)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.42.1 — Passadas e apoios)."""
 
 import sys
 from copy import deepcopy

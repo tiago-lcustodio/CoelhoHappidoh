@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.42.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.42.1)
+
+## v0.42.1 — Passadas e apoios
+
+- Ciclo visual proporcional ao deslocamento efetivo, com apoio da sola, flexão de joelhos e recuperação aérea diferentes para cada um dos três heróis.
+- Marcha sincronizada também para soldados, pesados, chefes, arqueiros, lanceiros, cavalaria, lobos e escorpiões; fases não reiniciam a cada inversão.
+- Sombra de contato discreta, menor inclinação exagerada, parada ao bloquear o deslocamento, e respiração/feições refinadas dos NPCs.
+- Física, velocidade, colisões, combate e saves preservados. Cache de animação limitado aos mesmos 24 MiB, sombra reutilizada.
 
 ## v0.42.0 — Animações orgânicas
 

@@ -1,0 +1,72 @@
+"""Sincronização visual do apoio e limites da animação."""
+import math
+import os
+import unittest
+from collections import defaultdict
+os.environ.setdefault("SDL_VIDEODRIVER","dummy")
+os.environ.setdefault("SDL_AUDIODRIVER","dummy")
+import pygame
+from locomotion import advance_phase,foot_path,gait_spec,GAITS
+from assets import AssetManager
+from animation import rotate_offset
+from entities import Player,Enemy,contact_shadow
+from test_regressions import SilentSounds
+
+
+class LocomotionTests(unittest.TestCase):
+    def test_foot_target_stays_planted(self):
+        for actor in GAITS:
+            d,stance,lift=gait_spec(actor,"walk")
+            for facing in (-1,1):
+                phase=stance*.15
+                x,y=foot_path(phase,d,stance,lift)
+                dx=d*stance*.35*facing
+                next_phase=advance_phase(actor,"walk",phase,dx,facing,facing)
+                nx,ny=foot_path(next_phase,d,stance,lift)
+                self.assertAlmostEqual(x*facing,dx+nx*facing)
+                self.assertEqual((y,ny),(0,0))
+            self.assertLess(foot_path((1+stance)/2,d,stance,lift)[1],0)
+            p=advance_phase(actor,"walk",.2,0,-1,1)
+            self.assertAlmostEqual(p,.3)
+
+    def test_hero_sole_reaches_ground(self):
+        a=AssetManager()
+        for actor in ("happidoh","form","forty"):
+            rig=a.rigs[a.actors["hero:"+actor]]
+            d,stance,lift=gait_spec(actor,"walk")
+            for p in (.05,.15,.25):
+                pose=rig.world_pose("walk",p*rig.clip("walk")["duration"])
+                x,y,angle=pose["near_boot"]
+                length=19.5*rig.part_scales.get("near_boot",(1,1))[1]
+                ox,oy=rotate_offset(0,length,angle)
+                tx,_=foot_path(p,d,stance,lift)
+                self.assertAlmostEqual(y+oy,rig.ground_y-1,delta=2)
+                self.assertAlmostEqual(x+ox,rig.size[0]/2+tx-2,delta=2)
+
+    def test_player_phase_follows_distance_not_blocked_input(self):
+        p=Player("happidoh",100,200)
+        keys=defaultdict(bool,{pygame.K_d:True})
+        sounds=SilentSounds()
+        ground=pygame.Rect(0,300,2000,100)
+        wall=pygame.Rect(250,0,30,300)
+        for _ in range(70):
+            p.update(1/60,keys,(False,False,False),[ground,wall],[],[],0,sounds,[])
+        phase=p.gait_phase
+        self.assertFalse(p.gait_moving)
+        for _ in range(10):
+            p.update(1/60,keys,(False,False,False),[ground,wall],[],[],0,sounds,[])
+        self.assertEqual(p.gait_phase,phase)
+        keys[pygame.K_d]=False
+        keys[pygame.K_a]=True
+        for _ in range(10):
+            p.update(1/60,keys,(False,False,False),[ground,wall],[],[],0,sounds,[])
+        self.assertTrue(p.gait_moving)
+        self.assertNotEqual(p.gait_phase,phase)
+
+    def test_contact_shadow_cache(self):
+        self.assertIs(contact_shadow(30),contact_shadow(30))
+        for i in range(30,60):contact_shadow(i)
+        self.assertLessEqual(contact_shadow.cache_info().currsize,16)
+
+if __name__=="__main__":
+    unittest.main()
