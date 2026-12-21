@@ -13,7 +13,8 @@ from progression import hero_stats
 from item_art import item_symbol
 import forest_art
 from animation import resting_pose
-from hero_motion import LANDING_TIME
+from hero_motion import LANDING_TIME, PROFILES as HERO_MOTION_PROFILES
+from organic_motion import START_TIME, STOP_TIME
 from exploration import follow, release
 
 
@@ -528,6 +529,7 @@ class Player:
         self.anim_t = 0.0
         self.state_t = 0.0
         self.idle_time = 0.0
+        self.stop_phase = None
         self.attachment = None
         self.safe_camp = False
         self.assist_guard = 0.0
@@ -768,6 +770,11 @@ class Player:
         else:
             self.idle_time += dt
             self.state = "idle"
+        if self.state != previous_state:
+            self.stop_phase = None
+            if previous_state == "walk" and self.state == "idle":
+                cycle = HERO_MOTION_PROFILES[self.char_id]["cycle"]
+                self.stop_phase = round(4*(self.state_t % cycle)/cycle)%4
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
 
     def try_jump(self, sounds, platforms=()):
@@ -934,6 +941,10 @@ class Player:
             state, time = "land", LANDING_TIME[self.char_id]-self.landing_t
         elif state == "block" and self.on_ground and abs(self.vx) > .4:
             state = "guard_walk"
+        elif state == "walk" and time < START_TIME:
+            state = "walk_start"
+        elif state == "idle" and self.stop_phase is not None and time < STOP_TIME:
+            state = f"walk_stop_{self.stop_phase}"
         elif state == "idle":
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
         elif state == "crouch" and abs(self.vx) > .4:
@@ -1224,6 +1235,8 @@ class Enemy:
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
+        if visual_state in ("patrol","chase","retreat") and visual_time < START_TIME:
+            visual_state += "_start"
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
         visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer"}.get(self.kind,self.kind)
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage

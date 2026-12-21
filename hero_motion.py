@@ -133,7 +133,7 @@ def refine_motion(rig, hero, profile):
     frames = []
     for i in range(9):
         phase = 2*pi*(i % 8)/8
-        p = {"body": [0, -1.5*profile["bounce"]*(1-cos(2*phase))/2,
+        p = {"body": [0, -.25*profile["bounce"]*(1-cos(2*phase))/2,
                       profile["lean"]+1.3*sin(phase)],
              "head": [0,0,-profile["lean"]*.65-1.3*sin(phase)],
              "near_ear": [0,0,4+5*sin(phase-.7)],

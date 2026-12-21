@@ -1,4 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.41.4)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.42.0)
+
+## v0.42.0 — Animações orgânicas
+
+- Camada procedural compartilhada: transferência de peso do tronco, contrarrotação da cabeça, quadris e ombros, respiração e movimento atrasado de orelhas, lenços, capas e caudas.
+- Perfis específicos para os três heróis, soldados, arqueiros, lanceiros, pesados, chefes, lobos, escorpiões e cavalaria (cavalo e cavaleiro).
+- Transições visuais de início de marcha e parada dos heróis, início de patrulha/perseguição dos inimigos. Ataques, controles, hitboxes e saves preservados.
+- Cache de quadros separado por categoria, espelhamento sem recompor o rig, recorte antes de reduzir a resolução, rotação de peças reutilizada e 24 FPS de animação dos inimigos (jogo continua a 60 FPS).
+- Mantido o limite de 24 MiB dos caches de sprites, além do cache de cenários já existente. Benchmark reproduzível: `python tools/benchmark_animation.py`.
 
 ## v0.41.4 — Organicidade e perspectiva
 

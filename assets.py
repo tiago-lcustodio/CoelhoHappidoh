@@ -9,10 +9,12 @@ import pygame
 import sprites as legacy
 from animation import Rig, rotate_offset, add_resting_clip
 from hero_motion import personalize_rig
+from organic_motion import configure_motion
 
 ART_DIR = Path(__file__).resolve().parent / "art"
 LOG = logging.getLogger(__name__)
 FRAME_RATE = 30
+ENEMY_FRAME_RATE = 24
 
 
 class SurfaceCache:
@@ -52,7 +54,12 @@ class AssetManager:
     def __init__(self, directory=None, preview=False, capacity=384):
         self.directory = Path(directory) if directory is not None else ART_DIR
         self.preview = preview
-        self.cache = SurfaceCache(capacity)
+        # Orçamentos independentes: regiões e UI não expulsam quadros de ação.
+        # A soma permanece limitada aos 24 MiB anteriores.
+        self.cache = SurfaceCache(capacity,4*1024*1024)
+        self.hero_cache = SurfaceCache(capacity,7*1024*1024)
+        self.enemy_cache = SurfaceCache(capacity,11*1024*1024)
+        self.part_cache = SurfaceCache(capacity,2*1024*1024)
         self.scenery_cache = SurfaceCache(128,16*1024*1024)
         self.atlas = None
         self.regions = {}
@@ -101,6 +108,8 @@ class AssetManager:
                 if actor.startswith("hero:") and "near_fore" in rigs[name].bones:
                     add_resting_clip(rigs[name],actor.split(":")[1])
                     personalize_rig(rigs[name],actor.split(":")[1])
+                if name != "prototype_oleake":
+                    configure_motion(rigs[name],actor.split(":")[1])
             self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
             self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
@@ -154,6 +163,7 @@ class AssetManager:
         # Ordem de pintura independente da ordem hierárquica.
         world = rig.world_pose(state, sample)
         hidden = rig.clip(state).get("hide", ())
+        dirty = None
         for name in rig.order:
             if name in hidden:
                 continue
@@ -171,19 +181,42 @@ class AssetManager:
             if (sx,sy) != (1.,1.):
                 w,h = original.get_size()
                 size = (max(1, round(w*sx)), max(1, round(h*sy)))
-                original = self.cache.get(("body_part",region,size),
+                original = self.part_cache.get(("body_part",region,size),
                     lambda: pygame.transform.smoothscale(original,size))
                 ox,oy = ox*size[0]/w, oy*size[1]/h
-            angle = round(angle, 2)
-            rotated = pygame.transform.rotate(original, angle)
+            # Rotação inteira em graus: diferença subpixel para as peças,
+            # e muito mais reutilização entre quadros/atores.
+            angle = round(angle)
+            rotated = self.part_cache.get(("rot",boss_stage,region,original.get_size(),angle),
+                lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
             dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
             dest = rotated.get_rect(center=(round(x*scale+dx),round(y*scale+dy)))
-            surf.blit(rotated, dest)
+            rect = surf.blit(rotated, dest)
+            if rect.w and rect.h:
+                dirty = rect.copy() if dirty is None else dirty.union(rect)
         if scale != 1:
-            surf = pygame.transform.smoothscale(surf, rig.size)
+            # Reduz apenas a região ocupada (alinhada a pixels lógicos).
+            # A superfície final conserva dimensões e âncora do rig.
+            result = pygame.Surface(rig.size,pygame.SRCALPHA)
+            if dirty is not None:
+                x,y = dirty.left//scale*scale,dirty.top//scale*scale
+                right = min(surf.get_width(),math.ceil(dirty.right/scale)*scale)
+                bottom = min(surf.get_height(),math.ceil(dirty.bottom/scale)*scale)
+                crop = surf.subsurface((x,y,right-x,bottom-y))
+                result.blit(pygame.transform.smoothscale(crop,
+                    ((right-x)//scale,(bottom-y)//scale)),(x//scale,y//scale))
+            surf = result
         return pygame.transform.flip(surf, True, False) if facing < 0 else surf
+
+    def _cached_rig(self,cache,rig_name,facing,state,frame,rate,boss_stage=None):
+        key=("frame",rig_name,boss_stage,state,frame,rate)
+        def canonical():
+            return cache.get(key,lambda:self._rig_sprite(rig_name,1,state,frame/rate,boss_stage))
+        if facing < 0:
+            return cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False))
+        return canonical()
 
     def _legacy_time(self, state, time_s):
         if state in ("jump", "fall", "attack", "crouch", "dash"):
@@ -199,18 +232,20 @@ class AssetManager:
         if rig_name is not None:
             rig = self.rigs[rig_name]
             if state not in rig.clips:
-                state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
+                state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state, "walk" if state.endswith("_start") else "idle")
             t = rig.sample_time(state, state_t if state_t is not None else time_s)
             frame = round(t*FRAME_RATE/2)*2 if state.startswith("idle") else round(t*FRAME_RATE)
             return ("rig", rig_name, facing, state, frame)
         state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
+        if state.endswith("_start"): state = "walk"
+        if "_stop_" in state: state = "idle"
         return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
 
     def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):
         key = self._hero_key(char_id, facing, state, time_s, state_t)
         kind, name, facing, state, frame = key
         if kind == "rig":
-            return self.cache.get(key, lambda: self._rig_sprite(name, facing, state, frame/FRAME_RATE))
+            return self._cached_rig(self.hero_cache,name,facing,state,frame,FRAME_RATE)
         return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
 
     def scaled_hero(self, char_id, facing, state, time_s, size):
@@ -294,17 +329,18 @@ class AssetManager:
         if rig_name is None:
             return self.enemy("nogard_boss",facing,0,state,time_s)
         rig=self.rigs[rig_name]
-        frame=round(rig.sample_time(state,time_s)*FRAME_RATE)
-        return self.cache.get(("boss",stage,self._facing(facing),state,frame),
-            lambda:self._rig_sprite(rig_name,self._facing(facing),state,frame/FRAME_RATE,stage))
+        state = state if state in rig.clips else "idle"
+        frame=round(rig.sample_time(state,time_s)*ENEMY_FRAME_RATE)
+        return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,ENEMY_FRAME_RATE,stage)
 
     def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
         rig_name = self.actors.get("enemy:"+kind)
         if rig_name is not None:
             rig = self.rigs[rig_name]
-            t = rig.sample_time(ai_state, state_t if state_t is not None else frame/6)
-            key = ("rig", rig_name, self._facing(facing), ai_state, round(t*FRAME_RATE))
-            return self.cache.get(key, lambda: self._rig_sprite(rig_name, key[2], ai_state, key[4]/FRAME_RATE))
+            state = ai_state if ai_state in rig.clips else "idle"
+            t = rig.sample_time(state,state_t if state_t is not None else frame/6)
+            return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,
+                                    round(t*ENEMY_FRAME_RATE),ENEMY_FRAME_RATE)
         key = ("enemy", kind, self._facing(facing), int(frame)%2, ai_state)
         return self.cache.get(key, lambda: legacy.make_enemy_sprite(*key[1:]))
 

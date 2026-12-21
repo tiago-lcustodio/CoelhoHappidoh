@@ -1,5 +1,6 @@
 """Animação 2D por articulações. Não conhece física, IA nem regras do jogo."""
 import math
+from organic_motion import organic_pose
 
 
 def lerp(a, b, t):
@@ -87,7 +88,7 @@ class Rig:
             start = a.get("pose", {}).get(bone, (0,0,0))
             end = b.get("pose", {}).get(bone, (0,0,0))
             local[bone] = tuple(lerp(x,y,t) for x,y in zip(start,end))
-        return local
+        return organic_pose(self,state,time_s,local)
 
     def world_pose(self, state, time_s):
         local = self.pose(state, time_s)

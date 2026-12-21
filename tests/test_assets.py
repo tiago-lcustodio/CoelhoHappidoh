@@ -157,6 +157,51 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(pygame.image.tobytes(left,"RGBA"),
                              pygame.image.tobytes(pygame.transform.flip(right,True,False),"RGBA"))
 
+    def test_organic_motion_all_actor_types_and_transitions(self):
+        a = AssetManager()
+        for actor, name in a.actors.items():
+            rig = a.rigs[name]
+            state = "walk" if actor.startswith("hero:") else "patrol"
+            duration = rig.clip(state)["duration"]
+            poses = [rig.world_pose(state,duration*i/8) for i in range(8)]
+            self.assertGreater(max(p["body"][1] for p in poses)-min(p["body"][1] for p in poses),1)
+            self.assertGreater(max(p["body"][2] for p in poses)-min(p["body"][2] for p in poses),2)
+            if "head" in rig.bones:
+                self.assertGreater(len(set(p["head"] for p in poses)),3)
+            self.assertIn(state+"_start",rig.clips)
+            # End of the entrance clip matches exactly the ongoing gait.
+            from organic_motion import START_TIME
+            for bone,p in rig.pose(state,START_TIME).items():
+                for x,y in zip(p,rig.pose(state+"_start",START_TIME)[bone]):
+                    self.assertAlmostEqual(x,y,places=5)
+            if actor.startswith("hero:"):
+                self.assertIn("walk_stop_0",rig.clips)
+            else:
+                self.assertIn("chase",rig.clips)
+        for actor in ("wolf","scorpion","nogard_cavalry"):
+            rig=a.rigs[a.actors["enemy:"+actor]]
+            key={"wolf":"tail","scorpion":"tail3","nogard_cavalry":"rider"}[actor]
+            self.assertNotEqual(rig.pose("patrol",0)[key],rig.pose("patrol",.15)[key])
+
+    def test_sprite_cache_isolated_bounded_and_mirror_reused(self):
+        a = AssetManager()
+        with patch.object(a,"_rig_sprite",wraps=a._rig_sprite) as render:
+            r=a.hero("happidoh",1,"walk",.1)
+            l=a.hero("happidoh",-1,"walk",.1)
+            self.assertEqual(render.call_count,1)
+            self.assertEqual(pygame.image.tobytes(l,"RGBA"),
+                             pygame.image.tobytes(pygame.transform.flip(r,True,False),"RGBA"))
+            self.assertIs(a.hero("happidoh",-1,"walk",.1),l)
+        for i in range(150):
+            for kind in ("wolf","nogard_heavy","nogard_cavalry"):
+                a.enemy(kind,(-1)**i,0,("patrol","attack","guard")[i%3],i/30)
+        self.assertIs(a.hero("happidoh",1,"walk",.1),r)
+        caches=(a.cache,a.hero_cache,a.enemy_cache,a.part_cache)
+        self.assertEqual(sum(c.max_bytes for c in caches),24*1024*1024)
+        for c in caches:
+            self.assertLessEqual(c.bytes,c.max_bytes)
+            self.assertLessEqual(len(c.items),c.capacity)
+
     def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
         a=AssetManager()
         for hero in CHAR_ORDER:
