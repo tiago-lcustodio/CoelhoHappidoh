@@ -1,4 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.46.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.47.0)
+
+## v0.47.0 — Galerias dentro dos maciços
+- Escavação real de rocha em fases terrestres: corredores, pisos sobrepostos, poços e escadas internas, mantendo o percurso superior.
+- Baús, chaves individuais, inimigos e contatos com missões de resgate, busca ou auxílio. Diário subterrâneo (J, TAB).
+- Saídas opcionais seladas podem concluir fases sem a bandeira ou revelar comunidades secretas. As fases marítimas e layouts legados são preservados.
 
 ## v0.46.0 — Exploração em escala vertical
 

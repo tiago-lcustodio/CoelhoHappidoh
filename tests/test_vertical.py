@@ -19,9 +19,9 @@ class VerticalTests(unittest.TestCase):
                 with patch("levels.make_layout",base_layout):
                     old=build_level(stage,seed)
                 self.assertEqual([(p.xp_key,p.kind,p.rect.x) for p in old["pickups"]],
-                                 [(p.xp_key,p.kind,p.rect.x) for p in current["pickups"]])
+                                 [(p.xp_key,p.kind,p.rect.x) for p in current["pickups"] if not p.xp_key.startswith("cavern:")])
                 self.assertEqual([(e.xp_key,e.kind,e.rect.x) for e in old["enemies"]],
-                                 [(e.xp_key,e.kind,e.rect.x) for e in current["enemies"]])
+                                 [(e.xp_key,e.kind,e.rect.x) for e in current["enemies"] if not e.xp_key.startswith("cavern:")])
 
     def test_deep_gallery_and_distributed_access(self):
         seen=set()

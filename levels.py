@@ -324,6 +324,8 @@ def build_level(stage_id, seed=None, legacy=False):
         install_vertical(level,theme)
         from altitude import install as install_altitude
         install_altitude(level,theme)
+        from caverns import install as install_caverns
+        install_caverns(level,theme)
     return level
 
 
@@ -611,6 +613,8 @@ def draw_tunnel_backdrops(surf, level, theme, cam_x, time_s, cam_y=0):
             # Sinal discreto indicando um caminho explorável abaixo.
             y=deck.top-12
             pygame.draw.polygon(surf,(207,172,104),[(sx-7,y-10),(sx+7,y-10),(sx,y)])
+    from caverns import draw_backdrops
+    protected.extend(draw_backdrops(surf,level,theme,cam_x,cam_y))
     return protected
 
 
@@ -622,6 +626,9 @@ def tunnel_platform_tints(level):
             result[id(tunnel[key])] = "lower"
         for shelf in tunnel.get("shelves",()):
             result[id(shelf)]="lower"
+    for gallery in level.get("caverns",()):
+        for piece in gallery["pieces"]:
+            if piece.top!=gallery["host"].top:result[id(piece)]="rock"
     return result
 
 
@@ -656,7 +663,7 @@ def draw_platform(surf, rect, theme, cam_x, tint=None, cam_y=0):
         pygame.draw.rect(surf,(38,33,29),r,1,border_radius=3)
         return
 
-    if world_art.draw_platform(surf,r,theme):
+    if world_art.draw_platform(surf,r,theme,top=tint!="rock"):
         return
     if theme == "deep_forest":
         if forest_art.draw_platform(surf,r):

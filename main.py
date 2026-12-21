@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.46.0 — Exploração em escala vertical)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.47.0 — Galerias subterrâneas)."""
 
 import sys
 from copy import deepcopy
@@ -28,6 +28,7 @@ import math
 from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
+import caverns
 from journey_view import JourneyView
 from performance import Performance
 from npc_art import npc_sprite
@@ -389,7 +390,7 @@ class Game:
         p = self.player
         if p.attachment is not None:
             return p.attachment
-        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
+        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level.get("cavern_exits",()), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
             if obj.nearby(p):
                 return obj
         return None
@@ -400,6 +401,15 @@ class Game:
             return False
         if p.attachment is not None:
             return release(p)
+        contact=caverns.nearby_contact(self.level,p)
+        if contact:
+            message,reward=caverns.interact_contact(self.level,self.campaign,p)
+            if reward:
+                self.collect_resource(contact.event+":reward","coin",reward,p.rect.centerx,p.rect.top-35)
+                self.award_xp(contact.event+":xp",45)
+            self.quest_notice=message;self.quest_notice_timer=5
+            self.save_campaign()
+            return True
         result=field_quests.resolve(self.campaign,self.level,p)
         if result:
             self.quest_notice=result;self.quest_notice_timer=5
@@ -413,6 +423,16 @@ class Game:
             self.quest_notice=obj.secret.hint(self.campaign,p.char_id)
             self.quest_notice_timer=3.5
             return True
+        if isinstance(obj,caverns.CaveExit):
+            if not obj.unlocked(self.campaign,self.level["stage_id"]):
+                self.quest_notice="Passagem selada • procure sua chave nas galerias";self.quest_notice_timer=4
+                return True
+            if obj.id.startswith("site:"):return self.discover_exit(obj)
+            if self.room_return is None and not any(e.kind=="nogard_boss" for e in self.level["enemies"]):
+                self.campaign.inventory.mark(self.level["stage_id"],"cavern:alternate")
+                self.begin_stage_clear(alternate=True)
+                return True
+            return False
         if isinstance(obj, Portal):
             if obj.id.startswith("site:"):return self.discover_exit(obj)
             return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
@@ -470,7 +490,7 @@ class Game:
 
     def discover_exit(self,portal):
         site=SITE_BY_ID.get(portal.id.removeprefix("site:"))
-        if not site or not site.secret or self.level.get("room_id")!="inner" or site.anchor!=self.level["stage_id"] or not portal.nearby(self.player):return False
+        if not site or not site.secret or (self.level.get("room_id")!="inner" and portal not in self.level.get("cavern_exits",())) or site.anchor!=self.level["stage_id"] or not portal.nearby(self.player):return False
         self.campaign.inventory.mark(site.anchor,f"site:{site.id}:discover")
         self.award_xp(f"site:{site.id}:discover",50)
         self.room_return=None
@@ -926,8 +946,8 @@ class Game:
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
                         self.state = self.journal_return
                     elif ev.key == pygame.K_TAB:
-                        self.journal_discoveries=(int(self.journal_discoveries)+1)%5
-                    elif self.journal_discoveries in (0,4) and ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
+                        self.journal_discoveries=(int(self.journal_discoveries)+1)%6
+                    elif self.journal_discoveries in (0,4,5) and ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
                         stages = list(QUESTS)
                         step = -1 if ev.key in (pygame.K_UP,pygame.K_w) else 1
                         self.journal_focus = stages[(stages.index(self.journal_focus)+step)%len(stages)]
@@ -1061,7 +1081,7 @@ class Game:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
                 elif self.journal_view.tab.collidepoint(ev.pos):
-                    self.journal_discoveries=(int(self.journal_discoveries)+1)%5
+                    self.journal_discoveries=(int(self.journal_discoveries)+1)%6
                 elif not self.journal_discoveries:
                     for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
@@ -1125,7 +1145,7 @@ class Game:
                 elif ev.button == 2:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
-    def begin_stage_clear(self):
+    def begin_stage_clear(self,alternate=False):
         if self.state != "PLAY" or self.room_return is not None:
             return
         p = self.player
@@ -1154,8 +1174,9 @@ class Game:
         p.melee_hitbox = None
         p.combo_step = 0
         p.attachment = None
+        feet = p.rect.bottom if alternate else self.level["goal"].bottom
         p.rect.height = p.STAND_H
-        p.rect.bottom = self.level["goal"].bottom
+        p.rect.bottom = feet
         p.pos_x = float(p.rect.x)
         p.pos_y = float(p.rect.y)
         p.facing = 1
@@ -1166,7 +1187,8 @@ class Game:
         p.landing_t = 0.0
         p.on_ground = True
         p.vx = p.vy = 0.0
-        self.state = "CELEBRATE"
+        self.state = "STAGE_CLEAR" if alternate else "CELEBRATE"
+        if alternate:p.state="idle"
 
     def follow_vertical(self, dt, look_down=False):
         # Zona neutra para que saltos curtos não agitem a câmera.
@@ -1281,7 +1303,7 @@ class Game:
 
         for vine in (*self.level["vines"],*self.level.get("sky_vines",())):
             vine.update(dt)
-        wind_push = self.weather.wind_push if self.weather and self.room_return is None and not active_tunnel(self.level,self.player.rect) else 0.0
+        wind_push = self.weather.wind_push if self.weather and self.room_return is None and not active_tunnel(self.level,self.player.rect) and not caverns.active(self.level,self.player.rect) else 0.0
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
         self.party_session.tick(dt)
@@ -1305,6 +1327,14 @@ class Game:
             for door in self.level.get("secret_doors",()):
                 if door.secret.hero=="forty" and p.melee_hitbox.colliderect(door.target):
                     self.unlock_mechanism(door)
+        gallery=caverns.active(self.level,p.rect)
+        if gallery and not self.campaign.inventory.claimed(self.level["stage_id"],"cavern:discover:"+gallery["id"]):
+            event="cavern:discover:"+gallery["id"]
+            self.campaign.inventory.mark(self.level["stage_id"],event)
+            self.observe_quest("gallery")
+            self.award_xp(event,15)
+            self.quest_notice="Galeria subterrânea descoberta • J para consultar";self.quest_notice_timer=3.5
+            self.save_campaign()
         tunnel = active_tunnel(self.level,self.player.rect)
         if tunnel and tunnel["deck"].left <= self.player.rect.centerx <= tunnel["deck"].right:
             discovered = self.level.setdefault("discovered_tunnels",set())
@@ -1371,7 +1401,7 @@ class Game:
                             self.check_quest()
                     elif pk.kind == "key":
                         if self.collect_resource(pk.xp_key,"key",1,pk.rect.centerx,pk.rect.top-12):
-                            self.quest_notice = ("Chave de passagem recuperada! Consulte J → Descobertas." if pk.xp_key.startswith("route:key:") else "Chave recuperada! Abre o baú do abrigo desta fase.")
+                            self.quest_notice = ("Chave subterrânea recuperada • procure o selo correspondente." if pk.xp_key.startswith("cavern:") else "Chave de passagem recuperada! Consulte J → Descobertas." if pk.xp_key.startswith("route:key:") else "Chave recuperada! Abre o baú do abrigo desta fase.")
                             self.quest_notice_timer = 4.5
                             self.save_campaign()
                     elif pk.kind=="keepsake":
@@ -1630,6 +1660,17 @@ class Game:
                     pygame.draw.rect(self.screen,(71,61,52),r.inflate(16,4),3)
                     for xx in range(r.left-5,r.right+8,12):pygame.draw.line(self.screen,(99,92,84),(xx,r.top),(xx,r.bottom),3)
                 label=self.f_sm.render(q.target,True,GOLD);self.screen.blit(label,label.get_rect(midbottom=(r.centerx,r.top-5)))
+        for contact in self.level.get("cavern_contacts",()):
+            r=contact.rect.move(-round(shake_cam),-round(cam_y))
+            if not r.colliderect(self.screen.get_rect().inflate(100,100)):continue
+            status=contact.status(self.campaign,self.level["stage_id"])
+            image=npc_sprite("carrier" if contact.kind=="rescue" else "refuge",(60,82),self.time_s)
+            self.screen.blit(image,image.get_rect(midbottom=r.midbottom))
+            if contact.kind=="rescue" and status!="complete":
+                pygame.draw.rect(self.screen,(99,92,84),r.inflate(12,4),3)
+                for xx in range(r.left-4,r.right+8,12):pygame.draw.line(self.screen,(99,92,84),(xx,r.top),(xx,r.bottom),3)
+            label=self.f_sm.render(("! " if status=="open" else "✓ " if status=="complete" else "… ")+caverns.CONTACTS[contact.kind],True,GOLD)
+            self.screen.blit(label,label.get_rect(midbottom=(r.centerx,r.top-5)))
         for door in self.level.get("secret_doors",()):door.draw(self.screen,shake_cam,cam_y,self.campaign)
         for chest in self.level.get("chests", ()):
             chest.draw(self.screen,shake_cam,cam_y,self.campaign.inventory.claimed(self.level["stage_id"],chest.id))
@@ -1828,18 +1869,22 @@ class Game:
                 stage = self.level["stage_id"]
                 if inv.claimed(stage,obj.id):
                     hint = "Baú vazio"
-                elif obj.locked and not inv.has_key(stage):
+                elif obj.locked and not (inv.claimed(stage,obj.key_event) if obj.key_event else inv.has_key(stage)):
                     hint = "R • Baú trancado (chave desta fase)"
                 else:
                     hint = "R • Abrir baú" + (" com chave" if obj.locked else "")
             elif isinstance(obj, HiddenDoor):
                 hint=obj.secret.hint(self.campaign,p.char_id)
+            elif isinstance(obj,caverns.CaveExit):
+                hint="R • "+obj.name if obj.unlocked(self.campaign,self.level["stage_id"]) else "R • Passagem selada"
             elif isinstance(obj, Portal):
                 hint = "R • "+obj.name
             elif obj is not None:
                 hint = "W/S • Subir/descer" if isinstance(obj, Ladder) else "Pule para agarrar • W/Espaço para soltar"
             actor=field_quests.nearby_actor(self.level,p,self.campaign)
             if actor:hint="R • "+actor[0].target+" (missão secundária)"
+            contact=caverns.nearby_contact(self.level,p)
+            if contact and p.attachment is None:hint="R • "+caverns.CONTACTS[contact.kind]+" (missão secundária)"
             if in_camp(self.level,p):hint="R • Acampamento do grupo"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)

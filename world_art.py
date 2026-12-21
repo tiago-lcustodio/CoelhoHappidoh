@@ -217,11 +217,11 @@ def terrain(theme,h,floating,top=True):
         for x in range(2,w,7):d.polygon(s,tone(cap,x%19-9),[(x,4),(x+4,7),(x+3,11+(x%4))])
     return s
 
-def draw_platform(surf,r,theme):
+def draw_platform(surf,r,theme,top=True):
     if theme not in COLORS:return False
     if r.w<=0 or r.h<=0:return True
     previous=surf.get_clip();surf.set_clip(previous.clip(r))
-    tile=terrain(theme,min(r.h,128),r.h<=36)
+    tile=terrain(theme,min(r.h,128),r.h<=36,top)
     x=max(r.left,r.left+((previous.left-r.left)//192)*192)
     while x<min(r.right,previous.right):
         for y in range(max(r.top,r.top+((previous.top-r.top)//128)*128),min(r.bottom,previous.bottom),128):

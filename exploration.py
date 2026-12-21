@@ -319,7 +319,7 @@ def draw_objects(surf,level,cam_x,cam_y):
                 f=i/6;px=x+(hx-x)*f;py=y+(hy-y)*f
                 d.ellipse(surf,(92,137,67),(round(px)-9,round(py)-4,18,8))
         d.circle(surf,color,(round(hx),round(hy)),7,3)
-    for door in level["portals"]:
+    for door in (*level["portals"],*level.get("cavern_exits",())):
         x,y=door.x-ox,door.feet-oy
         if x<-50 or x>surf.get_width()+50:continue
         rect=pygame.Rect(x-30,y-82,60,82)

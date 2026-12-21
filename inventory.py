@@ -168,7 +168,7 @@ class Inventory:
     def open_chest(self, stage, chest):
         if self.claimed(stage,chest.id):
             return False, "Baú já aberto."
-        if chest.locked and not self.has_key(stage):
+        if chest.locked and not (self.claimed(stage,chest.key_event) if chest.key_event else self.has_key(stage)):
             return False, "Trancado — procure a chave desta fase."
         # Validar todos os artigos antes de aplicar a transação.
         if not chest.loot or len({kind for kind,_ in chest.loot}) != len(chest.loot) or any(

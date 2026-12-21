@@ -17,6 +17,7 @@ class Chest:
     feet: int
     loot: tuple
     locked: bool = False
+    key_event: str = ""
 
     def nearby(self, player):
         return abs(player.rect.centerx-self.x)<=48 and abs(player.rect.bottom-self.feet)<=23

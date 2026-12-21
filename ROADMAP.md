@@ -80,3 +80,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.45.0: escarpas no percurso principal, patamares encadeados, rotas de balanço, câmaras interligadas e quatro locais secretos no mapa (implementado).
 - 0.46.0: proporção vertical de 1:3, polos elevados em vários setores, animação de escada e arenas finais compactas (implementado).
 - Próxima etapa: homologação integral jogada das 25 fases, balanceamento, controle dos três heróis, economia, desempenho, música e persistência; novos itens após essa avaliação.
+
+- 0.47.0: galerias escavadas no terreno, pisos comunicantes, missões, chaves e saídas subterrâneas (implementado).

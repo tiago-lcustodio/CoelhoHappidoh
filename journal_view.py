@@ -36,7 +36,7 @@ class JournalView:
 
     def draw_tab(self,screen,discoveries):
         pygame.draw.rect(screen,(48,58,66),self.tab,border_radius=6)
-        self.text(screen,"TAB • "+("Descobertas","Jornadas pessoais","Missões comunitárias","Mapas e pergaminhos","Missões e registros")[int(discoveries)],self.tab.x+12,self.tab.y+12,self.small,GOLD)
+        self.text(screen,"TAB • "+("Descobertas","Jornadas pessoais","Missões comunitárias","Mapas e pergaminhos","Subsolo","Missões e registros")[int(discoveries)],self.tab.x+12,self.tab.y+12,self.small,GOLD)
 
     def draw_discoveries(self,screen,c):
         from discoveries import SECRETS, clear_count
@@ -93,6 +93,9 @@ class JournalView:
         self.draw_tab(screen,2)
 
     def draw(self,screen,campaign,selected,discoveries=False):
+        if discoveries==5:
+            self.draw_caverns(screen,campaign,selected)
+            return
         if discoveries==3:
             self.draw_community(screen,campaign)
             return
@@ -225,6 +228,35 @@ class JournalView:
         pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
         self.draw_tab(screen,4)
+
+    def draw_caverns(self,screen,c,stage):
+        from stage_catalog import STAGE_BY_ID
+        from caverns import TITLES
+        screen.fill((20,26,34))
+        self.text(screen,"Diário subterrâneo",44,24,self.title,GOLD)
+        self.text(screen,f"Fase {stage} • {STAGE_BY_ID[stage].name} • ↑ ↓ mudar fase",44,72,self.body)
+        events={e for sid,e in c.inventory._claimed if sid==stage}
+        count=sum(e.startswith("cavern:discover:") for e in events)
+        self.text(screen,f"Galerias descobertas: {count}",44,130,self.head,GOLD)
+        keys=sum(e.startswith("cavern:key:") for e in events)
+        boxes=sum(e.startswith("chest:rock:") and e.count(":")==2 for e in events)
+        self.text(screen,f"Chaves de baús encontradas: {keys} • Baús rochosos abertos: {boxes}",44,177,self.body)
+        y=240
+        for e in sorted(events):
+            if not (e.startswith("cavern:quest:") and e.endswith(":accept")):continue
+            kind=e.split(":")[2];base=e.removesuffix(":accept")
+            done=base+":complete" in events
+            self.text(screen,TITLES[kind]+" • "+("Concluída" if done else "Em andamento"),44,y,self.head,GOLD)
+            self.text(screen,("Recompensa recebida." if done else {"aid":"Entregue um kit de curativos ao viajante.","search":"Recupere o pertence no outro piso e retorne.","rescue":"Derrote o guarda e fale com o prisioneiro."}[kind]),44,y+38,self.body)
+            y+=92
+        if y==240:self.text(screen,"Nenhuma missão subterrânea aceita nesta fase.",44,y,self.body)
+        if "cavern:exit:key" in events:
+            self.text(screen,"Chave de passagem antiga recuperada • procure o selo nas galerias.",44,430,self.body,GOLD)
+        if "cavern:alternate" in events:self.text(screen,"Saída alternativa concluída.",44,475,self.body,GOLD)
+        self.text(screen,"Explore os lados das escarpas e os poços interiores. R interage com contatos e portas.",44,570,self.small)
+        pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+        self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
+        self.draw_tab(screen,5)
 
 
 @lru_cache(maxsize=6)
