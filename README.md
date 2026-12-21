@@ -1,4 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.41.3)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.41.4)
+
+## v0.41.4 — Organicidade e perspectiva
+
+- Torsos vetoriais em três quartos, com peito, gola e fivela voltados para o olhar; ombro próximo recuado e ombro distante atrás do tronco.
+- Cotovelos relaxados, quadris coerentes, orelhas que deixam o rosto mais legível e contornos de braços mais suaves.
+- Poses frontais, física, equipamentos e saves preservados.
 
 ## v0.41.3 — Identidade visual e animação
 

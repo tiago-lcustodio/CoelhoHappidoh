@@ -133,6 +133,30 @@ class AssetTests(unittest.TestCase):
                     self.assertLess(b.right, p.get_width(), (hero,state,b))
             self.assertEqual(rig.ground_y, 102)
 
+    def test_hero_three_quarter_projection(self):
+        a = AssetManager()
+        for hero, prefix in (("happidoh","h"),("form","f"),("forty","t")):
+            rig = a.rigs[a.actors["hero:"+hero]]
+            self.assertEqual(a.region(prefix+"_body_side").get_size(), a.region(prefix+"_body").get_size())
+            self.assertLess(rig.order.index("far_upper"),rig.order.index("body"))
+            self.assertGreater(rig.order.index("near_upper"),rig.order.index("body"))
+            for state in ("idle","walk","land","jump","attack","guard_walk","climb"):
+                self.assertEqual(rig.state_regions[state]["body"],prefix+"_body_side")
+                for i in range(9):
+                    t=rig.clip(state)["duration"]*i/8
+                    local=rig.pose(state,t)
+                    near=rig.bones["near_upper"]["offset"][0]+local["near_upper"][0]
+                    far=rig.bones["far_upper"]["offset"][0]+local["far_upper"][0]
+                    self.assertLess(near,far,(hero,state,t))
+            for state in ("idle_front","victory"):
+                self.assertNotIn("body",rig.state_regions[state])
+                local=rig.pose(state,0)
+                self.assertEqual(local["near_upper"][0],0)
+            right=a.hero(hero,1,"idle",0)
+            left=a.hero(hero,-1,"idle",0)
+            self.assertEqual(pygame.image.tobytes(left,"RGBA"),
+                             pygame.image.tobytes(pygame.transform.flip(right,True,False),"RGBA"))
+
     def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
         a=AssetManager()
         for hero in CHAR_ORDER:

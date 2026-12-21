@@ -7,7 +7,7 @@ PROFILES = {
     "happidoh": {
         "body": (.77, 1.10), "head": (.90, 1.02), "ear": (.90, 1.06),
         "upper": (.78, 1.05), "fore": (.80, 1.06),
-        "thigh": (.79, 1.12), "boot": (.84, 1.08),
+        "thigh": (.79, 1.15), "boot": (.84, 1.08),
         "tail": (.90, 1.0), "scarf": (.92, 1.0),
         "stride": 1.18, "swing": 1.15, "lean": -7, "bounce": 1.6,
         "cycle": .48, "air": 1.16, "crouch_lean": -5,
@@ -118,6 +118,7 @@ def personalize_rig(rig, hero):
             p["far_thigh"] = [0,0,-18]
 
     refine_motion(rig, hero, profile)
+    project_three_quarter(rig, hero)
 
 
 # Landing is a visual overlay only; never delays walking, input or collisions.
@@ -206,3 +207,61 @@ def refine_motion(rig, hero, profile):
         clip["duration"] *= factor
         for frame in clip["frames"]:
             frame["t"] *= factor
+
+
+def project_three_quarter(rig, hero):
+    """A pose lateral mostra a frente do tronco, não a lateral das costas.
+
+    O ombro próximo à câmera recua na projeção; o distante avança, atrás
+    do tronco na ordem de pintura. As poses de frente continuam simétricas.
+    A inversão horizontal é responsabilidade do renderizador.
+    """
+    prefix = {"happidoh":"h", "form":"f", "forty":"t"}[hero]
+    sx, sy = rig.part_scales["body"]
+    # Regiões frontais e laterais distintas, com o mesmo tamanho e pivô.
+    # A peça lateral tem a gola, o peito e a fivela projetados para a frente.
+    targets = {"near_upper":(-8*sx,-8*sy), "far_upper":(11*sx,-9*sy),
+               "near_thigh":(-5*sx,8*sy), "far_thigh":(5*sx,8*sy)}
+    for state, clip in rig.clips.items():
+        if state in ("idle_front","victory"):
+            continue
+        rig.state_regions.setdefault(state,{})["body"] = prefix+"_body_side"
+        for frame in clip["frames"]:
+            p = frame["pose"]
+            for name,(x,y) in targets.items():
+                tx,ty = x,y
+                if name == "near_upper" and state in ("attack","block","guard_walk"):
+                    # O movimento de ataque/guarda projeta o ombro à frente
+                    # sem deslocar a arma para trás do personagem.
+                    angle = abs(p.get(name,[0,0,0])[2])
+                    tx += min(7*sx,angle*.11)
+                ox,oy = rig.bones[name]["offset"]
+                d = p.setdefault(name,[0,0,0])
+                d[0] += tx-ox
+                d[1] += ty-oy
+            # Orelha próxima não deve tapar o olho nem o cabelo no perfil.
+            for name,shift in (("near_ear",-5),("far_ear",7)):
+                d=p.setdefault(name,[0,0,0])
+                d[0] += shift*rig.part_scales["head"][0]
+            # Mantém a cauda conectada à lateral arredondada do casaco.
+            p.setdefault("tail",[0,0,0])[0] += 2.5*sx
+            if hero == "forty" and state == "walk":
+                p["near_upper"][2] += 11
+                p["near_fore"][2] += 5
+            if state in ("idle","land"):
+                # Cotovelos relaxados, punho adiante do quadril e respiração.
+                near = p.setdefault("near_fore",[0,0,0])
+                far = p.setdefault("far_fore",[0,0,0])
+                if hero == "happidoh":
+                    p["near_upper"][2] -= 7
+                    near[2] += 14
+                    far[2] += 10
+                elif hero == "form":
+                    p["near_upper"][2] -= 3
+                    near[2] += 13
+                    far[2] += 8
+                else:
+                    p["near_upper"][2] += 30
+                    near[2] += 20
+                    far[2] += 6
+                    p["dagger"] = [0,0,-p["near_upper"][2]-near[2]]
