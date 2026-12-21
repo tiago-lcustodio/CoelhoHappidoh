@@ -89,3 +89,21 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 
 - 0.49.0: progressão de exploração das fases 1–10 e seis achados de equipamento exclusivos por herói (implementado; homologação jogada pendente).
 - Próximo ciclo: novos elementos de exploração a partir da fase 11, após a avaliação da jornada e do arsenal.
+
+## Backlog de homologação — 0.49.1 (pendente)
+- **Clareza de missões e pistas no Jornal (J):** distinguir missão principal,
+  missão secundária (local, comunitária ou pessoal), pista de exploração e lore.
+  Registrar automaticamente pistas relevantes recebidas em diálogos, com NPC,
+  local/fase relacionada e indicação do próximo objetivo; alertar discretamente
+  o jogador ao receber uma missão ou pista nova.
+- **Acompanhamento:** detalhar objetivos e estados no Jornal (disponível, em
+  andamento, objetivo cumprido/retornar, concluída); permitir selecionar uma
+  missão secundária para acompanhamento no HUD, sem ocultar a principal.
+- **Diálogos contextuais:** adaptar lembretes e respostas do NPC ao progresso
+  real. Não confundir pistas genéricas sobre baús com objetos de missões.
+- **Caso de reprodução prioritário:** Rima Vel, Tocas do Bosque. Distinguir
+  Arquivo das Raízes (fase 1, descoberta) de O Roteiro do Batedor (fase 2,
+  jornada pessoal; Croqui de Trilhas no Mirante do Batedor). Verificar registro
+  após o diálogo, recuperação do objeto, retorno à NPC e persistência no save.
+  Preservar o desafio de localizar segredos: indicar o objetivo, não revelar
+  automaticamente a posição exata.
