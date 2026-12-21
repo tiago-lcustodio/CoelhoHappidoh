@@ -142,3 +142,21 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   Preservar a subida/descida vertical com W/S e a verificação de espaço livre
   (não atravessar paredes). Testar ambos os lados, escadas curtas e longas e
   todos os protagonistas, incluindo escadas de galerias.
+- **Saídas alternativas realmente secretas:** auditar todas as conclusões
+  alternativas existentes (incluindo saídas subterrâneas que hoje acionam o
+  desfecho convencional). Cada saída alternativa deve revelar/conectar a um
+  destino secreto distinto no mapa (vila, entreposto ou fase secreta), nunca
+  simplesmente desbloquear a fase principal seguinte. Manter o desfecho e a
+  progressão convencional reservados à bandeira principal.
+  - Exigir sempre chave própria, escondida em região realmente distante da
+    saída, preferencialmente em outra rota/setor vertical ou galeria; validar
+    distância pelo percurso explorável, não apenas por coordenadas, e garantir
+    acesso à chave e à saída em cada semente aplicável.
+  - Identificar claramente a interação como "Saída alternativa" (inclusive
+    quando trancada), com indicação da chave necessária sem revelar sua
+    localização exata; pedir confirmação antes de deixar a fase para evitar
+    conclusão acidental. Permitir recusar e continuar explorando.
+  - Persistir descoberta e acesso ao destino secreto no mapa, permitir
+    revisita, evitar recompensas duplicadas e preservar a possibilidade de
+    completar a saída principal depois. Testar todas as saídas alternativas,
+    seus destinos, chaves, confirmação/cancelamento e persistência.
