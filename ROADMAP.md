@@ -120,3 +120,17 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   de exploração ou lore (ou ambos), com título e origem; remover rótulos
   metalinguísticos como "anotação de gameplay". Nem todo registro narrativo
   precisa iniciar uma missão ou levar a uma recompensa.
+- **Inventário e seleção de equipamento dentro das fases:** permitir abrir o
+  inventário durante a exploração, consultar os equipamentos efetivamente
+  adquiridos por cada protagonista e escolher a arma primária ativa (ex.:
+  Happidoh alternar entre adaga e arco; Forty entre equipamentos compatíveis;
+  Form entre implementos e magias aprendidas). Não perder armas anteriores ao
+  encontrar novas. Distinguir adquirido de equipado; persistir escolhas no
+  save e no checkpoint, respeitando classe, controles, habilidades secundárias
+  e bônus de acessórios. Pausar a ação durante a interface de seleção para
+  evitar dano involuntário; definir atalho sem conflitos com comandos atuais.
+- **Animação de arco e flecha de Happidoh:** revisar pose de empunhadura,
+  alinhamento das mãos com arco e corda, preparação, tração, soltura da flecha
+  sincronizada ao disparo real e recuperação natural da postura. Preservar o
+  biotipo esbelto, espelhamento correto e transições entre marcha, repouso e
+  combate. Manter desempenho e evitar regressões nas demais animações.
