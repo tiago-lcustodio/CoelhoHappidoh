@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.45.0 — Escarpas e caminhos secretos)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.46.0 — Exploração em escala vertical)."""
 
 import sys
 from copy import deepcopy

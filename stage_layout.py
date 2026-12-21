@@ -12,7 +12,8 @@ DECK_DEPTH = 22
 MAX_GAP = 116
 MAX_STEP = 76
 MAX_ESCARPMENT = 144
-MAX_CLIFF = 410
+MAX_CLIFF = 1100
+VERTICAL_RATIO = 1/3
 TUNNEL_DEPTH = LOWER_Y - GROUND_Y
 TUNNEL_STEP = 14
 RUNWAY = 150
@@ -246,19 +247,28 @@ def make_layout(stage_id, theme, seed, legacy=False):
             new_y=y-sign*magnitude
         y=new_y
         result.append(replace(seg,y=y))
-    # Uma bacia ou elevação real, delimitada por duas escarpas com escadas.
-    # Deslocar um bloco inteiro mantém a geometria dos túneis e elevadores.
+    # Patamares de altitude: desloca blocos completos, preservando os
+    # desníveis locais de túneis e elevadores. O perfil varia por fase.
     edges=[i for i in range(2,len(result)-2) if not result[i-1].lift
            and "tunnel" not in (result[i-1].kind,result[i].kind)]
-    options=[]
-    for a,b in combinations(edges,2):
-        if not 2<=b-a:continue
-        for delta in (-265,265,-220,220,-300,300):
-            d1=abs(result[a].y+delta-result[a-1].y)
-            d2=abs(result[b].y-result[b-1].y-delta)
-            if 175<=d1<=MAX_CLIFF and 175<=d2<=MAX_CLIFF:
-                options.append((a,b,delta))
-    if options:
-        a,b,delta=rng.choice(options)
-        result[a:b]=[replace(seg,y=seg.y+delta) for seg in result[a:b]]
+    n=len(edges)
+    if n>=2:
+        sign=rng.choice((-1,1))
+        if n>=6:
+            outer=max(1,n//4)
+            middle=n-2*outer
+            amplitude=min(1550,850*outer,425*middle)
+            legs=((outer,sign*amplitude),(middle,-sign*amplitude),(outer,0))
+        else:
+            first=n//2
+            amplitude=min(1550,850*first)
+            legs=((first,sign*amplitude),(n-first,0))
+        offsets=[0];prev=0
+        for count,target in legs:
+            offsets.extend(round(prev+(target-prev)*i/count) for i in range(1,count+1))
+            prev=target
+        group=0
+        for i,seg in enumerate(result):
+            if group<n and i==edges[group]:group+=1
+            result[i]=replace(seg,y=seg.y+offsets[group])
     return tuple(result)

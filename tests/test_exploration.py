@@ -144,7 +144,7 @@ class ExplorationTests(unittest.TestCase):
                 for portal in level["portals"]:
                     self.assertTrue(loaded[0].inventory.claimed(11,f"secret:{portal.id}:discovery"))
                     self.assertTrue(loaded[0].inventory.claimed(11,f"secret:{portal.id}:item:0"))
-                self.assertEqual(totals(loaded[0])["secrets"],2)
+                self.assertEqual(totals(loaded[0])["secrets"],len(level["portals"]))
                 g.start_stage()
                 self.assertIsNone(g.room_return)
                 g.draw_play()

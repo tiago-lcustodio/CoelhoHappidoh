@@ -239,7 +239,7 @@ class AssetManager:
         state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
         if state.endswith("_start"): state = "walk"
         if "_stop_" in state: state = "idle"
-        return ("hero", char_id, facing, state, self._legacy_time(state, time_s))
+        return ("hero", char_id, facing, state, self._legacy_time(state, state_t if state=="climb" and state_t is not None else time_s))
 
     def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):
         key = self._hero_key(char_id, facing, state, time_s, state_t)

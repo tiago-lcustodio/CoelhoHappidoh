@@ -197,7 +197,11 @@ def build_level(stage_id, seed=None, legacy=False):
 
     final = layout[-1]
     x, final_y = final.x, final.y
-    last = pygame.Rect(x,final_y,final.width,world_bottom-final_y)
+    # Encurta somente a arena/clareira terminal. O comprimento usado pelo
+    # sorteio anterior permanece estável para preservar inimigos e loot.
+    final_width=final.width if legacy else min(final.width,1500 if stage_id in BOSSES else 1120)
+    play_width=final.x+final_width
+    last = pygame.Rect(x,final_y,final_width,world_bottom-final_y)
     ground.append(last)
     platforms.append(last)
 
@@ -254,7 +258,7 @@ def build_level(stage_id, seed=None, legacy=False):
             stable(pygame.Rect(x+ox,final_y-dy,150,22),final_y)
         loot(pygame.Rect(x+220,final_y-116,22,22),"berry")
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
-        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,width-240,diff=diff,boss_spec=BOSSES[stage_id]))
+        enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,play_width-240,diff=diff,boss_spec=BOSSES[stage_id]))
 
     # Provisões e bolsas junto a caminhos estáveis; nenhuma mudança na
     # geração de plataformas, inimigos ou nos IDs anteriores.
@@ -292,9 +296,11 @@ def build_level(stage_id, seed=None, legacy=False):
         enemy.xp_key = f"enemy:{i}"
     for i, item in enumerate(pickups):
         item.xp_key = f"pickup:{i}"
-    goal = pygame.Rect(width-245,final_y-104,56,104)
+    goal = pygame.Rect(play_width-(245 if legacy else 190),final_y-104,56,104)
+    from dataclasses import replace
+    layout=(*layout[:-1],replace(final,width=final_width))
     level = {
-        "stage_id":stage_id, "width":width, "ground_y":GROUND_Y, "seed":seed,
+        "stage_id":stage_id, "width":play_width, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
         "maritime":stage_id in (22,23), "legacy_layout":legacy, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
@@ -314,7 +320,10 @@ def build_level(stage_id, seed=None, legacy=False):
     from extra_exploration import install as install_extra
     install_extra(level,theme)
     from vertical_routes import install as install_vertical
-    if not legacy:install_vertical(level,theme)
+    if not legacy:
+        install_vertical(level,theme)
+        from altitude import install as install_altitude
+        install_altitude(level,theme)
     return level
 
 
@@ -489,7 +498,7 @@ def draw_structures(surf, level, theme, cam_x, cam_y=0):
         r = r.move(0,-cy)
         base_y -= cy
         lx,rx = r.left-cx,r.right-cx
-        if rx < -30 or lx > w+30:
+        if rx < -30 or lx > w+30 or base_y<0 or r.top>surf.get_height()+70:
             continue
         if theme == "deep_forest":
             # O galho nasce de tronco enraizado atrás da pista, não flutua.
@@ -506,7 +515,7 @@ def draw_structures(surf, level, theme, cam_x, cam_y=0):
             # Muretas/contrafortes de ruínas por trás da área transitável.
             for pos in (lx+12,rx-24):
                 pygame.draw.rect(surf,stone,(pos,r.bottom,14,max(0,base_y-r.bottom)))
-                for yy in range(r.bottom+8,base_y,20):
+                for yy in range(max(r.bottom+8,r.bottom+8+((-20-r.bottom-8)//20)*20),min(base_y,surf.get_height()+20),20):
                     pygame.draw.line(surf,(58,59,58),(pos,yy),(pos+14,yy),1)
     for mp in level["moving_plats"]:
         anchors=getattr(mp,"anchors",None)

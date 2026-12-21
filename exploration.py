@@ -165,6 +165,7 @@ def attach(p, obj, platforms):
     p.melee_hitbox=None
     p.state="climb" if isinstance(obj,Ladder) else "hang"
     p.state_t=0
+    p.climb_phase=0.0
     return True
 
 
@@ -212,9 +213,15 @@ def follow(p,dt,keys,platforms):
     if any(test.colliderect(r) for r in platforms):
         release(p)
         return True
+    old_feet=p.rect.bottom
     position(p,x,feet)
     p.state=state
-    p.state_t+=dt if state=="hang" or direction else 0
+    if state=="climb":
+        # Um ciclo completo acompanha quatro a seis degraus reais; pausa
+        # imóvel e descida percorre a animação no sentido inverso.
+        stride={"happidoh":90.0,"form":86.0,"forty":82.0}[p.char_id]
+        p.climb_phase=(getattr(p,"climb_phase",0.)+(old_feet-p.rect.bottom)/stride)%1
+    else:p.state_t+=dt
     p.vx=p.vy=0
     p.on_ground=False
     return True
@@ -293,7 +300,7 @@ def draw_objects(surf,level,cam_x,cam_y):
         for xx in (x-17,x+17):
             d.line(surf,(52,39,29),(xx,top-8),(xx,bottom),8)
             d.line(surf,(153,117,68),(xx,top-8),(xx,bottom),4)
-        for y in range(top,bottom,18):
+        for y in range(max(top,top+((-20-top)//18)*18),min(bottom,surf.get_height()+20),18):
             d.line(surf,(66,48,32),(x-18,y),(x+18,y),7)
             d.line(surf,(187,145,84),(x-16,y-1),(x+16,y-1),3)
     for v in (*level["vines"],*level.get("sky_vines",())):

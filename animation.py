@@ -160,15 +160,22 @@ def add_resting_clip(rig, hero):
         {"t":1.6,"pose":pose(**check)},{"t":2.2,"pose":pose()}]}
 
 
-    # Braços erguidos e pernas alternadas; equipamento ativo guardado.
-    a = pose(near_upper=[0,0,155], near_fore=[0,0,12], far_upper=[0,0,-145],
-             far_fore=[0,0,-15], near_thigh=[0,0,15], near_boot=[0,0,-25],
-             far_thigh=[0,0,-10], far_boot=[0,0,18])
-    b = pose(near_upper=[0,0,125], near_fore=[0,0,38], far_upper=[0,0,-165],
-             far_fore=[0,0,-9], near_thigh=[0,0,-10], near_boot=[0,0,18],
-             far_thigh=[0,0,15], far_boot=[0,0,-25])
-    rig.clips["climb"] = {"duration":.7,"loop":True,"hide":["dagger"],"frames":[
-        {"t":0,"pose":a},{"t":.35,"pose":b},{"t":.7,"pose":a}]}
+    # Escalada: mãos alternam alcance e apoio, joelhos sobem em oposição.
+    # O ciclo não é uma pose de caminhada com as mãos para cima.
+    frames=[]
+    for i in range(9):
+        phase=2*math.pi*i/8
+        step=math.cos(phase)
+        near=max(0.,step);far=max(0.,-step)
+        weight=1-abs(step)
+        p=pose(body=[0,2*weight,3*step],head=[0,-1,-4*step],
+               near_upper=[0,0,112+48*near],near_fore=[0,0,52-33*near],
+               far_upper=[0,0,-112-48*far],far_fore=[0,0,-52+33*far],
+               near_thigh=[0,0,8+36*far],near_boot=[0,0,-12-42*far],
+               far_thigh=[0,0,-8-36*near],far_boot=[0,0,12+42*near],
+               scarf=[0,0,4*step],near_ear=[0,0,5*step],far_ear=[0,0,-4*step])
+        frames.append({"t":.72*i/8,"pose":p})
+    rig.clips["climb"]={"duration":.72,"loop":True,"hide":["dagger"],"frames":frames}
     h = pose(near_upper=[0,0,-153], near_fore=[0,0,-15], far_upper=[0,0,150],
              far_fore=[0,0,15], near_thigh=[0,0,12], near_boot=[0,0,-16],
              far_thigh=[0,0,-12])

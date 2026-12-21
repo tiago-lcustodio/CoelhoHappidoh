@@ -11,6 +11,10 @@ def install(level,theme):
     # Dois conjuntos com quatro patamares, um vão de cipó e retorno por
     # escada. Instalar somente onde a coluna inteira está livre.
     options=[]
+    air_corridors=[]
+    for r in level["lookouts"]:
+        base=next(g for g in level["ground"] if g.left<=r.left and r.right<=g.right)
+        air_corridors.append(pygame.Rect(r.left-230,base.top-460,r.width+430,460))
     for base in level["ground"][1:-1]+level["ground"][:1]:
         if base.height<=36 or base.width<780:continue
         for x in range(base.left+150,base.right-150-480+1,40):
@@ -29,6 +33,7 @@ def install(level,theme):
             clear=pygame.Rect(x-70,y-625,c.right-x+125,625)
             # Espaço livre também nas áreas de balanço e de salto.
             if any(clear.colliderect(p) for p in level["platforms"]):continue
+            if any(r.colliderect(corridor) for r in rects for corridor in air_corridors):continue
             if clear.colliderect(level["camp"]):continue
             if any(any(sh.colliderect(p) for p in rects) for sh in shaft):continue
             if any(abs(o.x-x)<160 and abs(o.feet-y)<90 for o in (*level["portals"],*level["hatches"],*level["secret_doors"])):continue

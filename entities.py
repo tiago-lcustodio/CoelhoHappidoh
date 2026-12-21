@@ -529,6 +529,7 @@ class Player:
         self.blocking = False
         self.anim_t = 0.0
         self.state_t = 0.0
+        self.climb_phase = 0.0
         self.idle_time = 0.0
         self.stop_phase = None
         self.gait_phase = 0.0
@@ -961,7 +962,9 @@ class Player:
             facing,state,time = resting_pose(self.char_id,self.idle_time,facing)
         elif state == "crouch" and self.gait_moving:
             state = "crouch_walk"
-        if state in GAIT_STATES:
+        if state == "climb":
+            time = get_assets().gait_time(self.char_id,state,self.climb_phase)
+        elif state in GAIT_STATES:
             time = get_assets().gait_time(self.char_id,state,self.gait_phase)
         spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2

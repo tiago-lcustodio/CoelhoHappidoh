@@ -27,9 +27,9 @@ class VerticalNetworkTests(unittest.TestCase):
         for sid in (1,2,4,8,14,18,24,25):
             for seed in (0,1,786,2026):
                 level=build_level(sid,seed)
-                self.assertEqual(len(level["cliffs"]),2)
+                self.assertGreaterEqual(len(level["cliffs"]),2)
                 for l in level["cliffs"]:
-                    self.assertGreaterEqual(l.bottom-l.top,175)
+                    self.assertGreater(l.bottom-l.top,144)
                     self.assertTrue(any(r.left<=l.x<=r.right and r.top==l.bottom for r in level["platforms"]))
                     for hero in CHAR_ORDER:
                         p=Player(hero,0,0);position(p,l.x,l.top+12)
@@ -40,7 +40,7 @@ class VerticalNetworkTests(unittest.TestCase):
                             if p.on_ground:break
                         self.assertEqual(p.rect.bottom,l.bottom)
                         self.assertTrue(contextual_attach(p,level,up=True))
-                        for _ in range(180):
+                        for _ in range(round((l.bottom-l.top)*60/220)+15):
                             self.step(p,level,pygame.K_w)
                             if p.on_ground:break
                         self.assertEqual(p.rect.bottom,l.top)

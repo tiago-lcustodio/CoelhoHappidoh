@@ -224,7 +224,7 @@ def draw_platform(surf,r,theme):
     tile=terrain(theme,min(r.h,128),r.h<=36)
     x=max(r.left,r.left+((previous.left-r.left)//192)*192)
     while x<min(r.right,previous.right):
-        for y in range(r.top,min(r.bottom,previous.bottom),128):
+        for y in range(max(r.top,r.top+((previous.top-r.top)//128)*128),min(r.bottom,previous.bottom),128):
             surf.blit(tile if y==r.top else terrain(theme,min(r.h,128),False,False),(x,y))
         x+=192
     surf.set_clip(previous)

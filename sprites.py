@@ -113,6 +113,12 @@ def make_oleake_sprite(char_id, facing=1, state="idle", anim_t=0.0):
         leg2_dx = round(-math.sin(cycle) * 11) + 2
         leg1_dy = round(max(0, -math.cos(cycle)) * -5.0)
         leg2_dy = round(max(0, math.cos(cycle)) * -5.0)
+    elif state == "climb":
+        step=math.cos(anim_t*math.tau/.56)
+        body_bob=round(2*(1-abs(step)))
+        leg1_dy=-round(10*max(0.,step))
+        leg2_dy=-round(10*max(0.,-step))
+        ear_tilt=round(step*5)
     elif state == "jump":
         body_bob = -3
         leg_bob = -2
@@ -236,7 +242,16 @@ def make_oleake_sprite(char_id, facing=1, state="idle", anim_t=0.0):
     arm_x = coat_x + 17 + arm_extend
     arm_y = coat_y + 6 + arm_lift
 
-    if char_id == "happidoh":
+    if state=="climb":
+        for side in (-1,1):
+            hand=(coat_x+15+side*13,coat_y-8-round(11*max(0.,step*side)))
+            elbow=(coat_x+15+side*15,coat_y+2)
+            pygame.draw.line(surf,OUTLINE,(coat_x+15+side*7,coat_y+7),elbow,9)
+            pygame.draw.line(surf,coat,(coat_x+15+side*7,coat_y+7),elbow,6)
+            pygame.draw.line(surf,OUTLINE,elbow,hand,8)
+            pygame.draw.line(surf,coat,elbow,hand,5)
+            pygame.draw.circle(surf,fur,hand,4)
+    elif char_id == "happidoh":
         pygame.draw.rect(surf, coat, (arm_x, arm_y, 12, 8), border_radius=3)
         pygame.draw.rect(surf, OUTLINE, (arm_x, arm_y, 12, 8), 2, border_radius=3)
         if state == "attack":

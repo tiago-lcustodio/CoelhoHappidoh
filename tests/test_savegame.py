@@ -65,7 +65,9 @@ class SaveTests(unittest.TestCase):
         loaded=restore(data)[0]
         self.assertEqual(loaded.legacy_stages,{1,2,4,5})
         self.assertEqual(build_level(1,c.seed_for_stage(1),legacy=True)["width"],10400)
-        self.assertEqual(build_level(6,c.seed_for_stage(6))["width"],15600)
+        modern=build_level(6,c.seed_for_stage(6))
+        self.assertLess(modern["width"],15600)
+        self.assertEqual(modern["ground"][-1].width,1120)
         self.assertEqual(restore(snapshot(loaded,"forty"))[0].legacy_stages,loaded.legacy_stages)
 
     def test_complete_campaign_roundtrip_all_routes(self):

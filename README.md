@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.45.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.46.0)
+
+## v0.46.0 — Exploração em escala vertical
+
+- Nas fases terrestres não legadas, a altura explorável (piso mais alto até o mais baixo) passa a aproximadamente 1/3 da largura jogável, sem contar o fundo decorativo ou as salas separadas. Escarpas passam a ligar grandes patamares no percurso principal; redes de plataformas em diferentes alturas oferecem escadas, portas, tesouros, e travessias de corda quando há espaço.
+- Escalada redesenhada com alternância de mãos e joelhos, sincronizada ao deslocamento real, incluindo descida e pausa. A versão procedural de contingência também ganhou animação.
+- Área final limitada a 1120 px nas fases comuns e 1500 px nas fortalezas; reduzida a distância da bandeira até a borda. Conveses marítimos mantêm seu perfil horizontal e layouts legados permanecem compatíveis. IDs anteriores e formato do save preservados.
+- Renderização de terreno e degraus de escada restringida à faixa vertical visível para limitar custo.
 
 ## v0.45.0 — Escarpas e caminhos secretos
 
