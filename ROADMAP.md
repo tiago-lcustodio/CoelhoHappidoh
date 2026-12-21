@@ -160,3 +160,15 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
     revisita, evitar recompensas duplicadas e preservar a possibilidade de
     completar a saída principal depois. Testar todas as saídas alternativas,
     seus destinos, chaves, confirmação/cancelamento e persistência.
+- **Animações próprias para cada arma desbloqueável:** prioridade para a
+  Espada da Guarda de Forty, com empunhadura de uma mão, trajetória de corte,
+  recuperação, escudo visível no outro braço e transições naturais entre
+  ataque, guarda e deslocamento. Auditar todas as armas e magias adicionadas
+  aos três protagonistas na 0.49.0 (arcos de Happidoh, espadas de Forty,
+  cajado/orbes e Fireball de Form, inclusive variantes avançadas). Cada arma
+  deve possuir empunhadura, preparação, execução sincronizada com hitbox ou
+  projétil, recuperação e efeitos próprios coerentes com a classe; variantes
+  semelhantes podem compartilhar base articulada, com diferenças de identidade
+  e movimento quando justificadas. Preservar a animação de arco homologada,
+  o disparo agachado, técnicas secundárias, espelhamento, escalada e o orçamento
+  de cache/desempenho. Validar também o futuro seletor de armas no inventário.
