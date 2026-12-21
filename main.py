@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.47.0 — Galerias subterrâneas)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.48.0 — Rede subterrânea)."""
 
 import sys
 from copy import deepcopy
@@ -29,6 +29,7 @@ from inventory_view import InventoryView
 from quests import QUESTS, NPC_NAMES
 from journal_view import JournalView
 import caverns
+import underworld
 from journey_view import JourneyView
 from performance import Performance
 from npc_art import npc_sprite
@@ -390,7 +391,7 @@ class Game:
         p = self.player
         if p.attachment is not None:
             return p.attachment
-        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level.get("cavern_exits",()), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
+        for obj in (*(d for d in self.level.get("secret_doors",()) if d.secret.known(self.campaign)), *self.level.get("cavern_exits",()), *self.level.get("cavern_links",()), *self.level.get("springs",()), *self.level["portals"], *(h for h in self.level.get("hatches",()) if h.revealed(self.campaign,self.level["stage_id"])), *self.level.get("chests", ()), *self.level["ladders"], *self.level["vines"], *self.level.get("sky_vines",())):
             if obj.nearby(p):
                 return obj
         return None
@@ -416,6 +417,22 @@ class Game:
             self.save_campaign()
             return True
         obj = self.nearby_exploration()
+        if isinstance(obj,underworld.CaveLink):
+            if not obj.nearby(p) or self.room_return is not None:return False
+            test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(obj.dest_x,obj.dest_y)
+            if any(test.colliderect(r) for r in self.collision_platforms()):return False
+            self.reset_passage_motion(obj.dest_x,obj.dest_y)
+            self.cam_x=max(0,min(self.level["width"]-WIDTH,p.rect.centerx-WIDTH/3))
+            self.cam_y=p.rect.bottom-550;self.camera_look_y=0
+            self.quest_notice="Passagem subterrânea • outra galeria";self.quest_notice_timer=3
+            self.sounds.play("select")
+            return True
+        if isinstance(obj,underworld.Spring):
+            if obj.launch(p,self.collision_platforms()):
+                self.sounds.play("jump")
+                self.quest_notice="Impulso! A/D para alcançar a borda";self.quest_notice_timer=3
+                return True
+            return False
         if isinstance(obj, Chest):
             self.open_treasure(obj)
             return True
@@ -473,6 +490,7 @@ class Game:
         p = self.player
         position(p, x, feet)
         p.attachment = None
+        p.spring_exit_y = None
         p.vx = p.vy = p.knockback_vx = 0.0
         p.on_ground = True
         p.jumps_left = p.cfg["max_jumps"]
@@ -1205,7 +1223,10 @@ class Game:
                          for tunnel in self.level.get("tunnels",())
                          for shaft in (tunnel["deck"].left,tunnel["deck"].right)) if looking else False
         near_cliff=looking and any(abs(p.rect.centerx-l.x)<=135 for l in self.level.get("cliffs",()))
-        offset = (300.0 if near_cliff else 205.0 if near_gallery else 120.0) if looking else 0.0
+        near_shaft=next((depth for x,y,depth in self.level.get("surface_shafts",()) if abs(p.rect.centerx-x)<=180 and abs(p.rect.bottom-y)<=55),None) if looking else None
+        if looking and near_shaft is None and p.rect.centerx>=220:
+            near_shaft=next((g["floors"][0][0] for g in self.level.get("caverns",()) if g.get("soil") and abs(p.rect.bottom-g["host"].top)<=5 and g["holes"][0].left-50<=p.rect.centerx<=g["holes"][0].right+50),None)
+        offset = (min(440.,max(240.,near_shaft-p.rect.bottom+65)) if near_shaft is not None else 300.0 if near_cliff else 205.0 if near_gallery else 120.0) if looking else 0.0
         self.camera_look_y += (offset-self.camera_look_y)*min(1,dt*7)
         if abs(offset-self.camera_look_y)<.1:
             self.camera_look_y = offset
@@ -1646,6 +1667,7 @@ class Game:
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         draw_objects(self.screen, self.level, shake_cam, cam_y)
+        underworld.draw(self.screen,self.level,st["theme"],shake_cam,cam_y)
         for hatch in self.level.get("hatches",()):
             hatch.draw(self.screen,shake_cam,cam_y,hatch.revealed(self.campaign,self.level["stage_id"]))
         for ident,rect in self.level.get("field_actors",()):
@@ -1863,7 +1885,7 @@ class Game:
             obj = self.nearby_exploration()
             hint = None
             if p.attachment is not None:
-                hint = "W/S subir/descer • ESPAÇO saltar • R soltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
+                hint = "W/S subir/descer • A/D sair • ESPAÇO saltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
             elif isinstance(obj, Chest):
                 inv = self.campaign.inventory
                 stage = self.level["stage_id"]
@@ -1877,6 +1899,8 @@ class Game:
                 hint=obj.secret.hint(self.campaign,p.char_id)
             elif isinstance(obj,caverns.CaveExit):
                 hint="R • "+obj.name if obj.unlocked(self.campaign,self.level["stage_id"]) else "R • Passagem selada"
+            elif isinstance(obj,underworld.Spring):
+                hint="R • Impulsionar até a superfície"
             elif isinstance(obj, Portal):
                 hint = "R • "+obj.name
             elif obj is not None:

@@ -82,3 +82,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - Próxima etapa: homologação integral jogada das 25 fases, balanceamento, controle dos três heróis, economia, desempenho, música e persistência; novos itens após essa avaliação.
 
 - 0.47.0: galerias escavadas no terreno, pisos comunicantes, missões, chaves e saídas subterrâneas (implementado).
+
+- 0.48.0: subsolo dos terrenos comuns, rede bidirecional, molas e saída lateral de escadas (implementado).

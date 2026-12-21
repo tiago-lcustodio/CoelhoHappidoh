@@ -193,6 +193,16 @@ def follow(p,dt,keys,platforms):
         feet=y+p.STAND_H-12
         state="hang"
     else:
+        lateral=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
+        if lateral:
+            # Um passo lateral só é permitido quando não há parede imediata.
+            test=p.rect.move(lateral*max(6,round(p.cfg["speed"])),0)
+            if not any(test.colliderect(r) for r in platforms):
+                release(p)
+                p.facing=lateral
+                p.vx=lateral*p.cfg["speed"]
+                position(p,test.centerx,test.bottom)
+                return True
         direction=int(bool(keys[pygame.K_s] or keys[pygame.K_DOWN]))-int(bool(keys[pygame.K_w] or keys[pygame.K_UP]))
         x=obj.x
         feet=max(obj.top,min(obj.bottom,p.rect.bottom+direction*220*dt))

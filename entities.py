@@ -540,6 +540,7 @@ class Player:
         self.assist_guard = 0.0
         self.assist_guard_used = False
         self.traversal_cd = 0.0
+        self.spring_exit_y = None
         self.step_dust_cd = 0.0
         self.state = "idle"
         self.score = 0
@@ -695,6 +696,13 @@ class Player:
 
         env_push = 0.0 if (self.crouching or self.blocking) else wind_push
         total_vx = self.vx + self.knockback_vx + env_push
+        if self.spring_exit_y is not None:
+            if self.rect.bottom<=self.spring_exit_y or self.vy>=0:
+                self.spring_exit_y=None
+            else:
+                # A mola guia a subida até os pés ultrapassarem a boca.
+                # Depois disso A/D volta a comandar o pouso normalmente.
+                total_vx=0.0
         self.vy = min(MAX_FALL, self.vy + GRAVITY * dt * 60)
 
         self.pos_x += total_vx * dt * 60

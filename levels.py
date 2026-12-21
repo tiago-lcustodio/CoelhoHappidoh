@@ -326,6 +326,8 @@ def build_level(stage_id, seed=None, legacy=False):
         install_altitude(level,theme)
         from caverns import install as install_caverns
         install_caverns(level,theme)
+        from underworld import install as install_underworld
+        install_underworld(level,theme)
     return level
 
 

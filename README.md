@@ -1,4 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.47.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.48.0)
+
+## v0.48.0 — Rede subterrânea e molas
+- Galerias adicionais sob patamares comuns: poços opcionais para quedas, câmaras conectadas e baús. S amplia a visão para o piso subterrâneo próximo.
+- Bocais de caverna (R) ligam pontos diferentes da mesma fase em ambas as direções; os retornos permanecem disponíveis.
+- Molas contextuais (R) dão impulso físico até acima da boca do poço. A/D permite escolher onde pousar. Escadas permitem sair lateralmente com A/D quando há espaço livre.
+- Conveses marítimos e layouts legados conservados; os IDs anteriores de recompensas permanecem válidos.
 
 ## v0.47.0 — Galerias dentro dos maciços
 - Escavação real de rocha em fases terrestres: corredores, pisos sobrepostos, poços e escadas internas, mantendo o percurso superior.
