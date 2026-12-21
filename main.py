@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.42.2 — Cadência e repouso)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.43.0 — Relevo e caminhos ocultos)."""
 
 import sys
 from copy import deepcopy
@@ -36,6 +36,7 @@ from campaign_view import CampaignView
 from party import PartySession, SUPPORT, SUPPORT_XP, PARTICIPATION_XP, COOP_COINS, in_camp, camp_zone, camp_conversation
 from camp_view import CampView, draw_camp, draw_appearances
 from dialogue_view import DialogueView
+from locomotion import advance_phase
 from assets import configure_assets, get_assets, make_portrait
 from entities import Player, Particle, AmbientMote, FloatingText, WeatherSystem, solid_rects, Projectile
 from exploration import Portal, Ladder, Vine, contextual_attach, attach, release, position, build_room, draw_room_background, draw_objects
@@ -1124,6 +1125,10 @@ class Game:
         p.facing = 1
         p.state = "walk"
         p.state_t = 0.0
+        p.gait_moving = False
+        p.gait_facing = 1
+        p.landing_t = 0.0
+        p.on_ground = True
         p.vx = p.vy = 0.0
         self.state = "CELEBRATE"
 
@@ -1137,7 +1142,11 @@ class Game:
         # volta ao enquadramento anterior ao soltar S, mesmo sob teto baixo.
         p = self.player
         looking = look_down and p.crouching and p.on_ground and p.attachment is None
-        offset = 120.0 if looking else 0.0
+        # Próximo a bordas de galerias, olhar alcança também o piso inferior.
+        near_gallery=any(abs(p.rect.centerx-shaft)<=165
+                         for tunnel in self.level.get("tunnels",())
+                         for shaft in (tunnel["deck"].left,tunnel["deck"].right)) if looking else False
+        offset = (205.0 if near_gallery else 120.0) if looking else 0.0
         self.camera_look_y += (offset-self.camera_look_y)*min(1,dt*7)
         if abs(offset-self.camera_look_y)<.1:
             self.camera_look_y = offset
@@ -1146,6 +1155,7 @@ class Game:
         p = self.player
         self.celebration_t += dt
         t = self.celebration_t
+        old_x=p.pos_x
         if t < .35:
             target = self.level["goal"].centerx - p.rect.width/2
             p.pos_x = min(max(p.pos_x,target), p.pos_x + 180*dt)
@@ -1155,6 +1165,11 @@ class Game:
         else:
             state = "walk"
             p.pos_x += 190 * dt
+        dx=p.pos_x-old_x
+        p.gait_moving=state=="walk" and dx>0
+        if p.gait_moving:
+            p.gait_phase=advance_phase(p.char_id,"walk",p.gait_phase,dx,1,p.gait_facing)
+            p.gait_facing=1
         p.rect.x = round(p.pos_x)
         p.anim_t += dt
         p.state_t = p.state_t + dt if p.state == state else 0.0

@@ -75,10 +75,12 @@ class DiscoveryTests(unittest.TestCase):
         for s in (s for s in SECRETS if s.hero):
             g=self.stage(s.stage,s.hero);p=g.player
             d=g.level["secret_doors"][0]
+            g.level["enemies"].clear()
             other=next(h for h in CHAR_ORDER if h!=s.hero)
-            self.assertFalse(s.ready(g.campaign,other))
+            if s.hero!="happidoh":self.assertFalse(s.ready(g.campaign,other))
             if s.hero=="happidoh":
-                position(p,335,g.level["ground"][0].top)
+                base=next(r for r in g.level["ground"] if r.left<d.x<r.right)
+                position(p,d.x-100,base.top)
                 p.on_ground=True;p.jumps_left=2
                 self.assertTrue(p.try_jump(g.sounds,g.level["platforms"]))
                 keys=defaultdict(bool)
@@ -89,6 +91,18 @@ class DiscoveryTests(unittest.TestCase):
                     p.update(1/60,keys,(False,)*3,g.level["platforms"],[],[],0,g.sounds,[])
                     if d.nearby(p) and p.on_ground and p.rect.bottom==d.feet:break
                 self.assertEqual(p.rect.bottom,d.feet)
+                for _ in range(24):
+                    if d.nearby(p):break
+                    p.update(1/60,defaultdict(bool,{pygame.K_d:p.rect.centerx<d.x,
+                                                  pygame.K_a:p.rect.centerx>d.x}), (False,)*3,g.level["platforms"],[],[],0,g.sounds,[])
+                self.assertTrue(d.nearby(p))
+                # Outros heróis não chegam à soleira com um salto normal.
+                for char in ("form","forty"):
+                    q=Player(char,0,0);position(q,d.x-100,base.top);q.on_ground=True
+                    self.assertTrue(q.try_jump(g.sounds,g.level["platforms"]))
+                    for _ in range(60):
+                        q.update(1/60,defaultdict(bool,{pygame.K_d:q.rect.centerx<d.x}), (False,)*3,g.level["platforms"],[],[],0,g.sounds,[])
+                        self.assertFalse(d.nearby(q) and q.on_ground and q.rect.bottom==d.feet)
             else:
                 position(p,d.x-62 if s.hero=="forty" else d.x-115,d.feet)
                 p.facing=1;p.on_ground=True
@@ -100,7 +114,7 @@ class DiscoveryTests(unittest.TestCase):
                 for _ in range(30):g.update(1/60)
                 self.assertTrue(s.ready(g.campaign,s.hero),s.id)
                 position(p,d.x,d.feet)
-            self.assertTrue(g.interact_exploration())
+            self.assertTrue(g.interact_exploration(),(s.id,g.campaign.seed,p.hp,p.attachment,p.rect,d))
             self.assertEqual(g.level["room_id"],s.id)
 
     def test_mastery_unique_and_party(self):

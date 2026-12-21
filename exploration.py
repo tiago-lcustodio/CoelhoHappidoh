@@ -1,6 +1,7 @@
 """Travessia opcional e pequenas câmaras de exploração, em coordenadas do mundo."""
 from dataclasses import dataclass
 import math
+import random
 from functools import lru_cache
 import pygame
 
@@ -59,7 +60,16 @@ def install(level, theme):
     ladders=[]
     for r,base_y,_ in level["ledges"]:
         if base_y-r.top!=116:continue
-        ladder=Ladder(r.left-29,r.top,base_y,r.left+25)
+        options=[Ladder(r.left-29,r.top,base_y,r.left+25),
+                 Ladder(r.right+29,r.top,base_y,r.right-25)]
+        if not level.get("legacy_layout") and (r.left//90+sid+level["seed"])%2:
+            options.reverse()
+        # Corredor inteiro livre, base e desembarque apoiados em terreno.
+        ladder=next((l for l in options if
+                     any(g.left+20<=l.x<=g.right-20 and g.top==base_y for g in level["ground"]) and
+                     not any(p.colliderect(pygame.Rect(l.x-20,l.top-72,40,l.bottom-l.top+72))
+                             for p in level["platforms"])),None)
+        if ladder is None:continue
         if ladder not in ladders:
             # Evitar que o segundo extremo de uma ponte vire escada no meio.
             if any(abs(l.x-ladder.x)<350 for l in ladders):continue
@@ -73,18 +83,57 @@ def install(level, theme):
             base=next(g for g in level["ground"] if g.left<=r.left and r.right<=g.right)
             vines.append(Vine(r.left-150,base.top-255,165,base.top,
                               theme in ("deep_forest","meadow","wetland")))
+    level.update(ladders=ladders,vines=vines)
     portals=[]
-    if sid>=3:
-        base=level["ground"][0]
-        portals.append(Portal("surface",base.left+min(510,base.width-75),base.top,
-                              {"deep_forest":"Abrigo de raízes","meadow":"Antigo abrigo","wetland":"Refúgio dos baixios",
-                               "desert":"Depósito soterrado","ships":"Armazém inferior","dark_castle":"Câmara de serviço"}[theme]))
-    if sid>=11:
-        floor=level["tunnels"][-1]["floor"]
-        deck=level["tunnels"][-1]["deck"]
-        portals.append(Portal("gallery",deck.left+deck.width*88//100,floor.top,
-                              "Câmara oculta"))
-    level.update(ladders=ladders,vines=vines,portals=portals)
+    if level.get("legacy_layout"):
+        if sid>=3:
+            base=level["ground"][0]
+            portals.append(Portal("surface",base.left+min(510,base.width-75),base.top,"Antigo abrigo"))
+        if sid>=11:
+            floor=level["tunnels"][-1]["floor"]
+            deck=level["tunnels"][-1]["deck"]
+            portals.append(Portal("gallery",deck.left+deck.width*88//100,floor.top,"Câmara oculta"))
+    else:
+        name={"deep_forest":"Abrigo de raízes","meadow":"Antigo abrigo","wetland":"Refúgio dos baixios",
+              "desert":"Depósito soterrado","ships":"Armazém de carga","dark_castle":"Câmara de serviço"}[theme]
+        rng=random.Random(level["seed"] ^ (sid*0xD007))
+        specs=[]
+        if sid>=3:
+            specs.append(("surface",name,rng.uniform(.30,.65),("upper","ground") if sid%3==0 else ("ground","upper")))
+        specs.append(("gallery" if sid>=11 else "alcove","Câmara oculta",rng.uniform(.63,.86),("lower","ground")))
+        if sid>=3 and sid%3!=2 and sid not in (11,22,23):
+            specs.append(("alcove" if sid>=11 else "gallery","Passagem lateral",rng.uniform(.16,.36),("upper","lower","ground")))
+        for ident,title,fraction,kinds in specs:
+            x,y=choose_access(level,fraction,kinds,portals)
+            portals.append(Portal(ident,x,y,title))
+    level.update(portals=portals)
+
+
+def choose_access(level,fraction,kinds=("ground",),reserved=()):
+    """Escolhe uma superfície transitável com espaço livre para o herói."""
+    groups={
+        "ground":[r for r in level["ground"][1:-1] if r.height>36],
+        "lower":[t["floor"] for t in level["tunnels"]],
+        "upper":[r for r,base,_ in level["ledges"] if 90<=base-r.top<=130],
+    }
+    occupied=[*reserved,*level.get("portals",()),*level.get("chests",()),*level.get("secret_doors",())]
+    target=level["width"]*fraction
+    for kind in (*kinds,"ground"):
+        candidates=[]
+        for r in groups[kind]:
+            margin=38 if kind=="upper" else 152 if kind=="ground" else 138
+            for x in range(r.left+margin,r.right-margin+1,48):
+                body=pygame.Rect(x-35,r.top-82,70,82)
+                if any(body.colliderect(p) for p in level["platforms"]):continue
+                if body.colliderect(level["camp"].inflate(100,20)):continue
+                if any(abs(o.x-x)<120 and abs(o.feet-r.top)<100 for o in occupied):continue
+                if any(abs(l.x-x)<65 and abs(l.top-r.top)<50 for l in level.get("ladders",())):continue
+                if any(abs(v.x-x)<90 and abs(v.base_y-r.top)<50 for v in level.get("vines",())):continue
+                candidates.append((abs(target-x),x,r.top))
+        if candidates:
+            _,x,y=min(candidates)
+            return x,y
+    raise ValueError("Fase sem superfície livre para passagem")
 
 
 def position(p,x,feet):
@@ -178,9 +227,16 @@ def build_room(stage_id,portal,seed,theme):
     ground=pygame.Rect(0,550,width,240)
     platforms=[ground]
     items=[]
-    if stage_id>=8:
+    variant=(stage_id+sum(map(ord,portal.id))+seed)%3
+    if variant==0:
+        platforms.extend((pygame.Rect(400,450,140,22),pygame.Rect(620,354,160,22)))
+        second_y,second_x=354,690
+    elif variant==1:
         platforms.append(pygame.Rect(770,434,180,22))
-    for i,(kind,x,y) in enumerate((("coin",560,550),("tonic" if stage_id%2 else "bandage",850,434 if stage_id>=8 else 550))):
+        second_y,second_x=434,850
+    else:
+        second_y,second_x=550,850
+    for i,(kind,x,y) in enumerate((("coin",560,550),("tonic" if stage_id%2 else "bandage",second_x,second_y))):
         item=Pickup(x,y-35,kind)
         item.route="secret"
         item.t=0

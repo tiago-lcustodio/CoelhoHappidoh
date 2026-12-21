@@ -1,6 +1,7 @@
 """Planta determinística de trechos; sem dependência de Pygame."""
 from dataclasses import dataclass, replace
 import random
+from itertools import combinations
 from stage_catalog import CAVALRY_STAGES, MARITIME_STAGES
 
 LEVEL_WIDTH = 15600
@@ -133,24 +134,46 @@ PROFILES = (
 
 def base_layout(stage_id, theme, seed):
     rng = random.Random(seed ^ (stage_id*0x9E3779B1))
+    sea = stage_id in MARITIME_STAGES
+    # Cada identidade alterna extensões de terreno, não só alturas.
+    # L=clareira/pátio, M=plataforma ampla, S=degrau de terreno compacto.
+    patterns = (
+        "LSSMLLSM", "LMLSSSML", "LMMLSSLM", "LSSMSSLL", "LMLSMSML",
+        "LSSSMLML", "LMLMSSML", "LMLLSSML", "LSSLLMSM", "LMSMSSLL",
+        "LSSSLLMS", "LMSSMLSS", "LMLSLMML", "LSSMSSLM", "LMSLSSML",
+        "LLSMLMLS", "LMLMLSML", "LSSSSMLL", "LMLMSLML", "LSSMLSSM",
+        "LMLMLMSL", "LMLMMLML", "MLMLMLML", "LSSSSMLM", "LSSMLMSL",
+    )
+    pattern=patterns[stage_id-1]
     dimensions=[]
     x=0
-    while x < LEVEL_WIDTH-2200:
-        w=rng.randint(650,870)
-        gap=rng.randint(64,96 if theme=="desert" else MAX_GAP)
+    while x < LEVEL_WIDTH-2900:
+        i=len(dimensions)
+        token=pattern[i%len(pattern)]
+        if sea:
+            w=rng.randint(650,870)
+        elif i==0 or i==8 and stage_id in CAVALRY_STAGES:
+            w=rng.randint(800,1080)
+        else:
+            w=rng.randint(*( {"L":(900,1280),"M":(650,870),"S":(310,480)}[token] ))
+        gap=rng.randint(64,96 if theme=="desert" else MAX_GAP) if token!="S" or sea else rng.randint(64,88)
         dimensions.append((x,w,gap))
         x+=w+gap
     n=len(dimensions)
     # Reservar um acesso elevado inicial, mas sem repetir posições fixas.
-    first=rng.choice((1,2))
-    candidates=list(range(first+1,n-1))
-    rng.shuffle(candidates)
-    tunnels=set()
-    for i in candidates:
-        if all(abs(i-j)>1 for j in tunnels):
-            tunnels.add(i)
-        if len(tunnels)==(1 if stage_id<3 else 2 if stage_id<11 else 3):break
-    free=[i for i in range(first+1,n) if i not in tunnels]
+    wide=[i for i,(_,w,_) in enumerate(dimensions) if w>=650 and i>0]
+    first=next(i for i in wide if i>=1)
+    wanted=1 if stage_id<3 else 2 if stage_id<11 else 3
+    candidates=[i for i in wide if i>first and i<n-1 and not (stage_id in CAVALRY_STAGES and i==8)]
+    choices=[group for group in combinations(candidates,wanted)
+             if all(b-a>1 for a,b in zip(group,group[1:]))]
+    if not choices:
+        candidates=[i for i in range(first+1,n-1) if not (stage_id in CAVALRY_STAGES and i==8)]
+        choices=[group for group in combinations(candidates,wanted)
+                 if all(b-a>1 for a,b in zip(group,group[1:])) and
+                 len(set(wide)-set(group)-{first,8})>=2]
+    tunnels=set(rng.choice(choices))
+    free=[i for i in wide if i>first and i not in tunnels]
     bridge,lookout=rng.sample(free,2)
     fixed={0:"quiet",first:"terraces",bridge:"bridge",lookout:"lookout"}
     if stage_id in CAVALRY_STAGES:
@@ -162,12 +185,12 @@ def base_layout(stage_id, theme, seed):
             tunnels.add(replacement)
         if bridge==8 or lookout==8:
             fixed[next(i for i in free if i not in fixed and i not in tunnels)]="bridge" if bridge==8 else "lookout"
-    pool=["quiet","terraces","bridge","lookout"]
+    pool=["quiet","terraces","bridge","lookout","terraces","quiet"]
     if stage_id>=3:pool+=["ruins","terraces"]
     if stage_id>=6:pool+=["lookout" if theme in ("deep_forest","ships","dark_castle") else "terraces","ruins"]
     result=[]
     for i,(x,w,gap) in enumerate(dimensions):
-        kind="tunnel" if i in tunnels else fixed.get(i,"quiet" if i<first else rng.choice(pool))
+        kind="tunnel" if i in tunnels else fixed.get(i,"quiet" if i<first or w<650 else rng.choice(pool))
         tunnel_gap=i in tunnels or i+1 in tunnels
         # Lifts only bridge actual wide gaps, never placed in open terrain.
         if tunnel_gap:desired=96 if theme=="desert" else 112
@@ -175,7 +198,7 @@ def base_layout(stage_id, theme, seed):
         else:desired=gap
         # Recalculate x after gap adjustments.
         x=result[-1].right+result[-1].gap if result else 0
-        lift=not tunnel_gap and desired>=(90 if theme=="desert" else 100) and (i==0 or rng.random()<.38)
+        lift=not tunnel_gap and (i==0 or sea or w>=650 and dimensions[min(i+1,n-1)][1]>=650) and desired>=(90 if theme=="desert" else 100) and (i==0 or rng.random()<.38)
         result.append(Segment(i,x,w,GROUND_Y,desired,kind,lift))
     x=result[-1].right+result[-1].gap
     result.append(Segment(n,x,LEVEL_WIDTH-x,GROUND_Y,0,"arena"))
@@ -197,20 +220,29 @@ def make_layout(stage_id, theme, seed, legacy=False):
         return tuple(result)
     rng=random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
     profile=PROFILES[stage_id-1]
-    limit=min(74,20+4*stage_id,52 if theme=="desert" else 74)
-    eligible=[i for i in range(2,len(layout)-1) if not layout[i-1].lift and
-              "tunnel" not in (layout[i-1].kind,layout[i].kind)]
-    rng.shuffle(eligible)
-    escarpments=set(eligible[:min(3,(stage_id-1)//5)])
-    # Uneven phase-specific slopes with occasional flat landings.
+    # Terreno de verdade: encostas com degraus curtos, ravinas, planaltos
+    # e mudanças de direção em diferentes trechos. Passo intermediário
+    # divide escarpas; poços de galerias continuam com bordas alinhadas.
+    limit=110 if theme=="desert" else 138
     y=GROUND_Y
     result=[layout[0]]
     for i,seg in enumerate(layout[1:],1):
-        prev=layout[i-1]
-        bound=TUNNEL_STEP if "tunnel" in (prev.kind,seg.kind) else limit
-        magnitude=rng.randint(max(4,bound*3//4),bound)
-        if i in escarpments:magnitude=rng.randint(104, min(MAX_ESCARPMENT,110+stage_id))
+        prev=result[-1]
         sign=profile[min(len(profile)-1,(i-1)*len(profile)//(len(layout)-1))]
-        y=max(100,min(1080,y+sign*magnitude))
+        if "tunnel" in (prev.kind,seg.kind):
+            magnitude=rng.randint(4,TUNNEL_STEP)
+        elif prev.lift:
+            magnitude=rng.randint(18,46)
+        elif theme=="ships":
+            magnitude=rng.randint(24,72)
+        elif prev.width<650 or seg.width<650:
+            magnitude=rng.randint(85,limit)
+        else:
+            magnitude=rng.randint(52,100 if theme!="desert" else 76)
+        new_y=y+sign*magnitude
+        # Não saturar a inclinação: refletir nas cotas-limite.
+        if new_y<60 or new_y>1180:
+            new_y=y-sign*magnitude
+        y=new_y
         result.append(replace(seg,y=y))
     return tuple(result)

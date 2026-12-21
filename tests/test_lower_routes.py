@@ -25,7 +25,7 @@ class LowerRoutesTests(unittest.TestCase):
         p.update(1/60,keys,(False,False,False),level["platforms"],[],[],wind,self.sounds)
 
     def land(self,p,level,target,y,wind=0):
-        for _ in range(250):
+        for _ in range(400):
             self.step(p,level,target,wind)
             if p.on_ground and p.rect.bottom==y and abs(p.rect.x-target)<8:return
         self.fail(f"Não alcançou ({target}, {y}): {p.char_id} {p.rect}")

@@ -41,7 +41,7 @@ class LayoutTests(unittest.TestCase):
                     self.assertGreaterEqual(min(prev.gap,t.gap)-42, 40)
                     self.assertGreaterEqual(TUNNEL_DEPTH-DECK_DEPTH,MIN_HEADROOM)
 
-    def test_elevation_growth_and_existing_module_identity(self):
+    def test_topography_and_existing_module_identity(self):
         for seed in range(100):
             for s in STAGES:
                 a=make_layout(s.id,s.theme,seed)
@@ -53,7 +53,12 @@ class LayoutTests(unittest.TestCase):
         early=[make_layout(s.id,s.theme,786) for s in STAGES[:5]]
         late=[make_layout(s.id,s.theme,786) for s in STAGES[15:20]]
         relief=lambda a:max(r.y for r in a)-min(r.y for r in a)
-        self.assertGreater(sum(map(relief,late)),sum(map(relief,early))*1.5)
+        self.assertTrue(all(relief(a)>=300 for a in early))
+        self.assertGreater(sum(map(relief,late)),1200)
+        self.assertTrue(all(min(r.width for r in a)<500 for a in early))
+        self.assertEqual(len({tuple(r.width//150 for r in a) for a in early}),len(early))
+        for stage in (22,23):
+            self.assertLessEqual(relief(make_layout(stage,"ships",786)),80)
 
     def test_campaign_seed_stable_per_stage(self):
         c=Campaign(seed=786)

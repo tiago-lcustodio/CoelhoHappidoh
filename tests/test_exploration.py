@@ -97,7 +97,8 @@ class ExplorationTests(unittest.TestCase):
         for stage in range(1,21):
             for seed in (0,1,786,13579):
                 level=build_level(stage,seed)
-                self.assertEqual(len(level["portals"]),0 if stage<3 else 1 if stage<11 else 2)
+                self.assertGreaterEqual(len(level["portals"]),1 if stage<3 else 2)
+                self.assertTrue(all(p.x>level["ground"][0].right for p in level["portals"]))
                 for portal in level["portals"]:
                     rect=pygame.Rect(portal.x-20,portal.feet-72,40,72)
                     self.assertFalse(any(rect.colliderect(r) for r in level["platforms"]))

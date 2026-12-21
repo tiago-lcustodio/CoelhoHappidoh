@@ -5,7 +5,7 @@ import math
 import random
 import pygame
 from constants import STAGE_INFO
-from stage_catalog import CAVALRY_STAGES
+from stage_catalog import CAVALRY_STAGES, MARITIME_STAGES
 import forest_art
 import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
@@ -93,9 +93,9 @@ def build_level(stage_id, seed=None, legacy=False):
     eligible=[seg for seg in layout[:-1] if seg.kind!="tunnel" and
               not (stage_id in CAVALRY_STAGES and seg.index==8) and
               width*.40<=seg.x<=width*.66]
-    selected=min(eligible,key=lambda seg:(seg.kind!="quiet",abs(seg.x-width*.49))) if eligible else layout[-1]
-    camp_width=230 if selected.kind in ("quiet","arena") else 140
-    camp_left=selected.x+15 if camp_width==230 else selected.right-150
+    selected=min(eligible,key=lambda seg:(seg.width<650,seg.kind!="quiet",abs(seg.x-width*.49))) if eligible else min((s for s in layout[:-1] if s.kind!="tunnel" and s.x>=width*.40 and not (stage_id in CAVALRY_STAGES and s.index==8)),key=lambda s:abs(s.x-width*.55))
+    camp_width=120 if selected.width<650 else 230 if selected.kind in ("quiet","arena") else 140
+    camp_left=selected.x+15 if camp_width in (120,230) else selected.right-150
     camp=pygame.Rect(camp_left,selected.y-100,camp_width,100)
     checkpoint=pygame.Rect(camp.centerx-14,selected.y-72,28,72)
 
@@ -125,10 +125,10 @@ def build_level(stage_id, seed=None, legacy=False):
             props.append((rng.choice(choices), px, gy, rng.randint(0,999)))
 
         if seg.kind == "quiet":
-            loot(pygame.Rect(x+seg_w//2-15,gy,30,20),"berry")
+            loot(pygame.Rect(x+(seg_w//2 if legacy else rng.randint(80,seg_w-80))-15,gy,30,20),"berry")
         elif seg.kind == "bridge":
             y = gy - 116
-            offset=0 if legacy else rng.randint(0,min(45,seg_w-650))
+            offset=0 if legacy else rng.randint(0,max(0,seg_w-2*RUNWAY-316))
             left = stable(pygame.Rect(x+RUNWAY+offset,y,110,22),gy)
             cp = CrumblePlatform(left.right,y,96,22)
             cp.context = CONTEXT[theme][1]
@@ -139,21 +139,35 @@ def build_level(stage_id, seed=None, legacy=False):
             loot(right,route="upper")
         elif seg.kind == "lookout":
             # Isolated high platform: Happidoh may use his double jump.
-            offset=0 if legacy else rng.randint(0,min(65,seg_w-650))
+            offset=0 if legacy else rng.randint(0,max(0,seg_w-2*RUNWAY-216))
             p = stable(pygame.Rect(x+RUNWAY+80+offset,gy-188,136,22),gy)
             lookouts.append(p)
             for dx in (-34,34):
                 loot(pygame.Rect(p.centerx+dx-11,p.top,22,20),"scroll","high")
         elif seg.kind in ("terraces","ruins"):
             ruined = seg.kind == "ruins"
-            offset = 0 if legacy else rng.randint(0, min(55,seg_w-650))
-            p1 = stable(pygame.Rect(x+RUNWAY+offset,gy-116,118 if ruined else 142,22),gy)
+            # Terraços alternam forma, extensão e posição; não se amontoam
+            # todos no mesmo lado do segmento.
+            offset = 0 if legacy else rng.randint(0,max(0,seg_w-2*RUNWAY-370))
+            direction = 1 if legacy or rng.random()<.55 else -1
+            w1=118 if ruined else 142
+            p1_x=x+RUNWAY+offset if direction==1 else base.right-RUNWAY-offset-w1
+            p1 = stable(pygame.Rect(p1_x,gy-116,w1,22),gy)
             loot(p1,route="upper")
-            p2_x = p1.right + (52 if ruined else 38)
             p2_w = 146 if ruined else 120
-            if p2_x+p2_w <= base.right-RUNWAY:
+            spacing=52 if ruined else 38
+            p2_x = p1.right+spacing if direction==1 else p1.left-spacing-p2_w
+            if p2_x>=base.left+RUNWAY and p2_x+p2_w <= base.right-RUNWAY:
                 p2 = stable(pygame.Rect(p2_x,p1.top-(96 if legacy and not ruined else 82 if legacy else rng.randint(82,108)),p2_w,22),gy)
                 loot(p2,"scroll","upper")
+                # Plataformas em três cotas nas clareiras largas: uma rota
+                # superior contínua, diferente das passarelas curtas.
+                if not legacy and seg_w>=970 and stage_id not in MARITIME_STAGES:
+                    p3_w=rng.randint(96,150)
+                    p3_x=p2.right+36 if direction==1 else p2.left-36-p3_w
+                    if base.left+RUNWAY<=p3_x and p3_x+p3_w<=base.right-RUNWAY:
+                        p3=stable(pygame.Rect(p3_x,p2.top-rng.randint(82,106),p3_w,22),gy)
+                        loot(p3,"coin","upper")
                 if stage_id >= 2 and (seg.kind=="ruins" or rng.random()<.4):
                     hz = FallingHazard(p2.centerx-14,p2.bottom-2,int(14*diff["dmg"]))
                     hz.context = "carga" if theme in ("ships","dark_castle") else "rocha"
@@ -163,7 +177,7 @@ def build_level(stage_id, seed=None, legacy=False):
             progress = x / width
             pool = roster(stage_id,progress)
             forced = forced_unit(stage_id,seg.index,8)
-            n_en = 1 if seg.kind in ("quiet","lookout") else (2 if stage_id < 4 else 3)
+            n_en = 1 if seg.width<650 or seg.kind in ("quiet","lookout") else (2 if stage_id < 4 else 3)
             for j in range(n_en):
                 kind = forced if j==0 and forced else rng.choice(pool)
                 profile = PROFILES[kind]
@@ -204,15 +218,23 @@ def build_level(stage_id, seed=None, legacy=False):
             continue
         deck = ground[seg.index]
         west, east = ground[seg.index-1], ground[seg.index+1]
-        lower_y = deck.top + TUNNEL_DEPTH
+        depth = TUNNEL_DEPTH if legacy or stage_id in MARITIME_STAGES else rng.choice((164,188,208,218))
+        lower_y = deck.top + depth
         floor = pygame.Rect(west.right, lower_y, east.left-west.right, 44)
-        left_step = pygame.Rect(west.right, deck.top+75, 42, 16)
-        right_step = pygame.Rect(east.left-42, deck.top+75, 42, 16)
+        left_step = pygame.Rect(west.right, deck.top+(75 if legacy or stage_id in MARITIME_STAGES else depth//2), 42, 16)
+        right_step = pygame.Rect(east.left-42, deck.top+(75 if legacy or stage_id in MARITIME_STAGES else depth//2), 42, 16)
         platforms.extend((floor,left_step,right_step))
         tunnel = {"deck":deck, "floor":floor, "left_step":left_step, "right_step":right_step,
                   "name":TUNNEL_NAMES[theme], "index":seg.index}
         tunnels.append(tunnel)
-        for fraction in (.25,.55,.78):
+        # Câmara profunda com balcão interno e piso livre por baixo.
+        # Não invade os poços de entrada/saída e não bloqueia a rota rasa.
+        if depth>=208 and deck.width>=740:
+            shelf=pygame.Rect(deck.centerx-65,lower_y-108,130,18)
+            platforms.append(shelf)
+            tunnel["shelves"]=[shelf]
+            loot(shelf,"coin","lower")
+        for fraction in ((.25,.55,.78) if legacy else tuple(sorted(rng.sample((.18,.28,.38,.48,.58,.68,.78),3)))):
             px = deck.left+int(deck.width*fraction)
             loot(pygame.Rect(px,lower_y,22,20),"scroll","lower")
         loot(pygame.Rect(deck.left+45,lower_y,22,20),"berry","lower")
@@ -231,7 +253,7 @@ def build_level(stage_id, seed=None, legacy=False):
     # geração de plataformas, inimigos ou nos IDs anteriores.
     for seg in layout[:-1]:
         if seg.kind == "quiet":
-            loot(pygame.Rect(seg.x+90,seg.y,22,20), "bandage")
+            loot(pygame.Rect(seg.x+(90 if legacy else rng.randint(65,seg.width-65)),seg.y,22,20), "bandage")
         elif seg.kind == "tunnel":
             loot(pygame.Rect(seg.x+seg.width//2,seg.y,22,20), "coin")
     for tunnel in tunnels:
@@ -253,7 +275,7 @@ def build_level(stage_id, seed=None, legacy=False):
         enemy.xp_key = f"enemy:{i}"
     for i, item in enumerate(pickups):
         item.xp_key = f"pickup:{i}"
-    goal = pygame.Rect(width-120,final_y-104,56,104)
+    goal = pygame.Rect(width-245,final_y-104,56,104)
     level = {
         "stage_id":stage_id, "width":width, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
@@ -527,6 +549,11 @@ def draw_tunnel_backdrops(surf, level, theme, cam_x, time_s, cam_y=0):
             for x in range(room.left+20,room.right,105):
                 pygame.draw.line(surf,light,(x,room.top),(x-12,room.bottom),7)
         elif theme == "deep_forest":
+            if room.height>155:
+                for x in range(room.left+22,room.right-42,73):
+                    h=22+(x*17%25)
+                    pygame.draw.polygon(surf,material,[(x,room.top),(x+32,room.top),(x+18,room.top+h)])
+                    pygame.draw.polygon(surf,material,[(x+8,room.bottom),(x+39,room.bottom),(x+24,room.bottom-h//2)])
             for x in range(room.left+12,room.right,95):
                 pygame.draw.lines(surf,material,False,[(x,room.top),(x+15,room.top+26),(x+8,room.bottom-10)],8)
                 pygame.draw.lines(surf,light,False,[(x+8,room.top+15),(x+35,room.top+32),(x+40,room.top+49)],3)
@@ -561,6 +588,8 @@ def tunnel_platform_tints(level):
     for tunnel in level.get("tunnels", ()):
         for key in ("floor","left_step","right_step"):
             result[id(tunnel[key])] = "lower"
+        for shelf in tunnel.get("shelves",()):
+            result[id(shelf)]="lower"
     return result
 
 

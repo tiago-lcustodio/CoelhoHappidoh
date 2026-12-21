@@ -56,7 +56,7 @@ class JournalView:
                 if s.explored(c):status="Explorado"
                 elif s.hero:status={"happidoh":"Happidoh: salto duplo no começo","forty":"Forty: E contra o selo no começo","form":"Form: E contra o selo no começo"}[s.hero]
                 elif not s.requirement(c):status=s.hint(c)
-                else:status="Entrada revelada • revisite a primeira clareira"
+                else:status="Entrada revelada • procure a marca na fase"
                 self.text(screen,status,x,y+25,self.small,(145,207,165) if s.explored(c) else WHITE)
         self.text(screen,"Domínio individual • 3 / 6 / 10 fases distintas dão moedas",44,430,self.small,GOLD)
         for i,h in enumerate(c.story.party):
@@ -145,7 +145,7 @@ class JournalView:
         if available and inv.has_chart(selected):
             status=("Baú do abrigo já aberto." if inv.claimed(selected,"chest:surface") else
                     "Chave na bolsa: volte ao abrigo do início." if inv.has_key(selected) else
-                    "Procure a chave no fundo da primeira galeria; volte ao abrigo inicial.")
+                    "Procure a chave no fundo da primeira galeria; procure o abrigo trancado.")
             self.text(screen,"Croqui • "+status,530,622,self.small,GOLD)
         elif available and inv.has_key(selected):
             self.text(screen,"Chave do abrigo na bolsa • volte ao início da fase.",530,622,self.small,GOLD)

@@ -63,7 +63,12 @@ def install_chests(level):
     loot=[("bandage" if sid%2 else "tonic",1)] if sid<3 else [(rng.choice(("amber","dispatch")),1)]
     if sid>=4:
         loot.append(("chart",1))
-    level["chests"]=[Chest(UPPER_CHEST,ledge.right-24,ledge.top,tuple(loot))]
+    if level.get("legacy_layout"):
+        x,y=ledge.right-24,ledge.top
+    else:
+        from exploration import choose_access
+        x,y=choose_access(level,rng.uniform(.24,.82),("upper","ground"))
+    level["chests"]=[Chest(UPPER_CHEST,x,y,tuple(loot))]
     if sid>=4:
         # Chave sempre na primeira galeria, antes do fim obrigatório; pode
         # ser recuperada sem abandonar a fase e fica na bolsa entre visitas.

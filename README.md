@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.42.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.43.0)
+
+## v0.43.0 — Relevo e caminhos ocultos
+
+- As fases terrestres alternam degraus compactos, clareiras largas, encostas, vales e passarelas de várias alturas. Cada fase tem perfil de relevo e sequência de larguras próprios; a semente varia as plataformas e itens. Conveses de mar aberto continuam quase nivelados.
+- Galerias mais profundas (até 218 px), algumas com balcão interno e piso inferior. S revela mais do terreno perto de suas entradas. Portas e baús espalhados por chão, terraços e cavernas, com câmaras de formatos variados; escadas podem surgir de ambos os lados.
+- Selos especiais exigem investida de escudo ou dardo perfurante; mirantes dependem do alcance físico do salto. Pistas não ordenam jogar com um nome específico. IDs de missões, chaves e baús mantidos.
+- Bandeira final recuada 125 px e caminhada de conclusão sincronizada pelo deslocamento. Preservamos os perfis de heróis/inimigos, combate e formato de save. As fases reconstroem o relevo na próxima entrada; recompensas antigas já registradas permanecem registradas, mas posições/índices de itens comuns podem mudar.
 
 ## v0.42.2 — Cadência e repouso
 

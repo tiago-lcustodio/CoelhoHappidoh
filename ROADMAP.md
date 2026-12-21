@@ -74,4 +74,6 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.35–0.37: acampamentos, troca segura de heróis, apoios 3/4, recursos individuais, XP de participação e bônus único de cooperação (entrega conjunta).
 - 0.38–0.40: equipamentos com identidade individual, seis missões pessoais, técnicas E aprimoradas, novo contato de lore e diário (entrega conjunta).
 - 0.41: expansão marítima, fases 21–25, dois inimigos, quinto chefe, três partituras, missões, crônica e migração de saves (implementado).
+- 0.42.x: identidade e movimento dos personagens, retratos, câmera e animações por apoio (implementado).
+- 0.43.0: topografia de identidade própria, galerias profundas, portas distribuídas e mecanismos por habilidade; conclusão de fase corrigida (implementado).
 - Próxima etapa: homologação integral jogada das 25 fases, balanceamento, controle dos três heróis, economia, desempenho, música e persistência; novos itens após essa avaliação.

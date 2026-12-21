@@ -23,6 +23,25 @@ class VerticalTests(unittest.TestCase):
                 self.assertEqual([(e.xp_key,e.kind,e.rect.x) for e in old["enemies"]],
                                  [(e.xp_key,e.kind,e.rect.x) for e in current["enemies"]])
 
+    def test_deep_gallery_and_distributed_access(self):
+        seen=set()
+        for stage in range(1,26):
+            for seed in (0,1,786,2026):
+                level=build_level(stage,seed)
+                for door in (*level["portals"],*level["secret_doors"]):
+                    self.assertGreater(door.x,level["ground"][0].right)
+                    self.assertFalse(any(pygame.Rect(door.x-20,door.feet-72,40,72).colliderect(r)
+                                         for r in level["platforms"]))
+                for tunnel in level["tunnels"]:
+                    depth=tunnel["floor"].top-tunnel["deck"].top
+                    if stage in (22,23):self.assertEqual(depth,142)
+                    else:seen.add(depth)
+                    for shelf in tunnel.get("shelves",()):
+                        self.assertGreaterEqual(tunnel["floor"].top-shelf.bottom,72)
+                        self.assertGreaterEqual(shelf.top-tunnel["deck"].bottom,72)
+        self.assertGreaterEqual(len(seen),4)
+        self.assertGreaterEqual(max(seen),210)
+
     def test_camera_and_fall_limit(self):
         with patch("main.SoundManager",return_value=SilentSounds()):
             g=Game()
