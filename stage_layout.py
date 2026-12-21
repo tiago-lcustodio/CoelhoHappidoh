@@ -12,6 +12,7 @@ DECK_DEPTH = 22
 MAX_GAP = 116
 MAX_STEP = 76
 MAX_ESCARPMENT = 144
+MAX_CLIFF = 410
 TUNNEL_DEPTH = LOWER_Y - GROUND_Y
 TUNNEL_STEP = 14
 RUNWAY = 150
@@ -245,4 +246,19 @@ def make_layout(stage_id, theme, seed, legacy=False):
             new_y=y-sign*magnitude
         y=new_y
         result.append(replace(seg,y=y))
+    # Uma bacia ou elevação real, delimitada por duas escarpas com escadas.
+    # Deslocar um bloco inteiro mantém a geometria dos túneis e elevadores.
+    edges=[i for i in range(2,len(result)-2) if not result[i-1].lift
+           and "tunnel" not in (result[i-1].kind,result[i].kind)]
+    options=[]
+    for a,b in combinations(edges,2):
+        if not 2<=b-a:continue
+        for delta in (-265,265,-220,220,-300,300):
+            d1=abs(result[a].y+delta-result[a-1].y)
+            d2=abs(result[b].y-result[b-1].y-delta)
+            if 175<=d1<=MAX_CLIFF and 175<=d2<=MAX_CLIFF:
+                options.append((a,b,delta))
+    if options:
+        a,b,delta=rng.choice(options)
+        result[a:b]=[replace(seg,y=seg.y+delta) for seg in result[a:b]]
     return tuple(result)

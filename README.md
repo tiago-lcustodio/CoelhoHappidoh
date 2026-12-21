@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.44.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.45.0)
+
+## v0.45.0 — Escarpas e caminhos secretos
+
+- As fases terrestres não legadas ganham duas escarpas grandes no próprio percurso, delimitando vales ou plataformas altas. Cada vão recebe patamar de recuperação e escada que permite voltar ao nível superior. S amplia a visão junto às escarpas.
+- Novos conjuntos de quatro patamares em múltiplas alturas, com cipó/corda ligando plataformas afastadas e patamar inferior de recuperação com escada. A instalação depende do espaço disponível da semente, evitando colisões com terreno anterior. Conveses de mar aberto conservados.
+- As câmaras profundas agora levam a uma segunda galeria com desníveis, escadas e tesouros. Quatro delas têm uma saída alternativa para destinos secretos (dois refúgios/vilas e dois entrepostos). Não concluem a missão principal; os destinos aparecem no mapa somente depois de descobertos e permanecem disponíveis para revisita.
+- Saves v5 continuam compatíveis; descobertas são persistidas no inventário. Os 25 níveis principais, os IDs de recompensas existentes e as animações foram preservados. A topografia é regenerada ao entrar novamente; o layout legado permanece intacto.
 
 ## v0.44.0 — Exploração e missões secundárias
 

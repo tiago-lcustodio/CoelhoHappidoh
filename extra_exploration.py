@@ -76,5 +76,5 @@ def build_depth(stage,portal,seed,theme):
         hazards=[],props=[],enemies=[],pickups=items,npc=None,checkpoint=pygame.Rect(-200,0,0,0),
         checkpoint_active=False,goal=pygame.Rect(-200,0,0,0),spawn=(145,358),
         ladders=[Ladder(349,430,930,295),Ladder(451,755,930,505)],vines=[],sky_vines=[],
-        portals=[Portal("exit",90,430,"Voltar à passagem")],chests=[Chest("chest:depth",1100,930,tuple(loot))],
+        portals=[Portal("exit",90,430,"Voltar à passagem"),Portal("inner",770,930,"Galeria mais profunda")],chests=[Chest("chest:depth",1100,930,tuple(loot))],
         room_id="depth",room_name=portal.name)

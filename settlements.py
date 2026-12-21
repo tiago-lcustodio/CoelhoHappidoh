@@ -38,6 +38,7 @@ class Settlement:
     description: str
     residents: tuple
     market: Market | None = None
+    secret: bool = False
 
     @property
     def merchant(self):
@@ -48,6 +49,7 @@ class Settlement:
         return ((self.anchor-1)//5+1)*5
 
     def available(self,campaign):
+        if self.secret:return campaign.inventory.claimed(self.anchor,f"site:{self.id}:discover")
         return any(n.stage_id==self.anchor and k in campaign.completed for k,n in campaign.nodes.items())
 
     def visited(self,campaign):
@@ -132,9 +134,39 @@ SITES=(
          Resident("lookout","Da vigília vemos a passagem para Nogard, mas a missão atual termina na península.",
                   "Registre o que encontrar; será útil quando chegar a hora de atravessar.", "A crise ainda exige conversa. A próxima jornada será além da ponta."))),
 )
-SITE_BY_ID={s.id:s for s in SITES}
+# Destinos opcionais: só aparecem no mapa depois da saída secreta.
+SECRET_SITES=(
+    Settlement("refugio_raizes","Refúgio das Raízes",(350,130),2,"deep_forest",
+        "Uma pequena comunidade protegida pelas raízes do bosque.",
+        (Resident("rima","Poucos conhecem esta trilha. As famílias guardam aqui suas sementes.",
+                  "A passagem antiga liga as galerias ao bosque.","A trilha continua aberta para quem descobriu o abrigo."),
+         Resident("healer","Se encontrar viajantes nas câmaras, ajude-os.","As reservas são pequenas.","As famílias agradecem.")),None,True),
+    Settlement("posto_brejo","Entreposto dos Canais",(285,341),8,"wetland",
+        "Comércio discreto de curativos e recursos dos baixios.",
+        (Resident("merchant_east","Você encontrou a passagem dos trabalhadores. Temos provisões.",
+                  "Traga ervas ou minerais para trocar.","As trocas continuam longe da estrada."),
+         Resident("fisher","As águas escondem trilhas antigas.","O caminho das galerias é seguro.","Os pescadores voltaram.")),
+        Market((("bandage",12),("tonic",11)),(("sell:herbs",18),("sell:ore",20))),True),
+    Settlement("posto_arenito","Entreposto das Fendas",(245,507),14,"desert",
+        "Um posto de viajantes escondido por uma rota de arenito.",
+        (Resident("merchant_south","A trilha entre as câmaras leva a este posto. Negociamos achados.",
+                  "Os antigos depósitos ainda guardam recursos.","O comércio voltou."),
+         Resident("tracker","Há outros caminhos além das ruínas visíveis.","Observe as escarpas.","As caravanas estão chegando.")),
+        Market((("bandage",13),("tonic",12),("charm_deep",120)),(("sell:amber",32),("sell:relic",48),("sell:ore",24))),True),
+    Settlement("abrigo_nogard","Abrigo além das Falésias",(735,415),24,"desert",
+        "Um pequeno abrigo civil longe da guarnição costeira.",
+        (Resident("refuge","A patrulha não conhece esta saída. Aqui buscamos paz.",
+                  "O refúgio acolhe viajantes.","Que a circulação volte a ser livre."),
+         Resident("carrier","As câmaras ligam trilhas que não estão nos mapas comuns.",
+                  "Guarde os mapas encontrados.","Os caminhos são de todos.")),None,True),
+)
+SECRET_BY_STAGE={s.anchor:s for s in SECRET_SITES}
+SITE_BY_ID={s.id:s for s in (*SITES,*SECRET_SITES)}
+
+def visible_sites(campaign):
+    return (*SITES,*(s for s in SECRET_SITES if s.available(campaign)))
 
 
 def nearest_market(campaign,stage):
-    markets=[s for s in SITES if s.market and s.available(campaign)]
+    markets=[s for s in visible_sites(campaign) if s.market and s.available(campaign)]
     return min(markets,key=lambda s:(abs((s.anchor-1)//5-(stage-1)//5),s.anchor)) if markets else None

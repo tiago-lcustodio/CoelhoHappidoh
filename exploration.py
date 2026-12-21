@@ -221,6 +221,9 @@ def follow(p,dt,keys,platforms):
 
 
 def build_room(stage_id,portal,seed,theme):
+    if portal.id=="inner":
+        from vertical_routes import build_inner
+        return build_inner(stage_id,portal,seed,theme)
     if portal.id=="depth":
         from extra_exploration import build_depth
         return build_depth(stage_id,portal,seed,theme)

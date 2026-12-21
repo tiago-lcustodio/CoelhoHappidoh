@@ -77,4 +77,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.42.x: identidade e movimento dos personagens, retratos, câmera e animações por apoio (implementado).
 - 0.43.0: topografia de identidade própria, galerias profundas, portas distribuídas e mecanismos por habilidade; conclusão de fase corrigida (implementado).
 - 0.44.0: missões comunitárias e secretas, diário separado, câmaras inferiores, rotas altas, cordas de travessia, mapas, notas e artefatos únicos (implementado).
+- 0.45.0: escarpas no percurso principal, patamares encadeados, rotas de balanço, câmaras interligadas e quatro locais secretos no mapa (implementado).
 - Próxima etapa: homologação integral jogada das 25 fases, balanceamento, controle dos três heróis, economia, desempenho, música e persistência; novos itens após essa avaliação.

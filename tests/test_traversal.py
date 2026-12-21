@@ -10,6 +10,7 @@ from constants import CHAR_ORDER, STAGE_INFO
 from entities import Player, Pickup
 from levels import build_level, RUNWAY, MIN_HEADROOM, MAX_GAP, MAX_STEP
 from main import Game
+from stage_layout import MAX_ESCARPMENT
 from test_regressions import SilentSounds, unlock_test_party
 
 class TraversalTests(unittest.TestCase):
@@ -24,8 +25,11 @@ class TraversalTests(unittest.TestCase):
                     self.assertLessEqual(right.left-left.right,MAX_GAP)
                     if abs(right.top-left.top)>MAX_STEP:
                         step=next(r for r in lvl["transition_steps"] if r.left==left.right)
-                        self.assertLessEqual(abs(step.top-left.top),MAX_STEP)
-                        self.assertLessEqual(abs(right.top-step.top),MAX_STEP)
+                        if abs(right.top-left.top)>MAX_ESCARPMENT:
+                            self.assertTrue(any(l.top==min(left.top,right.top) and l.bottom==step.top for l in lvl["cliffs"]))
+                        else:
+                            self.assertLessEqual(abs(step.top-left.top),MAX_STEP)
+                            self.assertLessEqual(abs(right.top-step.top),MAX_STEP)
                 for r,base_y,_ in lvl["ledges"]:
                     base=next(b for b in ground if b.left<=r.left and r.right<=b.right)
                     self.assertGreaterEqual(base.top-r.bottom,MIN_HEADROOM)
@@ -54,6 +58,9 @@ class TraversalTests(unittest.TestCase):
                     for backward in (False,True):
                         route=path[::-1] if backward else path
                         for a,b in zip(route,route[1:]):
+                            # Escarpas são verificadas pela suíte de escadas,
+                            # não exigem um salto vertical impossível.
+                            if abs(a.top-b.top)>MAX_ESCARPMENT:continue
                             p=Player(cid,a.left+5 if backward else a.right-42,a.top-Player.STAND_H)
                             p.on_ground=True
                             self.assertTrue(p.try_jump(sounds,lvl["platforms"]))

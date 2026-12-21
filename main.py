@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.44.0 — Exploração e missões secundárias)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.45.0 — Escarpas e caminhos secretos)."""
 
 import sys
 from copy import deepcopy
@@ -21,7 +21,7 @@ from personal_quests import dialogue as personal_dialogue, finish_dialogue as fi
 from inventory import article_for, base_article, CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
 from treasure import Chest
 from discoveries import HiddenDoor, build_secret_room, learn, mastery_awards
-from settlements import SITES, SITE_BY_ID, nearest_market
+from settlements import SITES, SITE_BY_ID, nearest_market, visible_sites
 from settlement_view import Street, SettlementView
 from campaign import project
 import math
@@ -414,6 +414,7 @@ class Game:
             self.quest_notice_timer=3.5
             return True
         if isinstance(obj, Portal):
+            if obj.id.startswith("site:"):return self.discover_exit(obj)
             return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
         return bool(obj and attach(p, obj, self.collision_platforms()))
 
@@ -467,12 +468,23 @@ class Game:
         self.shake_mag = 0
         self.fade_alpha = 180.0
 
+    def discover_exit(self,portal):
+        site=SITE_BY_ID.get(portal.id.removeprefix("site:"))
+        if not site or not site.secret or self.level.get("room_id")!="inner" or site.anchor!=self.level["stage_id"] or not portal.nearby(self.player):return False
+        self.campaign.inventory.mark(site.anchor,f"site:{site.id}:discover")
+        self.award_xp(f"site:{site.id}:discover",50)
+        self.room_return=None
+        self.checkpoint_snapshot=None
+        self.campaign.focus=self.campaign.node_for_stage(site.anchor)
+        # A saída opcional abre o local, sem completar a fase principal.
+        return self.enter_settlement(site.id)
+
     def enter_room(self, portal):
-        if self.room_return is not None or not portal.nearby(self.player):
+        if not portal.nearby(self.player) or (self.room_return is not None and portal.id!="inner"):
             return False
         if isinstance(portal,HiddenDoor) and not portal.secret.ready(self.campaign,self.player.char_id):return False
         stage = self.level["stage_id"]
-        self.room_return = (self.level, portal, self.cam_x, self.cam_y)
+        self.room_return = (self.level, portal, self.cam_x, self.cam_y,self.room_return)
         self.level = (build_secret_room if isinstance(portal,HiddenDoor) else build_room)(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
         if isinstance(portal,HiddenDoor):install_token(self.level,self.campaign,portal.id,self.player.char_id)
         field_quests.install_actor(self.level,self.campaign)
@@ -496,9 +508,8 @@ class Game:
     def exit_room(self):
         if self.room_return is None:
             return False
-        self.level, portal, self.cam_x, self.cam_y = self.room_return
+        self.level, portal, self.cam_x, self.cam_y, self.room_return = self.room_return
         self.camera_look_y = 0.0
-        self.room_return = None
         self.reset_passage_motion(portal.x, portal.feet)
         self.sounds.play("select")
         self.save_campaign()
@@ -568,7 +579,7 @@ class Game:
 
     def map_targets(self):
         targets={key:node.position for key,node in self.campaign.nodes.items()}
-        targets.update({site.id:project(site.position) for site in SITES
+        targets.update({site.id:project(site.position) for site in visible_sites(self.campaign)
                         if any(n.stage_id==site.anchor for n in self.campaign.nodes.values())})
         return targets
 
@@ -1171,7 +1182,8 @@ class Game:
         near_gallery=any(abs(p.rect.centerx-shaft)<=165
                          for tunnel in self.level.get("tunnels",())
                          for shaft in (tunnel["deck"].left,tunnel["deck"].right)) if looking else False
-        offset = (205.0 if near_gallery else 120.0) if looking else 0.0
+        near_cliff=looking and any(abs(p.rect.centerx-l.x)<=135 for l in self.level.get("cliffs",()))
+        offset = (300.0 if near_cliff else 205.0 if near_gallery else 120.0) if looking else 0.0
         self.camera_look_y += (offset-self.camera_look_y)*min(1,dt*7)
         if abs(offset-self.camera_look_y)<.1:
             self.camera_look_y = offset

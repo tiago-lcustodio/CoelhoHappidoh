@@ -3,7 +3,7 @@ import unittest
 from campaign import Campaign
 from stage_catalog import STAGES
 from stage_layout import (make_layout,TUNNEL_NAMES,LEVEL_WIDTH,LOWER_Y,DECK_DEPTH,
-                          MAX_GAP,MAX_STEP,MAX_ESCARPMENT,MIN_HEADROOM,TUNNEL_DEPTH,TUNNEL_STEP,base_layout)
+                          MAX_GAP,MAX_STEP,MAX_ESCARPMENT,MAX_CLIFF,MIN_HEADROOM,TUNNEL_DEPTH,TUNNEL_STEP,base_layout)
 
 
 class LayoutTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class LayoutTests(unittest.TestCase):
                 for a,b in zip(layout,layout[1:]):
                     self.assertEqual(a.right+a.gap,b.x)
                     self.assertLessEqual(a.gap,MAX_GAP)
-                    self.assertLessEqual(abs(a.y-b.y),MAX_ESCARPMENT)
+                    self.assertLessEqual(abs(a.y-b.y),MAX_CLIFF if stage not in (22,23) else MAX_ESCARPMENT)
                     if abs(a.y-b.y)>MAX_STEP:
                         self.assertFalse(a.lift)
                         self.assertNotIn("tunnel",(a.kind,b.kind))

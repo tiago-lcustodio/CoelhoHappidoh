@@ -9,13 +9,13 @@ from stage_catalog import CAVALRY_STAGES, MARITIME_STAGES
 import forest_art
 import world_art
 from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHazard
-from exploration import install
+from exploration import install, Ladder
 from treasure import install_chests
 from discoveries import install as install_discoveries
 from enemy_design import PROFILES, roster, forced_unit, BOSSES
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
-                          RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, TUNNEL_NAMES, TUNNEL_DEPTH)
+                          RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, MAX_ESCARPMENT, TUNNEL_NAMES, TUNNEL_DEPTH)
 
 
 def _lerp_color(c1, c2, t):
@@ -204,12 +204,19 @@ def build_level(stage_id, seed=None, legacy=False):
     # Escarpas sólidas: patamar entre as duas margens, não plataforma
     # suspensa. Formam uma escada de terreno com degraus <= 72 px.
     transition_steps = []
+    cliffs = []
     for a,b in zip(ground,ground[1:]):
         if abs(a.top-b.top)>MAX_STEP:
-            y=(a.top+b.top)//2
+            cliff=abs(a.top-b.top)>MAX_ESCARPMENT
+            y=max(a.top,b.top) if cliff else (a.top+b.top)//2
             step=pygame.Rect(a.right,y,b.left-a.right,world_bottom-y)
             platforms.append(step)
             transition_steps.append(step)
+            if cliff:
+                high=a if a.top<b.top else b
+                shaft_x=(a.right+b.left)//2
+                landing=high.right-29 if high is a else high.left+29
+                cliffs.append(Ladder(shaft_x,high.top,y,landing))
 
     # Each lower route is an actual passage under a thin main deck. Gaps at
     # either end are intentionally reserved for an open shaft and a foothold.
@@ -298,12 +305,16 @@ def build_level(stage_id, seed=None, legacy=False):
         "goal":goal,"spawn":(90,GROUND_Y-72),
     }
     install(level,theme)
+    level["cliffs"]=cliffs
+    level["ladders"].extend(cliffs)
     install_chests(level)
     install_discoveries(level)
     from party import install_camp
     install_camp(level)
     from extra_exploration import install as install_extra
     install_extra(level,theme)
+    from vertical_routes import install as install_vertical
+    if not legacy:install_vertical(level,theme)
     return level
 
 
