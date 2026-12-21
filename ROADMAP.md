@@ -172,3 +172,17 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   e movimento quando justificadas. Preservar a animação de arco homologada,
   o disparo agachado, técnicas secundárias, espelhamento, escalada e o orçamento
   de cache/desempenho. Validar também o futuro seletor de armas no inventário.
+- **Diversificar a abertura das fases:** feedback de homologação: em fases
+  intermediárias/avançadas o início volta a repetir escadas e cipós acima da
+  primeira área, acompanhados de uma galeria embaixo. Revisar a composição dos
+  primeiros 10–15% de cada fase e as prioridades de instalação: atualmente
+  base_layout reserva primeira clareira e terraços iniciais, e underworld
+  prioriza explicitamente a primeira plataforma. Alternar aberturas com
+  descidas, poços, clareiras, passarelas, plataformas em diferentes cotas,
+  acesso por corda, terreno baixo ou elevado, e ocasionalmente galeria inicial;
+  distribuir escadas, cipós e galerias pelo percurso, sem obrigar o mesmo
+  conjunto no começo de todas as fases. Usar identidade do bioma e variações
+  determinísticas por fase/semente; preservar a área de spawn segura, NPCs e
+  recompensas, curvas de complexidade 1–10, verticalidade total e conveses
+  marítimos. Testar comparação das aberturas e navegabilidade dos três heróis
+  em diversas sementes; evitar que a diversidade seja somente estética.
