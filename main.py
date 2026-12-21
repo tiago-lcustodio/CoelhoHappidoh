@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.49.0 — Jornada e arsenal)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.49.1 — Animação do arco)."""
 
 import sys
 from copy import deepcopy
@@ -509,6 +509,7 @@ class Game:
         p.on_ground = True
         p.jumps_left = p.cfg["max_jumps"]
         p.attack_timer = p.attack_active = p.dash_timer = 0.0
+        p.bow_elapsed=None
         p.blocking = False
         p._reset_combo()
         p.melee_hitbox = None
@@ -1202,6 +1203,7 @@ class Game:
         self.party_session.effects.clear()
         p.assist_guard=0.
         p.attack_timer = p.attack_active = p.dash_timer = p.invuln = p.guard_flash = 0.0
+        p.bow_elapsed=None
         p.attack_buffered = p.blocking = p.crouching = False
         p.melee_hitbox = None
         p.combo_step = 0

@@ -90,7 +90,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.49.0: progressão de exploração das fases 1–10 e seis achados de equipamento exclusivos por herói (implementado; homologação jogada pendente).
 - Próximo ciclo: novos elementos de exploração a partir da fase 11, após a avaliação da jornada e do arsenal.
 
-## Backlog de homologação — 0.49.1 (pendente)
+## Backlog de homologação — próximas correções (pendentes)
 - **Clareza de missões e pistas no Jornal (J):** distinguir missão principal,
   missão secundária (local, comunitária ou pessoal), pista de exploração e lore.
   Registrar automaticamente pistas relevantes recebidas em diálogos, com NPC,
@@ -129,7 +129,7 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   save e no checkpoint, respeitando classe, controles, habilidades secundárias
   e bônus de acessórios. Pausar a ação durante a interface de seleção para
   evitar dano involuntário; definir atalho sem conflitos com comandos atuais.
-- **Animação de arco e flecha de Happidoh:** revisar pose de empunhadura,
+- **Animação de arco e flecha de Happidoh (implementado em 0.49.1):** revisar pose de empunhadura,
   alinhamento das mãos com arco e corda, preparação, tração, soltura da flecha
   sincronizada ao disparo real e recuperação natural da postura. Preservar o
   biotipo esbelto, espelhamento correto e transições entre marcha, repouso e

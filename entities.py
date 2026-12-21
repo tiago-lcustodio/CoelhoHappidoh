@@ -520,6 +520,7 @@ class Player:
         self.attack_range = self.cfg["attack_range"]
         self.attack_facing = 1
         self.attack_kind = "basic"
+        self.bow_elapsed = None
         self.combo_step = 0
         self.combo_window = 0.0
         self.attack_buffered = False
@@ -663,6 +664,7 @@ class Player:
 
         self.traversal_cd=max(0.0,self.traversal_cd-dt)
         if self.attachment is not None:
+            self.bow_elapsed=None
             if self.stamina_delay<=0:
                 self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*dt)
             follow(self,dt,keys,all_rects)
@@ -815,12 +817,15 @@ class Player:
                 self.stop_phase = round(4*self.gait_phase)%4
         gait_state = ("guard_walk" if self.state=="block" else
                       "crouch_walk" if self.state=="crouch" else self.state)
+        if self.bow_elapsed is not None and self.state=="attack" and self.on_ground:
+            gait_state="crouch_walk" if self.crouching else "walk"
         dx=self.pos_x-gait_origin
         self.gait_moving=bool(self.on_ground and gait_state in GAIT_STATES and abs(dx)>.05 and abs(self.vx)>.4)
         if self.gait_moving:
             self.gait_phase=advance_phase(self.char_id,gait_state,self.gait_phase,dx,self.facing,self.gait_facing)
             self.gait_facing=self.facing
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
+        self._update_bow(dt,projectiles,sounds)
 
     def try_jump(self, sounds, platforms=()):
         if self.attachment is not None:
@@ -881,6 +886,7 @@ class Player:
         return True
 
     def _begin_attack(self, damage, reach, duration, cooldown, kind):
+        self.bow_elapsed=None
         self.attack_timer = cooldown
         self.attack_active = duration
         self.attack_damage = damage
@@ -902,14 +908,46 @@ class Player:
         pr.piercing = piercing
         projectiles.append(pr)
 
-    def _fire_gear_projectile(self,projectiles,damage,style):
+    def _fire_gear_projectile(self,projectiles,damage,style,origin=None,facing=None):
         speed={"arrow":self.cfg.get("arrow_speed",13.5),"orb":10.8,"fireball":9.6}[style]
         radius={"arrow":5,"orb":8,"fireball":self.cfg.get("fire_radius",11)}[style]
         color={"arrow":(211,188,128),"orb":(137,189,238),"fireball":(248,145,59)}[style]
-        pr=Projectile(self.rect.centerx+self.facing*24,self.rect.centery-4,self.facing*speed,0,damage,True,color,1.0 if style!="fireball" else 1.25,radius)
+        facing=self.facing if facing is None else facing
+        x,y=origin if origin is not None else (self.rect.centerx+facing*24,self.rect.centery-4)
+        pr=Projectile(x,y,facing*speed,0,damage,True,color,1.0 if style!="fireball" else 1.25,radius)
         pr.visual_style=style
         if style=="fireball":pr.hits_left=2;pr.piercing=True
         projectiles.append(pr)
+
+    def bow_base(self):
+        # A parte inferior conserva a marcha/salto real enquanto os braços
+        # completam o disparo, sem reiniciar a cadência das pernas.
+        if not self.on_ground:
+            state="jump" if self.vy<0 else "fall"
+            time=min(.25,self.state_t)
+        elif self.crouching:
+            state="crouch_walk" if self.gait_moving else "crouch"
+            time=get_assets().gait_time(self.char_id,state,self.gait_phase) if self.gait_moving else 0.
+        elif self.gait_moving:
+            state="walk";time=get_assets().gait_time(self.char_id,state,self.gait_phase)
+        else:state="idle";time=0.
+        return state,time
+
+    def _update_bow(self,dt,projectiles,sounds):
+        if self.bow_elapsed is None:return
+        from bow_motion import frame,RELEASE,END
+        before=frame(self.bow_elapsed)
+        if self.hp<=0 or self.safe_camp or self.blocking or self.dash_timer>0:
+            self.bow_elapsed=None;return
+        self.bow_elapsed+=dt
+        now=frame(self.bow_elapsed)
+        if before<RELEASE<=now and projectiles is not None:
+            state,time=self.bow_base()
+            dx,dy=get_assets().bow_origin(self.char_id,self.attack_facing,state,self.anim_t,time,RELEASE)
+            self._fire_gear_projectile(projectiles,self.attack_damage,"arrow",
+                (self.rect.centerx+dx,self.rect.bottom+dy),self.attack_facing)
+            sounds.play("dart")
+        if now>=END:self.bow_elapsed=None
 
     def try_attack(self, projectiles, sounds):
         if self.safe_camp or self.attachment is not None or self.blocking or self.dash_timer > 0:
@@ -932,11 +970,12 @@ class Player:
         if ranged:
             style=self.cfg.get("primary_style")
             if style=="bow":
-                self._fire_gear_projectile(projectiles,self.attack_damage,"arrow")
+                self.bow_elapsed=0.0
             elif style=="staff":
                 self._fire_gear_projectile(projectiles,self.attack_damage,"orb")
             else:self._fire_dart(projectiles, self.attack_damage)
-        sounds.play("dart" if ranged else "heavy" if heavy or self.combo_step == 3 else "attack")
+        if not (ranged and self.cfg.get("primary_style")=="bow"):
+            sounds.play("dart" if ranged else "heavy" if heavy or self.combo_step == 3 else "attack")
         return True
 
     def try_secondary(self, projectiles, sounds):
@@ -988,6 +1027,7 @@ class Player:
         if not guarded:
             self._reset_combo()
             self.attack_active = 0
+            self.bow_elapsed = None
             self.melee_hitbox = None
         self.idle_time = 0.0
         sounds.play("hit" if guarded else "hurt")
@@ -1028,7 +1068,12 @@ class Player:
             if self.attack_active>0 and self.attack_kind=="secondary":
                 if self.char_id=="happidoh":style=None
                 elif self.cfg.get("secondary_style")=="fireball":style="fireball"
-            spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style) if style else make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
+            if style=="bow" and self.bow_elapsed is not None:
+                from bow_motion import frame
+                state,time=self.bow_base();facing=self.attack_facing
+                spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style,frame(self.bow_elapsed))
+            else:
+                spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style) if style else make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)
         if self.on_ground:

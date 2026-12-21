@@ -26,3 +26,31 @@ def draw(surf,style,x,y,angle,scale):
         pygame.draw.circle(surf,(190,81,39),p(0,0),round(9*scale))
         pygame.draw.circle(surf,(247,158,64),p(0,0),round(7*scale))
         pygame.draw.circle(surf,(255,224,139),p(1,-1),round(3.5*scale))
+
+
+def archer_bow(surf,grip,nock,tilt,tension,loaded,scale):
+    """Arco recurvo centrado na mão, com corda física e flecha encaixada."""
+    from animation import rotate_offset
+    def point(x,y):
+        a,b=rotate_offset(x,y,tilt)
+        return grip[0]+a,grip[1]+b
+    def px(p):return tuple(round(v*scale) for v in p)
+    def line(points,color,width):
+        pygame.draw.lines(surf,color,False,[px(p) for p in points],max(1,round(width*scale)))
+    bend=2.2*tension
+    shape=[(-12-bend,-22),(-5-bend,-18),(0,-9),(0,0),(0,9),(-5-bend,18),(-12-bend,22)]
+    top,bottom=point(*shape[0]),point(*shape[-1])
+    neutral=((top[0]+bottom[0])/2,(top[1]+bottom[1])/2)
+    knot=tuple(a+(b-a)*tension for a,b in zip(neutral,nock))
+    line([top,knot,bottom],(224,212,176),.9)
+    line([point(*v) for v in shape],(53,37,25),4)
+    line([point(*v) for v in shape],(177,133,77),2.1)
+    line([point(0,-4),point(0,4)],(76,52,35),4)
+    if loaded:
+        # Haste passa pelo apoio do arco; o encaixe traseiro está na corda.
+        dx,dy=grip[0]-knot[0],grip[1]-knot[1]
+        length=max(1,math.hypot(dx,dy));dx,dy=dx/length,dy/length
+        tip=(grip[0]+dx*12,grip[1]+dy*12)
+        line([knot,tip],(124,92,52),1.8)
+        pygame.draw.polygon(surf,(215,222,210),[px(tip),px((tip[0]-dx*6-dy*2.5,tip[1]-dy*6+dx*2.5)),px((tip[0]-dx*6+dy*2.5,tip[1]-dy*6-dx*2.5))])
+        line([knot,(knot[0]+dx*5-dy*2,knot[1]+dy*5+dx*2)],(177,147,85),1.4)

@@ -90,8 +90,8 @@ class Rig:
             local[bone] = tuple(lerp(x,y,t) for x,y in zip(start,end))
         return organic_pose(self,state,time_s,local)
 
-    def world_pose(self, state, time_s):
-        local = self.pose(state, time_s)
+    def world_pose(self, state, time_s, local=None):
+        if local is None:local = self.pose(state, time_s)
         world = {}
 
         def solve(name):

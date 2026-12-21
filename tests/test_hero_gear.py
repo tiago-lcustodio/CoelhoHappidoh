@@ -52,6 +52,8 @@ class HeroGearTests(unittest.TestCase):
                 self.assertTrue(g.interact_exploration())
                 self.assertEqual(xp,g.campaign.progress.xp("happidoh"))
                 shots=[];self.assertTrue(p.try_attack(shots,SilentSounds()))
+                self.assertFalse(shots)
+                for _ in range(6):p.update(1/60,defaultdict(bool),(False,)*3,g.level["platforms"],[],[],0,SilentSounds(),shots)
                 self.assertEqual(shots[0].visual_style,"arrow")
                 p.attack_timer=0;p.attack_active=0
                 shots.clear();self.assertTrue(p.try_secondary(shots,SilentSounds()))
@@ -79,7 +81,10 @@ class HeroGearTests(unittest.TestCase):
             if hero=="forty":
                 self.assertFalse(shots);self.assertGreater(p.cfg["attack_range"],base.cfg["attack_range"])
                 self.assertGreater(p.cfg["guard_bonus"],base.cfg["guard_bonus"])
-            else:self.assertEqual(shots[0].visual_style,"arrow" if hero=="happidoh" else "orb")
+            else:
+                if hero=="happidoh":
+                    for _ in range(6):p.update(1/60,defaultdict(bool),(False,)*3,[],[],[],0,SilentSounds(),shots)
+                self.assertEqual(shots[0].visual_style,"arrow" if hero=="happidoh" else "orb")
             p.attack_timer=0;p.attack_active=0;shots.clear()
             self.assertTrue(p.try_secondary(shots,SilentSounds()))
             if hero=="form":

@@ -1,4 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.49.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.49.1)
+
+## v0.49.1 — Animação do arco
+- Happidoh empunha o arco com a mão distante e puxa a corda com a próxima, com cotovelos articulados, arco flexionado, flecha encaixada, reação do tronco e retorno à pose de transporte.
+- F dispara após 100 ms de preparação, com a flecha e som sincronizados à soltura. Cadência, dano, alcance, stamina, movimentação e ataque secundário mantidos. As pernas continuam usando a marcha real durante o disparo; interrupções cancelam a flecha pendente.
+- Quadros vetoriais reaproveitam o cache gráfico existente. Nenhuma outra alteração do backlog nesta versão.
 
 ## v0.49.0 — Jornada e arsenal
 - Fases 1–10 com complexidade gradual: relevo inicial moderado, rotas suspensas na 2, galerias a partir da 3, poços de recuperação com molas a partir da 5 e escala vertical completa (1:3) na 10. Fases posteriores conservadas.

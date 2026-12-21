@@ -156,18 +156,23 @@ class AssetManager:
     def _facing(facing):
         return -1 if facing < 0 else 1
 
-    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None):
+    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0):
         rig = self.rigs[rig_name]
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
         # Ordem de pintura independente da ordem hierárquica.
-        world = rig.world_pose(state, sample)
+        bow=None
+        if weapon_style=="bow":
+            from bow_motion import pose
+            world,*bow=pose(rig,state,sample,bow_frame)
+        else:world = rig.world_pose(state, sample)
         hidden = rig.clip(state).get("hide", ())
         dirty = None
         for name in rig.order:
             if name in hidden:
                 continue
-            if name=="dagger" and weapon_style in ("bow","staff","fireball"):
+            if name=="dagger" and bow is not None:continue
+            if name=="dagger" and weapon_style in ("staff","fireball"):
                 from gear_art import draw
                 x,y,a=world[name]
                 draw(surf,weapon_style,x,y,a,scale)
@@ -203,6 +208,12 @@ class AssetManager:
             rect = surf.blit(rotated, dest)
             if rect.w and rect.h:
                 dirty = rect.copy() if dirty is None else dirty.union(rect)
+            if name=="far_fore" and bow is not None:
+                from gear_art import archer_bow
+                archer_bow(surf,*bow,scale)
+                gx,gy=bow[0]
+                extra=pygame.Rect(round((gx-45)*scale),round((gy-35)*scale),90*scale,70*scale).clip(surf.get_rect())
+                dirty=extra if dirty is None else dirty.union(extra)
             if name=="far_fore" and weapon_style=="sword":
                 from gear_art import draw
                 dx,dy=rotate_offset(0,14,angle)
@@ -266,13 +277,23 @@ class AssetManager:
             return self._cached_rig(self.hero_cache,name,facing,state,frame,FRAME_RATE)
         return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
 
-    def armed_hero(self,char_id,facing,state,time_s,state_t,style):
+    def armed_hero(self,char_id,facing,state,time_s,state_t,style,bow_frame=0):
+        if style=="bow" and state in ("idle_front","idle_gear"):state="idle"
         key=self._hero_key(char_id,facing,state,time_s,state_t)
         kind,name,facing,state,frame=key
         if kind!="rig" or state in ("climb","hang"):return self.hero(char_id,facing,state,time_s,state_t)
-        k=("armed",name,state,frame,style)
-        def canonical():return self.hero_cache.get(k,lambda:self._rig_sprite(name,1,state,frame/FRAME_RATE,weapon_style=style))
+        k=("armed",name,state,frame,style,bow_frame if style=="bow" else 0)
+        def canonical():return self.hero_cache.get(k,lambda:self._rig_sprite(name,1,state,frame/FRAME_RATE,weapon_style=style,bow_frame=bow_frame))
         return self.hero_cache.get(("mirror",k),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
+
+    def bow_origin(self, char_id, facing, state, time_s, state_t, bow_frame):
+        from bow_motion import pose
+        name=self.actors.get("hero:"+char_id)
+        if not name:return facing*24,-40
+        _,name,_,state,frame=self._hero_key(char_id,facing,state,time_s,state_t)
+        rig=self.rigs[name]
+        _,grip,*_=pose(rig,state,frame/FRAME_RATE,bow_frame)
+        return facing*(grip[0]-rig.size[0]/2+5),grip[1]-rig.ground_y
 
     def climb_hero(self,char_id,phase,facing=1,top_clearance=None):
         from climb_art import render
