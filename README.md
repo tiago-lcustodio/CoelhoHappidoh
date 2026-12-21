@@ -1,4 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.49.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.49.2)
+
+## v0.49.2 — Disparo baixo
+- Happidoh com arco tem agachamento mais profundo (hitbox de 38 px, antes 46); quadril, joelhos e braços acompanham a nova postura.
+- Flechas disparadas agachado passam 23 px acima do apoio, alcançando lobos e escorpiões; disparo em pé, dano e cadência preservados. A origem continua sincronizada à mão e à corda.
+- Demais heróis, equipamentos e itens do backlog inalterados.
 
 ## v0.49.1 — Animação do arco
 - Happidoh empunha o arco com a mão distante e puxa a corda com a próxima, com cotovelos articulados, arco flexionado, flecha encaixada, reação do tronco e retorno à pose de transporte.

@@ -5,6 +5,8 @@ from animation import rotate_offset
 RATE=60
 RELEASE=6
 END=12
+LOW_CROUCH_HEIGHT=38
+LOW_SHOT_OFFSET=23
 
 def frame(elapsed):
     return max(0,min(END,int(elapsed*RATE+1e-7)))
@@ -20,17 +22,20 @@ def hand(world,side,length):
     x,y,a=world[side+"_fore"];dx,dy=rotate_offset(0,length,a)
     return x+dx,y+dy
 
-def solve_arm(world,side,target,upper,fore,bend=1):
-    """Resolve o cotovelo entre ombro e mão, conservando ambos os comprimentos."""
-    x,y,_=world[side+"_upper"];dx,dy=target[0]-x,target[1]-y
+def solve_chain(world,root,joint,target,upper,fore,bend=1):
+    """Resolve articulação de duas peças, conservando seus comprimentos."""
+    x,y,_=world[root];dx,dy=target[0]-x,target[1]-y
     angle=math.atan2(dy,dx)
     dist=max(abs(upper-fore)+.2,min(upper+fore-.3,math.hypot(dx,dy)))
     a=angle+bend*math.acos(max(-1.,min(1.,(upper*upper+dist*dist-fore*fore)/(2*upper*dist))))
     ex,ey=x+upper*math.cos(a),y+upper*math.sin(a)
     hx,hy=x+dist*math.cos(angle),y+dist*math.sin(angle)
-    world[side+"_upper"]=(x,y,math.degrees(math.atan2(ex-x,ey-y)))
-    world[side+"_fore"]=(ex,ey,math.degrees(math.atan2(hx-ex,hy-ey)))
+    world[root]=(x,y,math.degrees(math.atan2(ex-x,ey-y)))
+    world[joint]=(ex,ey,math.degrees(math.atan2(hx-ex,hy-ey)))
     return hx,hy
+
+def solve_arm(world,side,target,upper,fore,bend=1):
+    return solve_chain(world,side+"_upper",side+"_fore",target,upper,fore,bend)
 
 def pose(rig,state,sample,step):
     """Mantém pernas do clipe de movimento; resolve os braços em espaço do rig."""
@@ -41,7 +46,21 @@ def pose(rig,state,sample,step):
     local=rig.pose(state,sample)
     x,y,a=local["body"];local["body"]=(x-1.1*power+.9*recoil,y+.5*power,a+3*power-4*recoil)
     x,y,a=local["head"];local["head"]=(x,y,a-3*power+2*recoil)
+    low=state in ("crouch","crouch_walk")
+    if low:
+        # Baixa o quadril e a cabeça mantendo os apoios do clipe de agachamento.
+        # Resolver novamente os joelhos evita soterrar as botas ou fazê-las flutuar.
+        old=rig.world_pose(state,sample,local=local)
+        x,y,a=local["body"];local["body"]=(x,y+6,a)
+        x,y,a=local["head"];local["head"]=(x+1,y+1,a-3)
     world=rig.world_pose(state,sample,local=local)
+    if low:
+        for side in ("near","far"):
+            thigh,boot=side+"_thigh",side+"_boot"
+            length=19.5*rig.part_scales[boot][1]
+            x,y,a=old[boot];dx,dy=rotate_offset(0,length,a)
+            solve_chain(world,thigh,boot,(x+dx,min(y+dy,rig.ground_y-1)),
+                        rig.bones[boot]["offset"][1],length,-1)
     ux=rig.bones["far_fore"]["offset"][1];fx=rig.bones["dagger"]["offset"][1]
     bx,by,_=world["body"]
     # O braço distante (à frente no perfil de três quartos) sustenta o arco.
@@ -49,6 +68,9 @@ def pose(rig,state,sample,step):
     far=world["far_upper"];near=world["near_upper"]
     carry=(far[0]+6,far[1]+22)
     aim=(far[0]+24,by-8)
+    if low:
+        carry=(far[0]+6,min(far[1]+22,rig.ground_y-26))
+        aim=(far[0]+21,rig.ground_y-LOW_SHOT_OFFSET)
     grip=solve_arm(world,"far",mix(carry,aim,power),ux,fx,1)
     # Mão próxima acompanha a corda, recuando até perto da face.
     rest=(grip[0]-11,grip[1]+2)

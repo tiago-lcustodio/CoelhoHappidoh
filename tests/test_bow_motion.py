@@ -7,8 +7,8 @@ from collections import defaultdict
 import unittest
 import pygame
 from assets import AssetManager
-from bow_motion import pose,frame,RELEASE,END
-from entities import Player
+from bow_motion import pose,frame,RELEASE,END,LOW_CROUCH_HEIGHT,LOW_SHOT_OFFSET
+from entities import Player,Enemy
 from test_regressions import SilentSounds
 
 class BowTests(unittest.TestCase):
@@ -47,9 +47,54 @@ class BowTests(unittest.TestCase):
         self.assertTrue(p.try_secondary(self.shots,self.sounds))
         self.tick()
         self.assertIsNotNone(p.melee_hitbox);self.assertFalse(self.shots)
+    def test_low_shots_hit_real_low_enemy_hitboxes(self):
+        from enemy_design import PROFILES
+        for kind in ("wolf","scorpion"):
+            for direction in (-1,1):
+                for moving in (False,True):
+                    with self.subTest(kind=kind,direction=direction,moving=moving):
+                        p=Player("happidoh",400,100,loadout={"attack_type":"ranged","primary_style":"bow"})
+                        p.on_ground=True;p.facing=direction
+                        shots=[]
+                        keys=defaultdict(bool,{pygame.K_s:True})
+                        if moving:keys[pygame.K_d if direction>0 else pygame.K_a]=True
+                        p.update(1/60,keys,(False,)*3,[self.floor],[],[],0,self.sounds,shots)
+                        self.assertEqual(p.rect.height,LOW_CROUCH_HEIGHT)
+                        self.assertEqual(p.rect.bottom,self.floor.top)
+                        self.assertTrue(p.try_attack(shots,self.sounds))
+                        for _ in range(RELEASE):
+                            p.update(1/60,keys,(False,)*3,[self.floor],[],[],0,self.sounds,shots)
+                        self.assertEqual(len(shots),1)
+                        arrow=shots[0]
+                        self.assertAlmostEqual(arrow.pos_y,self.floor.top-LOW_SHOT_OFFSET,delta=2)
+                        self.assertGreater(direction*arrow.vx,0)
+                        profile=PROFILES[kind]
+                        enemy=Enemy(kind,p.rect.centerx+direction*150-profile.width//2,
+                                    self.floor.top-profile.height,0,2000)
+                        for _ in range(30):
+                            arrow.update(1/60,[self.floor])
+                            self.assertGreater(arrow.life,0)
+                            if arrow.rect.colliderect(enemy.rect):break
+                        self.assertTrue(arrow.rect.colliderect(enemy.rect))
+                        hp=enemy.hp
+                        enemy.take_damage(arrow.dmg,direction,0)
+                        self.assertLess(enemy.hp,hp)
+                        p.update(1/60,defaultdict(bool),(False,)*3,[self.floor],[],[],0,self.sounds,shots)
+                        self.assertEqual(p.rect.height,p.STAND_H)
+                        self.assertEqual(p.rect.bottom,self.floor.top)
+
+    def test_ordinary_crouch_and_standing_shot_unchanged(self):
+        for hero in ("happidoh","forty","form"):
+            p=Player(hero,400,100);p.on_ground=True
+            p.update(1/60,defaultdict(bool,{pygame.K_s:True}),(False,)*3,[self.floor],[],[],0,self.sounds,[])
+            self.assertEqual(p.rect.height,p.CROUCH_H)
+        self.assertTrue(self.p.try_attack(self.shots,self.sounds))
+        for _ in range(RELEASE):self.tick()
+        self.assertGreater(self.floor.top-self.shots[0].pos_y,40)
+
     def test_art_joint_lengths_mirror_and_cache(self):
         a=AssetManager();rig=a.rigs[a.actors["hero:happidoh"]]
-        for state in ("idle","walk","crouch","jump"):
+        for state in ("idle","walk","crouch","crouch_walk","jump"):
             images=[]
             for i in range(END+1):
                 world,grip,nock,tilt,tension,loaded=pose(rig,state,0,i)

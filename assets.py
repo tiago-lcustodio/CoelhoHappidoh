@@ -287,9 +287,9 @@ class AssetManager:
         return self.hero_cache.get(("mirror",k),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
     def bow_origin(self, char_id, facing, state, time_s, state_t, bow_frame):
-        from bow_motion import pose
+        from bow_motion import pose,LOW_SHOT_OFFSET
         name=self.actors.get("hero:"+char_id)
-        if not name:return facing*24,-40
+        if not name:return facing*24,-LOW_SHOT_OFFSET if state in ("crouch","crouch_walk") else -40
         _,name,_,state,frame=self._hero_key(char_id,facing,state,time_s,state_t)
         rig=self.rigs[name]
         _,grip,*_=pose(rig,state,frame/FRAME_RATE,bow_frame)

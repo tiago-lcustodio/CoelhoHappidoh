@@ -671,10 +671,14 @@ class Player:
             return
 
         want_crouch = (keys[pygame.K_s] or keys[pygame.K_DOWN]) and self.on_ground and self.dash_timer <= 0
-        if want_crouch and not self.crouching:
+        crouch_height=self.CROUCH_H
+        if self.char_id=="happidoh" and self.cfg.get("primary_style")=="bow":
+            from bow_motion import LOW_CROUCH_HEIGHT
+            crouch_height=LOW_CROUCH_HEIGHT
+        if want_crouch and (not self.crouching or self.rect.height>crouch_height):
             bottom = self.rect.bottom
             self.crouching = True
-            self.rect.height = self.CROUCH_H
+            self.rect.height = crouch_height
             self.rect.bottom = bottom
             self.pos_y = float(self.rect.y)
         elif not want_crouch and self.crouching:

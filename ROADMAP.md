@@ -134,3 +134,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   sincronizada ao disparo real e recuperação natural da postura. Preservar o
   biotipo esbelto, espelhamento correto e transições entre marcha, repouso e
   combate. Manter desempenho e evitar regressões nas demais animações.
+
+- **Correção de disparo baixo (implementado em 0.49.2):** agachamento mais profundo de Happidoh equipado com arco, postura e origem da flecha alinhadas a inimigos baixos; regressões de tiro e colisão.
