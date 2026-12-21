@@ -1,4 +1,8 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.48.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.48.1)
+
+## v0.48.1 — Refinamento visual da escalada
+- Vista posterior original para cada herói, com membros alternados, mãos livres, equipamento guardado e apoio sincronizado com degraus de 18 px.
+- A pose congela quando o herói para, acompanha a descida em sentido inverso e ajusta os punhos aos montantes no desembarque. Física, controles e níveis inalterados.
 
 ## v0.48.0 — Rede subterrânea e molas
 - Galerias adicionais sob patamares comuns: poços opcionais para quedas, câmaras conectadas e baús. S amplia a visão para o piso subterrâneo próximo.

@@ -971,10 +971,20 @@ class Player:
         elif state == "crouch" and self.gait_moving:
             state = "crouch_walk"
         if state == "climb":
-            time = get_assets().gait_time(self.char_id,state,self.climb_phase)
+            # Vista traseira, independente da direção horizontal anterior.
+            # A fase visual é ancorada ao degrau real, inclusive após agarrar
+            # a escada pelo meio, parar, descer ou retomar.
+            from climb_art import phase_at
+            from exploration import Ladder
+            phase=phase_at(self.attachment.top,self.rect.bottom) if isinstance(self.attachment,Ladder) else self.climb_phase
+            facing=1
+            time = get_assets().gait_time(self.char_id,state,phase)
         elif state in GAIT_STATES:
             time = get_assets().gait_time(self.char_id,state,self.gait_phase)
-        spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
+        if state=="climb" and isinstance(self.attachment,Ladder):
+            spr=get_assets().climb_hero(self.char_id,phase,top_clearance=max(0,self.rect.bottom-self.attachment.top))
+        else:
+            spr = make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
         draw_y = self.rect.bottom - get_assets().hero_ground_y(self.char_id)-round(cam_y)
         if self.on_ground:

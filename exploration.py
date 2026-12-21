@@ -308,8 +308,11 @@ def draw_objects(surf,level,cam_x,cam_y):
         x=l.x-ox;top=l.top-oy;bottom=l.bottom-oy
         if x<-40 or x>surf.get_width()+40:continue
         for xx in (x-17,x+17):
-            d.line(surf,(52,39,29),(xx,top-8),(xx,bottom),8)
-            d.line(surf,(153,117,68),(xx,top-8),(xx,bottom),4)
+            # Montantes prolongados acima do desembarque: apoios reais
+            # para as mãos nos últimos degraus, sem alterar colisão.
+            d.line(surf,(52,39,29),(xx,top-30),(xx,bottom),8)
+            d.line(surf,(153,117,68),(xx,top-30),(xx,bottom),4)
+            d.line(surf,(187,145,84),(xx-1,top-29),(xx-1,top-21),2)
         for y in range(max(top,top+((-20-top)//18)*18),min(bottom,surf.get_height()+20),18):
             d.line(surf,(66,48,32),(x-18,y),(x+18,y),7)
             d.line(surf,(187,145,84),(x-16,y-1),(x+16,y-1),3)

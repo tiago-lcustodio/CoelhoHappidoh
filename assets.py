@@ -242,11 +242,29 @@ class AssetManager:
         return ("hero", char_id, facing, state, self._legacy_time(state, state_t if state=="climb" and state_t is not None else time_s))
 
     def hero(self, char_id, facing=1, state="idle", time_s=0.0, state_t=None):
+        if state=="climb":
+            rig=self.rigs.get(self.actors.get("hero:"+char_id))
+            duration=rig.clip("climb")["duration"] if rig else .56
+            phase=(max(0.,state_t if state_t is not None else time_s)/duration)%1
+            return self.climb_hero(char_id,phase,facing)
         key = self._hero_key(char_id, facing, state, time_s, state_t)
         kind, name, facing, state, frame = key
         if kind == "rig":
             return self._cached_rig(self.hero_cache,name,facing,state,frame,FRAME_RATE)
         return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
+
+    def climb_hero(self,char_id,phase,facing=1,top_clearance=None):
+        from climb_art import render
+        rig=self.rigs.get(self.actors.get("hero:"+char_id))
+        # 36 posições cobrem dois degraus sem crescimento ilimitado do cache.
+        frame=round((phase%1)*36)%36
+        size=rig.size if rig else (112,98)
+        ground=(rig.ground_y or 90) if rig else 90
+        # Cinco níveis de aproximação ao corrimão superior.
+        cap=None if top_clearance is None or top_clearance>=42 else max(0,round(top_clearance/9)*9)
+        key=("climb_rear",char_id,frame,size,cap)
+        def canonical():return self.hero_cache.get(key,lambda:render(char_id,frame/36,size,ground,cap))
+        return self.hero_cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
     def scaled_hero(self, char_id, facing, state, time_s, size):
         key = self._hero_key(char_id, facing, state, time_s, None)

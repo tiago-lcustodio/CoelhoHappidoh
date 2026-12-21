@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.48.0 — Rede subterrânea)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.48.1 — Rede subterrânea)."""
 
 import sys
 from copy import deepcopy

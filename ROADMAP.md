@@ -84,3 +84,5 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 - 0.47.0: galerias escavadas no terreno, pisos comunicantes, missões, chaves e saídas subterrâneas (implementado).
 
 - 0.48.0: subsolo dos terrenos comuns, rede bidirecional, molas e saída lateral de escadas (implementado).
+
+- 0.48.1: arte posterior de escalada, contato nos degraus e montantes de desembarque (implementado).
