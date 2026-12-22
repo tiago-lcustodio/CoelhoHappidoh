@@ -1394,6 +1394,8 @@ class Game:
         self.level_up_timer = max(0.0, self.level_up_timer - dt)
         self.quest_notice_timer = max(0.0,self.quest_notice_timer-dt)
 
+        import challenges
+        local_wind=challenges.prepare(self.level,self.player,dt)
         for mp in self.level["moving_plats"]:
             mp.update(dt)
         for cp in self.level["crumble_plats"]:
@@ -1412,7 +1414,7 @@ class Game:
         self.player.update(
             dt, keys, mouse_buttons,
             self.level["platforms"], self.level["moving_plats"], self.level["crumble_plats"],
-            wind_push, self.sounds, self.projectiles
+            wind_push+local_wind, self.sounds, self.projectiles
         )
         p=self.player
         p.safe_camp=in_camp(self.level,p)
@@ -1452,6 +1454,8 @@ class Game:
                     self.trigger_hitfeel(0.04, 0.18, 6)
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
 
+        if challenges.damage(self.level,self.player,self.sounds):
+            self.trigger_hitfeel(.035,.14,5)
         if self.player.just_landed:
             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 6)
         elif self.player.state == "walk" and self.player.step_dust_cd <= 0:
@@ -1530,7 +1534,7 @@ class Game:
                         if door.secret.hero=="form" and pr.rect.colliderect(door.target):
                             self.unlock_mechanism(door)
                 for en in list(self.level["enemies"]):
-                    if en not in pr.hit_targets and pr.rect.colliderect(en.rect):
+                    if getattr(en,"targetable",True) and en not in pr.hit_targets and pr.rect.colliderect(en.rect):
                         kdir = 1 if pr.vx >= 0 else -1
                         hp_before = en.hp
                         dead = en.take_damage(pr.dmg, kdir)
@@ -1568,7 +1572,8 @@ class Game:
             if abs(en.rect.centerx - self.player.rect.centerx) > 1500 and en.kind != "nogard_boss":
                 continue
             en.update(dt, self.player, self.projectiles, self.sounds)
-            if not self.player.safe_camp and self.player.claim_melee_hit(en):
+            challenges.coordinate(self.level,en,self.player)
+            if getattr(en,"targetable",True) and not self.player.safe_camp and self.player.claim_melee_hit(en):
                 dmg = self.player.attack_damage
                 hp_before = en.hp
                 bash = self.player.attack_kind == "secondary" and self.player.char_id == "forty"
@@ -1801,6 +1806,8 @@ class Game:
         def visible(rect,margin=80):
             return (rect.right>=shake_cam-margin and rect.left<=shake_cam+WIDTH+margin
                     and rect.bottom>=cam_y-margin and rect.top<=cam_y+HEIGHT+margin)
+        from challenges import draw as draw_challenges
+        draw_challenges(self.screen,self.level,shake_cam,cam_y)
         for hz in self.level["hazards"]:
             if visible(hz.rect):hz.draw(self.screen,shake_cam,cam_y)
         for pk in self.level["pickups"]:
@@ -1927,7 +1934,7 @@ class Game:
             label = self.f_sm.render(f"{boss.boss_name} • {phase}/2",True,GOLD)
             self.screen.blit(label,(bar.centerx-label.get_width()//2,bar.y-21))
             if boss.ai_state=="windup":
-                pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada"}.get(boss.attack_pattern,"")
+                pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada","shockwave":"Onda rasteira • salte"}.get(boss.attack_pattern,"")
                 hint = self.f_sm.render(pattern,True,GOLD)
                 self.screen.blit(hint,(bar.centerx-hint.get_width()//2,bar.bottom+5))
         if p.notice_timer > 0:

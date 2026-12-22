@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.49.3)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.50.0)
+
+## v0.50.0 — Plataforma e combate
+- Fases 11–25 terrestres: espinhos, abismos reais sinalizados com cipós, vento, piso escorregadio, fogo, esmagadores e metal fundido nas fortalezas. Os conveses de 22–23 preservam o percurso marítimo.
+- Rotas suspensas opcionais com plataformas móveis horizontais, orbitais, temporárias e gangorras acionadas pelo peso do herói. Recompensa própria; a rota principal continua aberta.
+- Ave de falésia com rasante anunciado, escavador de emboscada e guarda camuflado com aviso e janela vulnerável; alertas a patrulhas próximas. Novos inimigos a partir de 11, 14 e 17 respectivamente.
+- Chefes 15/20/25 ganham ondas rasteiras anunciadas; na segunda fase podem atingir ambos os lados. Saltar e aproveitar a recuperação.
+- Geração condicionada ao espaço disponível e aos acessos existentes, sem alterar as fases 1–10 nem o esquema do save.
 
 ## v0.49.3 — Refinamentos da homologação
 - I durante a fase: inventário pausado; A/D seleciona herói, W/S seleciona arma ou técnica, Enter equipa, I/Esc retorna. Achados anteriores permanecem selecionáveis; acessórios dão bônus passivos.

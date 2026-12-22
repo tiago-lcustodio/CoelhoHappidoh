@@ -36,10 +36,12 @@ class TraversalTests(unittest.TestCase):
                     self.assertGreaterEqual(r.left-base.left,RUNWAY)
                     self.assertGreaterEqual(base.right-r.right,RUNWAY)
                 for cp in lvl["crumble_plats"]:
+                    if getattr(cp,"challenge",False):continue
                     self.assertTrue(cp.context)
                     self.assertTrue(any(r.right==cp.rect.left and r.top==cp.rect.top for r in lvl["platforms"]))
                     self.assertTrue(any(r.left==cp.rect.right and r.top==cp.rect.top for r in lvl["platforms"]))
                 for mp in lvl["moving_plats"]:
+                    if getattr(mp,"challenge",False):continue
                     self.assertTrue(mp.context)
                     left,right=next((a,b) for a,b in zip(ground,ground[1:]) if a.right<mp.start_x<b.left)
                     self.assertGreaterEqual(mp.start_y-abs(mp.dy),max(left.top,right.top))

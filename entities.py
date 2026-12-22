@@ -703,6 +703,7 @@ class Player:
             self.attack_buffered = False
             self.try_attack(projectiles, sounds)
 
+        previous_vx=self.vx
         move_x = 0.0
         if keys[pygame.K_LEFT] or keys[pygame.K_a]:
             move_x -= 1.0
@@ -725,6 +726,8 @@ class Player:
         else:
             self.vx = move_x * self.cfg["speed"]
 
+        if getattr(self,"slippery",False) and self.on_ground and not self.crouching and not self.blocking and self.dash_timer<=0:
+            self.vx=previous_vx+(self.vx-previous_vx)*min(1.,dt*7)
         env_push = 0.0 if (self.crouching or self.blocking) else wind_push
         total_vx = self.vx + self.knockback_vx + env_push
         if self.spring_exit_y is not None:
@@ -1174,7 +1177,7 @@ class Enemy:
             self.facing = self.attack_facing
             if self.ai_timer <= 0:
                 durations = {"thrust":.24,"smash":.28,"charge":.66 if kind=="nogard_boss" else .82,
-                             "sweep":.34,"volley":max(.65,.19*(self.boss_spec.volley if self.boss_spec else 3)+.08) if phase2 else .38}
+                             "sweep":.34,"shockwave":.42,"volley":max(.65,.19*(self.boss_spec.volley if self.boss_spec else 3)+.08) if phase2 else .38}
                 self._set_state("attack",durations[self.attack_pattern])
                 if self.attack_pattern == "volley":
                     self.volley_remaining = (self.boss_spec.volley if self.boss_spec else 3) if phase2 else 1
@@ -1185,6 +1188,12 @@ class Enemy:
             if self.attack_pattern == "charge":
                 speed = self.boss_spec.charge if self.boss_spec else 7.0 if kind=="nogard_boss" else 8.3
                 self.pos_x += self.attack_facing * speed * dt*60
+            elif self.attack_pattern == "shockwave" and not self.attack_claimed:
+                self.attack_claimed=True
+                dirs=(-1,1) if phase2 else (self.attack_facing,)
+                for direction in dirs:
+                    projectiles.append(Projectile(self.rect.centerx+direction*28,self.rect.bottom-13,direction*7.0,0,self.dmg,False,(239,163,80),1.55,10))
+                sounds.play("boss_roar")
             elif self.attack_pattern == "volley":
                 self.volley_timer -= dt
                 if self.volley_remaining and self.volley_timer <= 0:
@@ -1340,7 +1349,7 @@ class Enemy:
 
     @property
     def deals_contact_damage(self):
-        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern != "volley"
+        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern not in ("volley","shockwave")
 
     @property
     def attack_rect(self):
@@ -1381,7 +1390,7 @@ class Enemy:
     def draw(self, surf, cam_x, cam_y=0):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
         if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
-            visual_state = self.ai_state+"_"+self.attack_pattern
+            visual_state = self.ai_state+"_"+("sweep" if self.attack_pattern=="shockwave" else self.attack_pattern)
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
@@ -1418,7 +1427,7 @@ class Enemy:
             cx = self.rect.centerx-int(round(cam_x))
             pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16-round(cam_y)),6)
             if self.kind in ADVANCED:
-                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120}.get(self.attack_pattern,50)
+                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210}.get(self.attack_pattern,50)
                 tip = cx+self.attack_facing*distance
                 y = self.rect.bottom-5-round(cam_y)
                 pygame.draw.line(surf,(211,157,73),(cx,y),(tip,y),2)

@@ -149,4 +149,4 @@ class NogardTests(unittest.TestCase):
                     self.assertEqual(boss.attack_pattern,pattern)
                     self.until(boss,hero,"attack")
                     self.until(boss,hero,"recover")
-                self.assertEqual(len(self.shots),patterns.count("volley")*(spec.volley if phase==2 else 1))
+                self.assertEqual(len(self.shots),patterns.count("volley")*(spec.volley if phase==2 else 1)+patterns.count("shockwave")*(2 if phase==2 else 1))

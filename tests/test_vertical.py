@@ -18,10 +18,10 @@ class VerticalTests(unittest.TestCase):
                 current=build_level(stage,seed)
                 with patch("levels.make_layout",base_layout):
                     old=build_level(stage,seed)
-                self.assertEqual([(p.xp_key,p.kind,p.rect.x) for p in old["pickups"] if not p.xp_key.startswith("cavern:")],
-                                 [(p.xp_key,p.kind,p.rect.x) for p in current["pickups"] if not p.xp_key.startswith("cavern:")])
-                self.assertEqual([(e.xp_key,e.kind,e.rect.x) for e in old["enemies"] if not e.xp_key.startswith(("cavern:","quest:"))],
-                                 [(e.xp_key,e.kind,e.rect.x) for e in current["enemies"] if not e.xp_key.startswith(("cavern:","quest:"))])
+                self.assertEqual([(p.xp_key,p.kind,p.rect.x) for p in old["pickups"] if not p.xp_key.startswith(("cavern:","challenge:"))],
+                                 [(p.xp_key,p.kind,p.rect.x) for p in current["pickups"] if not p.xp_key.startswith(("cavern:","challenge:"))])
+                self.assertEqual([(e.xp_key,e.kind,e.rect.x) for e in old["enemies"] if not e.xp_key.startswith(("cavern:","quest:","challenge:"))],
+                                 [(e.xp_key,e.kind,e.rect.x) for e in current["enemies"] if not e.xp_key.startswith(("cavern:","quest:","challenge:"))])
 
     def test_deep_gallery_and_distributed_access(self):
         seen=set()

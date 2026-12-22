@@ -309,3 +309,9 @@ como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
 - Chaves distantes e saídas alternativas confirmadas levam a vilas/entrepostos secretos, com recompensa única e acesso permanente. Fases secretas jogáveis ficam para o ciclo 0.50–0.52.
 - Novas ações de campo, catacumba de lobos, poses de armas, câmera reduzida, desembarque lateral e distribuição de módulos/galerias.
 - Homologar manualmente navegação, animações de cada arma, variedade por setor e condições de acesso nas sementes da campanha do jogador antes da expansão.
+
+## 0.50.0 — Deploy 2 de plataforma e combate
+- Famílias de desafios adicionadas progressivamente desde a fase 11; abismos sinalizados, novos perigos de terreno, plataformas de prova e inimigos com preparação/recuperação. Chefes 15/20/25 com onda rasteira.
+- Gerador aditivo busca espaços livres; perigos e plataformas adicionais podem variar por semente. Conveses marítimos, fases 1–10 e saves mantidos.
+- Entidades espectrais, armadilhas adicionais e apresentação audiovisual aprofundada ficam condicionadas à coerência narrativa e aos próximos ciclos; a homologação jogada avaliará distribuição, legibilidade e dificuldade.
+- Próxima entrega 0.51.0: travessias especiais, aprofundamento do RPG e segredos; 0.52.0: expansão principal de Nogard.

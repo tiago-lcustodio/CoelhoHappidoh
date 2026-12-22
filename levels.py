@@ -346,6 +346,8 @@ def build_level(stage_id, seed=None, legacy=False):
     install_gear(level)
     from quest_actions import install as install_actions
     install_actions(level)
+    from challenges import install as install_challenges
+    install_challenges(level,theme,diff)
     return level
 
 

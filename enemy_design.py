@@ -14,6 +14,9 @@ class EnemyProfile:
 
 
 PROFILES = {
+    "cliff_bird": EnemyProfile(43,30,50,1.9,17,230),
+    "burrower": EnemyProfile(48,32,65,1.7,21,300),
+    "camouflage_guard": EnemyProfile(46,65,95,1.65,25,380),
     "wolf": EnemyProfile(46,34,42,2.0,14,150),
     "scorpion": EnemyProfile(44,30,36,1.5,12,140),
     "nogard_scout": EnemyProfile(44,64,65,2.2,18,240),
@@ -44,9 +47,9 @@ class BossSpec:
 BOSSES = {
     5: BossSpec("Capitão de Aurenval",("sweep","charge"),("charge","sweep","volley"),1.18,1.08,2,6.5,(162,186,126)),
     10: BossSpec("Marechal dos Ancoradouros",("volley","sweep","volley"),("volley","charge","volley"),1.22,1.0,3,7.0,(112,179,211)),
-    15: BossSpec("Comandante Meridional",("charge","sweep","charge"),("charge","charge","volley"),1.26,.95,3,8.0,(219,152,92)),
-    20: BossSpec("Guardião da Ponta",("sweep","volley","charge"),("volley","charge","sweep","charge"),1.34,.90,4,8.4,(197,141,209)),
-    25: BossSpec("Comandante do Estreito",("volley","charge","sweep"),("sweep","volley","charge","volley"),1.37,.93,4,8.6,(108,205,189)),
+    15: BossSpec("Comandante Meridional",("charge","sweep","shockwave"),("charge","shockwave","volley"),1.26,.95,3,8.0,(219,152,92)),
+    20: BossSpec("Guardião da Ponta",("sweep","volley","shockwave"),("volley","charge","shockwave","sweep"),1.34,.90,4,8.4,(197,141,209)),
+    25: BossSpec("Comandante do Estreito",("volley","charge","shockwave"),("sweep","shockwave","charge","volley"),1.37,.93,4,8.6,(108,205,189)),
 }
 
 
