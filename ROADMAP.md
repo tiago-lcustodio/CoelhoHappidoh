@@ -96,6 +96,25 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
   Registrar automaticamente pistas relevantes recebidas em diálogos, com NPC,
   local/fase relacionada e indicação do próximo objetivo; alertar discretamente
   o jogador ao receber uma missão ou pista nova.
+- **Missão principal com sentido narrativo:** substituir no HUD/Jornal o
+  objetivo genérico "alcance a bandeira" por uma descrição contextual do
+  objetivo real na trama da Crise Naval de Nogard, individualizada por fase
+  (ex.: atravessar um território, alcançar um ponto estratégico, chegar a uma
+  comunidade ou vencer uma fortaleza, conforme a lore). A bandeira continua
+  sendo o gatilho técnico de conclusão onde aplicável; não prometer objetivos
+  narrativos cujo evento não aconteça no jogo. Atualizar após cada fase.
+- **Side quests com mais profundidade de RPG:** diversificar as missões
+  oferecidas por NPCs iniciais, contatos encontrados na própria fase e
+  moradores de vilas/entrepostos. Além de coleta e entrega, implementar
+  ativação de fontes/objetos/mecanismos com efeito real, busca e conversa com
+  outro NPC, socorro e resgate, investigação/exploração de catacumbas com
+  fauna (ex.: lobos), enfrentamentos e missões de múltiplas etapas, incluindo
+  retornos ao contato ou encadeamento entre localidades quando fizer sentido.
+  Registrar eventos e estados reais, pistas contextuais e recompensas
+  significativas no Jornal; validar acesso, retorno, save, checkpoints,
+  revisita, impossibilidade de duplicar recompensas e ausência de bloqueios
+  da campanha principal. Não substituir repetição de coleta por repetição
+  mecânica de um único novo tipo de missão.
 - **Acompanhamento:** detalhar objetivos e estados no Jornal (disponível, em
   andamento, objetivo cumprido/retornar, concluída); permitir selecionar uma
   missão secundária para acompanhamento no HUD, sem ocultar a principal.
@@ -264,3 +283,22 @@ mecânicas), com cenários, personagens, arte e desafios próprios de Virtude.
   liberdade de exploração, desempenho, saves e acesso ao percurso principal.
   Antes do arco 26–30, revisar o mapa/lore de Nogard e migrar corretamente a
   conclusão, desbloqueios, rotas, chefes e epílogo dos saves de 25 fases.
+
+## Plano consolidado de entregas — quatro deploys (proposta de execução)
+Agrupar as melhorias relacionadas para economizar publicações em dev/main,
+mantendo testes e validação incremental internos. As versões abaixo
+substituem a divisão anterior de entregas futuras; continuam sendo um plano,
+não funcionalidades implementadas.
+
+| Deploy | Versão-alvo | Escopo |
+| --- | --- | --- |
+| 1 | 0.49.3 | Encerramento da homologação: Jornal sem spoilers, objetivos narrativos por fase, side quests variadas e encadeadas, diálogos e pistas, saídas alternativas com chaves/desafios e destinos permanentes recompensadores, inventário/seletor de armas e animações próprias, escadas e câmera -50%, diversidade de começo/meio/fim nas 25 fases. |
+| 2 | 0.50.0 | Diversificação de plataforma e combate sobretudo nas fases 11–19: abismos fatais, cipós, plataformas móveis/desmoronáveis/temporárias/giratórias, gangorras, espinhos, rochas e armadilhas, esmagadores, fogo/lava, vento e terreno escorregadio; inimigos aéreos, camuflados, de emboscada, defesas e pontos fracos, grupos e entidades espectrais se compatíveis; progressão dos chefes existentes. |
+| 3 | 0.51.0 | Travessias especiais e aprofundamento do RPG/mundo: carrinhos, fugas, deslocamento automático em seções, inundações, tempestades e navios, planagem/voo temporário; vilas, entrepostos, NPCs, comércio, missões com consequências, lore, cadeias de segredos, equipamentos lendários, fases bônus, chefes opcionais, passagens condicionais, macetes e possível personagem secreto após consolidar o trio. |
+| 4 | 0.52.0 | Ilha de Nogard: fases principais 26–30, mapa e narrativa coerentes com Virtude, inimigos de elite, combinações avançadas dos sistemas anteriores, chefes incluindo o clímax final, segredos e raridades, migração de saves/epílogo, polimento audiovisual e homologação integral da campanha de 30 fases. |
+
+Cada bloco deve passar por testes automatizados, verificações de geometria e
+navegabilidade, persistência e desempenho antes de publicar em ambas as
+branches; homologação jogada entre entregas. As correções urgentes, se
+necessárias, são exceção ao alvo de quatro deploys. Preservar as fases 1–10
+como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
