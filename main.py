@@ -403,6 +403,22 @@ class Game:
             return False
         if p.attachment is not None:
             return release(p)
+        stage=self.level["stage_id"];journal=self.campaign.journal
+        for action in self.level.get("quest_actions",()):
+            if stage not in journal.accepted or not action.nearby(p):continue
+            if action.event=="action:contact" and "action:activate" not in journal.facts[stage]:
+                self.quest_notice="Primeiro, ative o mecanismo indicado no Jornal";self.quest_notice_timer=4;return True
+            if action.event not in journal.facts[stage]:
+                if action.event=="action:activate":
+                    if stage==11 and any(getattr(e,"quest_wolf",False) for e in self.level["enemies"]):
+                        self.quest_notice="Afaste os lobos que guardam a catacumba";self.quest_notice_timer=4;return True
+                    if stage==8:p.hp=min(p.max_hp,p.hp+20)
+                    p.stamina=min(p.max_stamina,p.stamina+25)
+                    self.spawn_burst(action.x,action.feet-36,GOLD,12)
+                self.observe_quest(action.event)
+                self.save_campaign()
+            self.quest_notice=action.label.capitalize()+" • objetivo confirmado";self.quest_notice_timer=3
+            return True
         contact=caverns.nearby_contact(self.level,p)
         if contact:
             message,reward=caverns.interact_contact(self.level,self.campaign,p)
@@ -427,6 +443,9 @@ class Game:
                 self.quest_notice="Equipamento de um futuro companheiro";self.quest_notice_timer=4
                 return True
             inv.mark(gear.stage,gear.event)
+            # Novo achado equipado, sem remover a opção anterior do inventário.
+            for slot in ("primary","secondary"):
+                if any(k==slot+"_style" for k,_ in gear.profile):hero_gear.select(inv,gear.hero,slot,gear.id)
             if p.char_id==gear.hero:p.refresh_equipment(inv.stat_bonuses(p.char_id),inv.loadout(p.char_id))
             self.quest_notice=CHARACTERS[gear.hero]["name"]+" • "+gear.name+" equipado!";self.quest_notice_timer=5
             self.award_xp(gear.event,30);self.save_campaign();self.sounds.play("checkpoint")
@@ -458,12 +477,7 @@ class Game:
             if not obj.unlocked(self.campaign,self.level["stage_id"]):
                 self.quest_notice="Passagem selada • procure sua chave nas galerias";self.quest_notice_timer=4
                 return True
-            if obj.id.startswith("site:"):return self.discover_exit(obj)
-            if self.room_return is None and not any(e.kind=="nogard_boss" for e in self.level["enemies"]):
-                self.campaign.inventory.mark(self.level["stage_id"],"cavern:alternate")
-                self.begin_stage_clear(alternate=True)
-                return True
-            return False
+            return self.discover_exit(obj)
         if isinstance(obj, Portal):
             if obj.id.startswith("site:"):return self.discover_exit(obj)
             return self.exit_room() if obj.id == "exit" else self.enter_room(obj)
@@ -521,10 +535,17 @@ class Game:
         self.shake_mag = 0
         self.fade_alpha = 180.0
 
-    def discover_exit(self,portal):
+    def discover_exit(self,portal,confirmed=False):
         site=SITE_BY_ID.get(portal.id.removeprefix("site:"))
         if not site or not site.secret or (self.level.get("room_id")!="inner" and portal not in self.level.get("cavern_exits",())) or site.anchor!=self.level["stage_id"] or not portal.nearby(self.player):return False
-        self.campaign.inventory.mark(site.anchor,f"site:{site.id}:discover")
+        inv=self.campaign.inventory
+        if not inv.claimed(site.anchor,"cavern:exit:key"):
+            self.quest_notice="Saída alternativa trancada • encontre a chave distante";self.quest_notice_timer=4
+            return True
+        if not confirmed:
+            self.pending_exit=portal;self.state="EXIT_CONFIRM";return True
+        inv.mark(site.anchor,"cavern:alternate")
+        inv.mark(site.anchor,f"site:{site.id}:discover")
         self.award_xp(f"site:{site.id}:discover",50)
         self.room_return=None
         self.checkpoint_snapshot=None
@@ -669,6 +690,14 @@ class Game:
         self.site_focus=key
         self.street=Street(site)
         self.campaign.inventory.mark(site.anchor,f"site:{site.id}:visit")
+        self.settlement_reward_notice=""
+        if site.secret:
+            inv=self.campaign.inventory
+            coins=90+site.anchor*4
+            if inv.collect(site.anchor,f"site:{site.id}:reward:coin","coin",coins):
+                inv.collect(site.anchor,f"site:{site.id}:reward:relic","relic",2)
+                inv.collect(site.anchor,f"site:{site.id}:reward:artifact","artifact",1)
+                self.settlement_reward_notice=f"Descoberta! {coins} moedas • 2 relíquias • artefato singular (J)"
         self.sounds.set_rain_volume(0.0)
         self.sounds.play("select")
         self.state="SETTLEMENT"
@@ -980,8 +1009,16 @@ class Game:
                         self.state = self.journal_return
                     elif ev.key == pygame.K_TAB:
                         self.journal_discoveries=(int(self.journal_discoveries)+1)%6
+                    elif self.journal_discoveries==0 and ev.key==pygame.K_RETURN:
+                        known=self.journal_view.known_stages(self.campaign)
+                        if known:
+                            stage=self.journal_focus if self.journal_focus in known else known[0]
+                            self.campaign.tracked_stage=None if getattr(self.campaign,"tracked_stage",None)==stage else stage
+                            self.save_campaign()
                     elif self.journal_discoveries in (0,4,5) and ev.key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
-                        stages = list(QUESTS)
+                        stages = self.journal_view.known_stages(self.campaign,int(self.journal_discoveries))
+                        if not stages:continue
+                        if self.journal_focus not in stages:self.journal_focus=stages[0]
                         step = -1 if ev.key in (pygame.K_UP,pygame.K_w) else 1
                         self.journal_focus = stages[(stages.index(self.journal_focus)+step)%len(stages)]
                 elif self.state == "SHOP":
@@ -1055,6 +1092,10 @@ class Game:
                             self.talk_to_npc()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
+                    elif ev.key == pygame.K_i:
+                        self.loadout_hero=self.player.char_id;self.loadout_idx=0
+                        self.player.attack_buffered=False
+                        self.state="LOADOUT";self.sounds.set_rain_volume(0.0)
                     elif ev.key == pygame.K_1:
                         self.use_supply("bandage")
                     elif ev.key == pygame.K_2:
@@ -1072,6 +1113,27 @@ class Game:
                         self.pause_idx = 0
                         self.state = "PAUSE"
                         self.sounds.set_rain_volume(0.0)
+                elif self.state == "LOADOUT":
+                    options=self.loadout_options()
+                    if ev.key in (pygame.K_ESCAPE,pygame.K_i):self.state="PLAY"
+                    elif ev.key in (pygame.K_UP,pygame.K_w):self.loadout_idx=(self.loadout_idx-1)%len(options)
+                    elif ev.key in (pygame.K_DOWN,pygame.K_s):self.loadout_idx=(self.loadout_idx+1)%len(options)
+                    elif ev.key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
+                        party=self.campaign.story.party
+                        self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if ev.key in (pygame.K_LEFT,pygame.K_a) else 1))%len(party)]
+                        self.loadout_idx=0
+                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE):
+                        slot,item,_=options[self.loadout_idx]
+                        inv=self.campaign.inventory
+                        hero_gear.select(inv,self.loadout_hero,slot,item)
+                        if self.player.char_id==self.loadout_hero:
+                            self.player.refresh_equipment(inv.stat_bonuses(self.loadout_hero),inv.loadout(self.loadout_hero))
+                        self.save_campaign()
+                elif self.state == "EXIT_CONFIRM":
+                    if ev.key==pygame.K_ESCAPE:self.state="PLAY"
+                    elif ev.key==pygame.K_RETURN:
+                        self.state="PLAY"
+                        self.discover_exit(self.pending_exit,confirmed=True)
                 elif self.state == "PAUSE":
                     if ev.key == pygame.K_ESCAPE:
                         self.state = "PLAY"
@@ -1116,7 +1178,7 @@ class Game:
                 elif self.journal_view.tab.collidepoint(ev.pos):
                     self.journal_discoveries=(int(self.journal_discoveries)+1)%6
                 elif not self.journal_discoveries:
-                    for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus),self.journal_view.rows):
+                    for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus,self.campaign),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
                             self.journal_focus=stage
                             break
@@ -1179,7 +1241,7 @@ class Game:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
     def begin_stage_clear(self,alternate=False):
-        if self.state != "PLAY" or self.room_return is not None:
+        if alternate or self.state != "PLAY" or self.room_return is not None:
             return
         p = self.player
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
@@ -1243,6 +1305,7 @@ class Game:
         if looking and near_shaft is None and p.rect.centerx>=220:
             near_shaft=next((g["floors"][0][0] for g in self.level.get("caverns",()) if g.get("soil") and abs(p.rect.bottom-g["host"].top)<=5 and g["holes"][0].left-50<=p.rect.centerx<=g["holes"][0].right+50),None)
         offset = (min(440.,max(240.,near_shaft-p.rect.bottom+65)) if near_shaft is not None else 300.0 if near_cliff else 205.0 if near_gallery else 120.0) if looking else 0.0
+        offset *= .5
         self.camera_look_y += (offset-self.camera_look_y)*min(1,dt*7)
         if abs(offset-self.camera_look_y)<.1:
             self.camera_look_y = offset
@@ -1689,6 +1752,8 @@ class Game:
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         draw_objects(self.screen, self.level, shake_cam, cam_y)
+        from quest_actions import draw as draw_quest_actions
+        draw_quest_actions(self.screen,self.level,self.campaign,shake_cam,cam_y)
         underworld.draw(self.screen,self.level,st["theme"],shake_cam,cam_y)
         for hatch in self.level.get("hatches",()):
             hatch.draw(self.screen,shake_cam,cam_y,hatch.revealed(self.campaign,self.level["stage_id"]))
@@ -1873,18 +1938,22 @@ class Game:
             self.screen.blit(toast, (16, 236 if p.cfg.get("primary_name") else 214))
         stage=self.level["stage_id"]
         journal=self.campaign.journal
-        if stage in journal.accepted and stage not in journal.completed:
-            q=QUESTS[stage]
+        tracked=getattr(self.campaign,"tracked_stage",None)
+        tracked=tracked if tracked in journal.accepted and tracked not in journal.completed else stage
+        if tracked in journal.accepted and tracked not in journal.completed:
+            q=QUESTS[tracked]
             box=pygame.Rect(WIDTH-318,106,300,88)
             pygame.draw.rect(self.screen,UI_BG,box,border_radius=7)
             pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=7)
-            self.screen.blit(self.f_sm.render("Secundária • J",True,GOLD),(box.x+10,box.y+8))
+            self.screen.blit(self.f_sm.render(f"Secundária • Fase {tracked} • J",True,GOLD),(box.x+10,box.y+8))
             for i,(event,label) in enumerate(q.objectives):
-                done=event in journal.facts[stage]
+                done=event in journal.facts[tracked]
                 self.screen.blit(self.f_sm.render(("OK • " if done else "— ")+label,True,GREEN if done else WHITE),(box.x+10,box.y+32+i*22))
         if self.room_return is None:
-            main_label="PRINCIPAL • derrote o comandante" if any(e.kind=="nogard_boss" for e in self.level["enemies"]) else "PRINCIPAL • alcance a bandeira"
-            self.screen.blit(self.f_sm.render(main_label,True,GOLD),(WIDTH-318,84))
+            from quests import main_objective
+            main_label="PRINCIPAL • "+main_objective(stage)
+            label=self.f_sm.render(main_label,True,GOLD)
+            self.screen.blit(label,(WIDTH-label.get_width()-18,84))
         if self.quest_notice_timer>0:
             toast=self.f_ui.render(self.quest_notice,True,GOLD)
             self.screen.blit(toast,(WIDTH//2-toast.get_width()//2,209))
@@ -1892,7 +1961,7 @@ class Game:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
             for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. especial",
                                       "E secundário • Q esquiva • Shift guarda • ESC pausa • M som",
-                                      "S observar passagens baixas • R interagir • J diário")):
+                                      "S observar passagens baixas • R interagir • J diário • I inventário")):
                 ctrl = self.f_sm.render(text, True, WHITE)
                 ctrl.set_alpha(alpha)
                 self.screen.blit(ctrl, (WIDTH - ctrl.get_width() - 18, 18 + 23*i))
@@ -1926,13 +1995,15 @@ class Game:
             elif isinstance(obj, HiddenDoor):
                 hint=obj.secret.hint(self.campaign,p.char_id)
             elif isinstance(obj,caverns.CaveExit):
-                hint="R • "+obj.name if obj.unlocked(self.campaign,self.level["stage_id"]) else "R • Passagem selada"
+                hint="R • Saída alternativa" if obj.unlocked(self.campaign,self.level["stage_id"]) else "R • Saída alternativa trancada"
             elif isinstance(obj,underworld.Spring):
                 hint="R • Impulsionar até a superfície"
             elif isinstance(obj, Portal):
-                hint = "R • "+obj.name
+                hint = ("R • Saída alternativa" if inv.claimed(stage,"cavern:exit:key") else "R • Saída alternativa trancada") if obj.id.startswith("site:") else "R • "+obj.name
             elif obj is not None:
                 hint = "W/S • Subir/descer" if isinstance(obj, Ladder) else "Pule para agarrar • W/Espaço para soltar"
+            action=next((a for a in self.level.get("quest_actions",()) if stage in self.campaign.journal.accepted and a.nearby(p)),None)
+            if action:hint="R • "+("Investigar " if stage==11 and action.event=="action:activate" else "Ativar " if action.event=="action:activate" else "Falar com ")+action.label
             actor=field_quests.nearby_actor(self.level,p,self.campaign)
             if actor:hint="R • "+actor[0].target+" (missão secundária)"
             contact=caverns.nearby_contact(self.level,p)
@@ -1948,6 +2019,25 @@ class Game:
             fv = self.overlay_surface
             fv.fill((12, 14, 18, int(self.fade_alpha)))
             self.screen.blit(fv, (0, 0))
+
+    def loadout_options(self):
+        return [(slot,item,name) for slot in ("primary","secondary") for item,name in hero_gear.choices(self.campaign.inventory,self.loadout_hero,slot)]
+
+    def draw_loadout(self):
+        self.screen.fill(UI_BG)
+        inv=self.campaign.inventory;hero=self.loadout_hero
+        self.screen.blit(self.f_ui.render("Inventário • "+CHARACTERS[hero]["name"],True,GOLD),(45,32))
+        options=self.loadout_options()
+        for i,(slot,item,name) in enumerate(options):
+            choices=hero_gear.choices(inv,hero,slot)
+            active=inv.active.get(hero,{}).get(slot,choices[-1][0])
+            r=pygame.Rect(45,95+i*58,700,50)
+            pygame.draw.rect(self.screen,(57,66,69) if i==self.loadout_idx else (30,40,48),r,border_radius=6)
+            self.screen.blit(self.f_ui.render(("F • " if slot=="primary" else "E • ")+name+("  ✓" if item==active else ""),True,GOLD if i==self.loadout_idx else WHITE),(r.x+12,r.y+12))
+        self.screen.blit(self.f_sm.render("A/D herói • W/S selecionar • ENTER equipar • I/ESC voltar",True,GOLD),(45,HEIGHT-65))
+        self.screen.blit(self.f_sm.render("Acessórios encontrados (bônus passivos)",True,GOLD),(790,95))
+        for i,g in enumerate(g for g in hero_gear.owned(inv,hero) if not g.profile):
+            self.screen.blit(self.f_sm.render(g.name,True,WHITE),(790,130+i*28))
 
     def draw_pause(self):
         ov = self.overlay_surface
@@ -1999,6 +2089,9 @@ class Game:
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
             elif self.state in ("SETTLEMENT","SETTLEMENT_DIALOGUE"):
                 self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
+                if self.state=="SETTLEMENT" and getattr(self,"settlement_reward_notice",""):
+                    label=self.f_sm.render(self.settlement_reward_notice,True,GOLD)
+                    self.screen.blit(label,(WIDTH//2-label.get_width()//2,105))
                 if self.state=="SETTLEMENT_DIALOGUE":
                     self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
             elif self.state == "FIELD_DIALOGUE":
@@ -2017,6 +2110,11 @@ class Game:
             elif self.state == "CAMP":
                 self.draw_play()
                 self.camp_view.draw(self.screen,self.campaign,self.player,self.party_session,self.camp_focus,self.camp_lines)
+            elif self.state == "LOADOUT":
+                self.draw_loadout()
+            elif self.state == "EXIT_CONFIRM":
+                self.draw_play()
+                self.draw_overlay("SAÍDA ALTERNATIVA", "Descobrir um local secreto sem concluir a fase?", "ENTER atravessar • ESC continuar explorando")
             elif self.state == "PAUSE":
                 self.draw_play()
                 self.draw_pause()

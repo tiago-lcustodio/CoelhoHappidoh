@@ -84,6 +84,24 @@ for stage,npc,title,brief,r0,r1,event in _EXTRA:
         ((r0,f"Anotação local: {r0.lower()}. Reunir os relatos antes de decidir sobre os acessos."),
          (r1,f"Registro de campo: {r1.lower()}. Preservar a circulação civil e os refúgios.")))
 
+# Os registros continuam colecionáveis; não são mais o único tipo de missão.
+from quest_actions import ACTIONS
+from dataclasses import replace
+LEGACY_OBJECTIVES={s:q.objectives for s,q in QUESTS.items()}
+for s,(title,brief,first,second) in ACTIONS.items():
+    QUESTS[s]=replace(QUESTS[s],title=title,briefing=brief,objectives=(
+        ("action:activate","Investigar a catacumba" if s==11 else "Ativar "+first),("action:contact","Encontrar "+second)))
+
+MAIN_OBJECTIVES=(
+"Reconheça as rotas de Aurenval","Verifique as reservas das tocas","Investigue a passagem fluvial",
+"Reconheça os depósitos","Libere a fortaleza de Aurenval","Restabeleça as trilhas orientais",
+"Investigue as retenções no cais","Localize a rota dos baixios","Reabra a estrada dos ancoradouros",
+"Libere a guarnição oriental","Reconheça os refúgios do sul","Atravesse as dunas meridionais",
+"Investigue os pequenos cais","Reconheça as ruínas costeiras","Libere a fortaleza meridional",
+"Abra passagem pelos brejos","Verifique os estaleiros","Reconheça as falésias","Investigue a vigília costeira",
+"Libere a fortaleza da Ponta","Garanta a partida de Oleakia","Atravesse o estreito",
+"Rompa o bloqueio naval","Estabeleça acesso à ilha","Libere a fortaleza costeira")
+def main_objective(stage):return MAIN_OBJECTIVES[stage-1]
 
 class QuestJournal:
     def __init__(self):

@@ -177,7 +177,7 @@ def base_layout(stage_id, theme, seed):
     tunnels=set(rng.choice(choices))
     free=[i for i in wide if i>first and i not in tunnels]
     bridge,lookout=rng.sample(free,2)
-    fixed={0:"quiet",first:"terraces",bridge:"bridge",lookout:"lookout"}
+    fixed={0:"quiet",first:("terraces" if stage_id<=5 else ("quiet","terraces","ruins","lookout","bridge")[stage_id%5]),bridge:"bridge",lookout:"lookout"}
     if stage_id in CAVALRY_STAGES:
         fixed[8]="quiet"
         if 8 in tunnels:

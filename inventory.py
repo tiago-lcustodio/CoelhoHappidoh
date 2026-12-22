@@ -87,6 +87,7 @@ class Inventory:
         self.goods = dict.fromkeys(TRADE_GOODS, 0)
         self.equipment = {hero: set() for hero in CHARACTERS}
         self._claimed = set()
+        self.active = {}
 
     def claimed(self, stage, event):
         return (stage, event) in self._claimed

@@ -86,7 +86,7 @@ def build_inner(stage,portal,seed,theme):
     from settlements import SECRET_BY_STAGE
     site=SECRET_BY_STAGE.get(stage)
     portals=[Portal("exit",90,370,"Retornar à câmara anterior")]
-    if site:portals.append(Portal("site:"+site.id,900,high_y,"Saída por uma trilha desconhecida"))
+    if site:portals.append(Portal("site:"+site.id,900,high_y,"Saída alternativa • local secreto"))
     loot=(("coin",30+stage*2),("relic" if stage>=10 else "amber",1),("tonic" if stage%2 else "bandage",1))
     return dict(stage_id=stage,width=1280,ground_y=370,seed=seed,fall_limit=1030,
         segments=(),tunnels=[],lookouts=[],discovered_tunnels=set(),platforms=ps,ground=[top,floor],

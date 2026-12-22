@@ -160,6 +160,19 @@ SECRET_SITES=(
          Resident("carrier","As câmaras ligam trilhas que não estão nos mapas comuns.",
                   "Guarde os mapas encontrados.","Os caminhos são de todos.")),None,True),
 )
+SECRET_SITES += tuple(
+    Settlement(key,name,pos,stage,theme,"Refúgio descoberto por uma saída alternativa.",
+        (Resident("tracker","Você encontrou nosso caminho reservado. Aceite estas provisões de viagem.",
+                  "O caminho continua aberto.","Que as rotas permaneçam livres."),),
+        Market((("bandage",12),("tonic",10),
+                ("weapon_fine",115) if stage<16 else ("weapon_master",180),
+                ("charm_deep",105)),(("trade",16),("sell:relic",48),("sell:ore",24))) if market else None,True)
+    for stage,key,name,pos,theme,market in (
+        (3,"refugio_margens","Tocas da Margem",(215,276),"meadow",False),
+        (6,"posto_trilhas","Entreposto dos Batedores",(515,280),"deep_forest",True),
+        (11,"refugio_salgueiros","Refúgio dos Salgueiros",(260,405),"deep_forest",False),
+        (16,"posto_brejos","Entreposto das Águas",(525,560),"wetland",True),
+        (21,"posto_partida","Ancoradouro Escondido",(600,565),"ships",True)))
 SECRET_BY_STAGE={s.anchor:s for s in SECRET_SITES}
 SITE_BY_ID={s.id:s for s in (*SITES,*SECRET_SITES)}
 

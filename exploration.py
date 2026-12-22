@@ -194,7 +194,7 @@ def follow(p,dt,keys,platforms):
         state="hang"
     else:
         lateral=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
-        if lateral:
+        if lateral and not (keys[pygame.K_w] or keys[pygame.K_UP]):
             # Um passo lateral só é permitido quando não há parede imediata.
             test=p.rect.move(lateral*max(6,round(p.cfg["speed"])),0)
             if not any(test.colliderect(r) for r in platforms):
@@ -208,7 +208,11 @@ def follow(p,dt,keys,platforms):
         feet=max(obj.top,min(obj.bottom,p.rect.bottom+direction*220*dt))
         state="climb"
         if direction<0 and feet<=obj.top:
-            x=obj.landing_x
+            x=obj.landing_x if not lateral else obj.x+lateral*(p.rect.width//2+24)
+            top_test=pygame.Rect(0,0,p.rect.width,p.STAND_H);top_test.midbottom=(round(x),round(feet))
+            if lateral and any(top_test.colliderect(r) for r in platforms):
+                # O desembarque bloqueado não derruba o herói da escada.
+                position(p,obj.x,feet);p.vx=p.vy=0.;return True
         if direction>0 and feet>=obj.bottom or direction<0 and feet<=obj.top:
             test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(round(x),round(feet))
             if not any(test.colliderect(r) for r in platforms):
@@ -342,6 +346,9 @@ def draw_objects(surf,level,cam_x,cam_y):
             d.line(surf,(117,87,55),(x-23,yy),(x+23,yy),5)
         d.circle(surf,(227,189,97),(x+13,y-39),5)
         d.line(surf,(190,159,99),(x-29,y-3),(x+29,y-3),4)
+        if door.id.startswith("site:"):
+            d.rect(surf,(105,202,193),rect,3,border_radius=17)
+            d.polygon(surf,(105,202,193),[(x,y-106),(x+10,y-96),(x,y-86),(x-10,y-96)])
 
 
 def contextual_attach(p,level,up=False,down=False,platforms=None):

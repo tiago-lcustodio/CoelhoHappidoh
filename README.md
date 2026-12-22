@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.49.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.49.3)
+
+## v0.49.3 — Refinamentos da homologação
+- I durante a fase: inventário pausado; A/D seleciona herói, W/S seleciona arma ou técnica, Enter equipa, I/Esc retorna. Achados anteriores permanecem selecionáveis; acessórios dão bônus passivos.
+- Jornal J: apenas missões aceitas, registros descobertos e objetivos da trama; Enter fixa uma missão local. Novos objetivos de ativação, encontro e investigação de catacumba.
+- Saídas alternativas com sinal turquesa, chave distante, confirmação e localidades permanentes no mapa; sem concluir a fase convencional. Recompensa única na primeira visita.
+- Câmera de agachamento com metade da amplitude. Escada: A/D abandona lateralmente; W+A/D permite desembarque superior.
+- Poses articuladas de espada, cajado e magia; variação de módulos iniciais e da distribuição subterrânea. A expansão para 30 fases permanece no próximo ciclo.
 
 ## v0.49.2 — Disparo baixo
 - Happidoh com arco tem agachamento mais profundo (hitbox de 38 px, antes 46); quadril, joelhos e braços acompanham a nova postura.

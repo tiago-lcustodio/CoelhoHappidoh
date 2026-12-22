@@ -167,8 +167,8 @@ def install(level,theme):
         kd=min(fhi-25,flo+205)
         pk=Pickup(key_g["face"]+key_g["sign"]*kd-11,fy-35,"key");pk.route="cavern";pk.xp_key=key;pk.t=0
         level["pickups"].append(pk)
-        exit_id="site:"+site.id if site and sid not in ALT_ENDS else "cavern:finish"
-        name="Trilha oculta para outro lugar" if exit_id.startswith("site:") else "Saída alternativa da fase"
+        exit_id="site:"+site.id
+        name="Saída alternativa • local secreto"
         level["cavern_exits"].append(CaveExit(exit_id,x,y,name,key))
     level["fall_limit"]=max(level["fall_limit"],max(p.top for p in level["platforms"])+180)
 
@@ -193,7 +193,8 @@ def ensure_alternate_exit(level):
     if not options:return
     x,y=max(options)
     key="cavern:exit:key"
-    level["cavern_exits"].append(CaveExit("cavern:finish",x,y,"Saída alternativa da fase",key))
+    from settlements import SECRET_BY_STAGE
+    level["cavern_exits"].append(CaveExit("site:"+SECRET_BY_STAGE[sid].id,x,y,"Saída alternativa • local secreto",key))
     # Em outra boca de galeria ou em trecho transitável da superfície.
     distant=[(a,b) for a,b in options if abs(x-a)>140 or abs(y-b)>120]
     if distant:kx,ky=min(distant)

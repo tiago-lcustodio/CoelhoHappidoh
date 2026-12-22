@@ -161,10 +161,14 @@ class AssetManager:
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
         # Ordem de pintura independente da ordem hierárquica.
-        bow=None
+        bow=None;weapon=None
         if weapon_style=="bow":
             from bow_motion import pose
             world,*bow=pose(rig,state,sample,bow_frame)
+        elif weapon_style in ("sword","staff","fireball"):
+            from weapon_motion import pose
+            world,grip,angle=pose(rig,state,sample,weapon_style)
+            weapon=(grip,angle)
         else:world = rig.world_pose(state, sample)
         hidden = rig.clip(state).get("hide", ())
         dirty = None
@@ -172,13 +176,7 @@ class AssetManager:
             if name in hidden:
                 continue
             if name=="dagger" and bow is not None:continue
-            if name=="dagger" and weapon_style in ("staff","fireball"):
-                from gear_art import draw
-                x,y,a=world[name]
-                draw(surf,weapon_style,x,y,a,scale)
-                rect=pygame.Rect(round((x-40)*scale),round((y-40)*scale),80*scale,80*scale).clip(surf.get_rect())
-                dirty=rect if dirty is None else dirty.union(rect)
-                continue
+            if name=="dagger" and weapon_style in ("staff","fireball"):continue
             bone = rig.bones[name]
             x,y,angle = world[name]
             region = rig.state_regions.get(state, {}).get(name, bone["region"])
@@ -214,11 +212,11 @@ class AssetManager:
                 gx,gy=bow[0]
                 extra=pygame.Rect(round((gx-45)*scale),round((gy-35)*scale),90*scale,70*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
-            if name=="far_fore" and weapon_style=="sword":
+            if name=="far_fore" and weapon is not None:
                 from gear_art import draw
-                dx,dy=rotate_offset(0,14,angle)
-                draw(surf,"sword",x+dx,y+dy,angle,scale)
-                extra=pygame.Rect(round((x+dx-40)*scale),round((y+dy-40)*scale),80*scale,80*scale).clip(surf.get_rect())
+                (gx,gy),wa=weapon
+                draw(surf,weapon_style,gx,gy,wa,scale)
+                extra=pygame.Rect(round((gx-45)*scale),round((gy-45)*scale),90*scale,90*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
         if scale != 1:
             # Reduz apenas a região ocupada (alinhada a pixels lógicos).

@@ -16,8 +16,15 @@ class JournalView:
         self.back=pygame.Rect(44,636,178,44)
         self.tab=pygame.Rect(966,636,270,44)
 
-    def visible_stages(self,selected):
-        stages=list(QUESTS); start=stages.index(selected)//5*5
+    def known_stages(self,c,page=0):
+        if page==0:return sorted(c.journal.accepted)
+        if page==4:return sorted({s for s in QUESTS if c.inventory.has_chart(s)} | {s for s,e in c.inventory._claimed if (e.startswith("chest:") or e.startswith("site:")) and e.rsplit(":",1)[-1] in ("lore","map","artifact","chart")} | {s for s in QUESTS if c.journal.records(s)})
+        return sorted({s for s,e in c.inventory._claimed if e.startswith("cavern:")})
+    def visible_stages(self,selected,c=None):
+        stages=self.known_stages(c) if c is not None else list(QUESTS)
+        if not stages:return []
+        if selected not in stages:selected=stages[0]
+        start=stages.index(selected)//5*5
         return stages[start:start+5]
 
     def text(self,screen,value,x,y,font=None,color=WHITE):
@@ -43,7 +50,7 @@ class JournalView:
         screen.fill((20,26,34))
         self.text(screen,"Descobertas de Oleakia",44,24,self.title,GOLD)
         self.text(screen,"Pistas de retorno e trilhas opcionais • nenhuma é necessária para concluir a campanha.",44,72,self.small)
-        for col,entries in enumerate(([s for s in SECRETS if s.site],[s for s in SECRETS if s.hero])):
+        for col,entries in enumerate(([s for s in SECRETS if s.site and s.known(c)],[s for s in SECRETS if s.hero and s.explored(c)])):
             x=44+col*610
             self.text(screen,"Segredos narrativos" if not col else "Trilhas dos heróis",x,110,self.head,GOLD)
             for i,s in enumerate(entries):
@@ -76,7 +83,9 @@ class JournalView:
         self.text(screen,"Jornadas pessoais",44,24,self.title,GOLD)
         self.text(screen,"Converse com o contato usando o herói indicado; visite a câmara e retorne com o objeto.",44,72,self.small)
         status_names={"locked":"Bloqueada","open":"A encontrar","active":"Em andamento","ready":"Retornar ao contato","complete":"Concluída"}
-        for i,q in enumerate(QUESTS_PERSONAL):
+        rows=[q for q in QUESTS_PERSONAL if q.status(c) in ("active","ready","complete")]
+        if not rows:self.text(screen,"Nenhuma jornada pessoal recebida.",44,125)
+        for i,q in enumerate(rows):
             x=44+(i%2)*610;y=122+(i//2)*161
             r=pygame.Rect(x,y,582,152)
             pygame.draw.rect(screen,UI_BG,r,border_radius=9)
@@ -93,6 +102,17 @@ class JournalView:
         self.draw_tab(screen,2)
 
     def draw(self,screen,campaign,selected,discoveries=False):
+        if discoveries in (0,4,5):
+            known=self.known_stages(campaign,int(discoveries))
+            if selected not in known:selected=known[0] if known else None
+            if selected is None and discoveries:
+                screen.fill((20,26,34))
+                self.text(screen,"Mapas e pergaminhos" if discoveries==4 else "Diário subterrâneo",44,24,self.title,GOLD)
+                self.text(screen,"Nenhuma descoberta registrada.",44,120)
+                pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+                self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
+                self.draw_tab(screen,discoveries)
+                return
         if discoveries==5:
             self.draw_caverns(screen,campaign,selected)
             return
@@ -112,9 +132,15 @@ class JournalView:
         screen.fill((20,26,34))
         self.text(screen,"Missão principal • A Crise Naval de Nogard",44,24,self.title,GOLD)
         target=campaign.nodes[campaign.focus]
-        self.text(screen,("Campanha concluída" if campaign.finished else f"Avance até {target.short_name}; conclua as fortalezas até Nogard."),44,65,self.body)
-        self.text(screen,f"Secundárias locais concluídas: {len(j.completed)}/{len(QUESTS)} • Registros: {sum(len(j.records(s)) for s in QUESTS)}/{sum(len(q.records) for q in QUESTS.values())}",44,94,self.small)
-        for i,stage in enumerate(self.visible_stages(selected)):
+        from quests import main_objective
+        self.text(screen,("Campanha concluída" if campaign.finished else main_objective(target.stage_id)),44,65,self.body)
+        self.text(screen,f"Secundárias locais concluídas: {len(j.completed)}/{len(j.accepted)}",44,94,self.small)
+        if selected is None:
+            self.text(screen,"Nenhuma missão secundária recebida.",44,155)
+            pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+            self.text(screen,"ESC • Voltar",63,647,self.body,GOLD);self.draw_tab(screen,False)
+            return
+        for i,stage in enumerate(self.visible_stages(selected,campaign)):
             q=QUESTS[stage]
             r=self.rows[i];state=j.status(stage)
             available=campaign.available(campaign.node_for_stage(stage))
@@ -122,8 +148,8 @@ class JournalView:
             pygame.draw.rect(screen,(43,53,62) if stage==selected else UI_BG,r,border_radius=8)
             pygame.draw.rect(screen,GOLD if stage==selected else (82,83,79),r,2,border_radius=8)
             self.text(screen,f"Fase {stage} • {q.title if available else 'Ainda desconhecida'}",r.x+14,r.y+12,self.body,GOLD if stage==selected else WHITE)
-            self.text(screen,label,r.x+14,r.y+43,self.small,(140,207,166) if state=="complete" else WHITE)
-        self.text(screen,f"Página {(selected-1)//5+1}/{(len(QUESTS)+4)//5}",44,596,self.small,GOLD)
+            self.text(screen,label+(" • Fixada" if getattr(campaign,"tracked_stage",None)==stage else ""),r.x+14,r.y+43,self.small,(140,207,166) if state=="complete" else WHITE)
+        self.text(screen,f"Página {self.known_stages(campaign).index(selected)//5+1}/{(len(j.accepted)+4)//5}",44,596,self.small,GOLD)
         q=QUESTS[selected];available=campaign.available(campaign.node_for_stage(selected))
         panel=pygame.Rect(508,118,728,500)
         pygame.draw.rect(screen,UI_BG,panel,border_radius=10);pygame.draw.rect(screen,UI_BORDER,panel,2,border_radius=10)
@@ -163,7 +189,7 @@ class JournalView:
             self.text(screen,"Chave do abrigo na bolsa • procure o abrigo da fase.",530,622,self.small,GOLD)
         pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
-        self.text(screen,"↑ ↓ Selecionar fase • J fechar diário",260,649,self.small)
+        self.text(screen,"↑ ↓ Selecionar • ENTER fixar missão • J fechar",260,649,self.small)
         self.draw_tab(screen,False)
 
 
@@ -174,7 +200,8 @@ class JournalView:
         self.text(screen,"Missões secundárias • Comunidades",44,24,self.title,GOLD)
         self.text(screen,"T junto ao contato nas vilas e entrepostos • retorne após cumprir o objetivo.",44,70,self.small)
         status_names={"open":"Disponível","active":"Em andamento","ready":"Retornar ao contato","complete":"Concluída","locked":"Região bloqueada"}
-        rows=[q for q in QUESTS_FIELD if q.status(c)!="hidden"]
+        rows=[q for q in QUESTS_FIELD if q.status(c) in ("active","ready","complete")]
+        if not rows:self.text(screen,"Nenhuma missão comunitária recebida.",44,125)
         for i,q in enumerate(rows):
             x=44+(i%2)*610;y=105+(i//2)*84
             r=pygame.Rect(x,y,580,78)
@@ -204,13 +231,24 @@ class JournalView:
                    "desert":"As marcas no arenito indicam refúgios de viajantes e depósitos esquecidos.",
                    "dark_castle":"Anotações de vigília registram rotas de abastecimento e câmaras protegidas.",
                    "ships":"As cargas circulam entre conveses e compartimentos inferiores; escotilhas dão acesso às reservas."}
-            self.text(screen,"Fragmento de viagem • anotação de gameplay",44,121,self.head,GOLD)
+            self.text(screen,"Pergaminho • pista de exploração",44,121,self.head,GOLD)
             self.wrap(screen,notes[theme],44,158,1160,self.body)
             self.text(screen,"Vasculhe os poços escondidos; alguns bilhetes iniciam missões.",44,220,self.small,GOLD)
-        else:self.text(screen,"Nenhum pergaminho recuperado nesta fase.",44,130,self.body)
+        else:
+            records=c.journal.records(stage)
+            y=125
+            for _,title,body in records:
+                self.text(screen,title,44,y,self.head,GOLD);y=self.wrap(screen,body,44,y+26,1160,self.small)+8
+            if not records:self.text(screen,"Nenhum pergaminho recuperado nesta fase.",44,130,self.body)
+        if inv.has_chart(stage):
+            self.text(screen,"Croqui • procure o abrigo desta fase; a chave está na galeria.",44,245,self.small,GOLD)
         if has("artifact"):
             names={14:"Selo de arenito",18:"Fragmento do farol",20:"Insígnia da vigília",24:"Marca da travessia",25:"Emblema do estreito"}
             self.text(screen,"Achado singular • "+names.get(stage,"Artefato regional")+" (guardado no acervo)",44,246,self.small,GOLD)
+        from settlements import SECRET_BY_STAGE
+        site=SECRET_BY_STAGE.get(stage)
+        if site and inv.claimed(stage,f"site:{site.id}:reward:artifact"):
+            self.text(screen,"Artefato singular • "+site.name,44,268,self.small,GOLD)
         if has("map"):
             rects,doors,boxes,width=map_geometry(stage,c.seed_for_stage(stage),stage in c.legacy_stages)
             low=min(y for _,y,_,_ in rects);high=max(y for _,y,_,_ in rects)

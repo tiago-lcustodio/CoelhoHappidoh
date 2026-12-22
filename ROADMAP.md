@@ -302,3 +302,10 @@ navegabilidade, persistência e desempenho antes de publicar em ambas as
 branches; homologação jogada entre entregas. As correções urgentes, se
 necessárias, são exceção ao alvo de quatro deploys. Preservar as fases 1–10
 como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
+
+
+## 0.49.3 — Deploy 1 de homologação
+- Jornal contextual, missões recebidas, seleção de missão local e inventário em fase com persistência.
+- Chaves distantes e saídas alternativas confirmadas levam a vilas/entrepostos secretos, com recompensa única e acesso permanente. Fases secretas jogáveis ficam para o ciclo 0.50–0.52.
+- Novas ações de campo, catacumba de lobos, poses de armas, câmera reduzida, desembarque lateral e distribuição de módulos/galerias.
+- Homologar manualmente navegação, animações de cada arma, variedade por setor e condições de acesso nas sementes da campanha do jogador antes da expansão.

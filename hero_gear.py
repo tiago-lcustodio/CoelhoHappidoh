@@ -35,14 +35,35 @@ GEAR=(
 )
 BY_ID={g.id:g for g in GEAR}
 def owned(inv,hero):return tuple(g for g in GEAR if g.hero==hero and inv.claimed(g.stage,g.event))
+def choices(inv,hero,slot):
+    from constants import CHARACTERS
+    from inventory import base_article,article_for
+    upgrade=inv.equipped_for(hero,"attack_dmg") if slot=="primary" else None
+    base=article_for(hero,upgrade).name if upgrade else base_article(hero,"weapon" if slot=="primary" else "technique")
+    return (("base",base),*((g.id,g.name) for g in owned(inv,hero) if any(k==slot+"_style" for k,_ in g.profile)))
+
+def select(inv,hero,slot,item):
+    if item not in dict(choices(inv,hero,slot)):return False
+    inv.active.setdefault(hero,{})[slot]=item
+    return True
+
+def enabled(inv,hero,g):
+    for slot in ("primary","secondary"):
+        if any(k==slot+"_style" for k,_ in g.profile):
+            chosen=inv.active.get(hero,{}).get(slot)
+            if chosen is not None:return chosen==g.id
+    return True
+
 def bonuses(inv,hero):
     result={}
     for g in owned(inv,hero):
+        if not enabled(inv,hero,g):continue
         for name,value in g.bonuses:result[name]=result.get(name,0)+value
     return result
 def profile(inv,hero):
     result={}
-    for g in owned(inv,hero):result.update(g.profile)
+    for g in owned(inv,hero):
+        if enabled(inv,hero,g):result.update(g.profile)
     return result
 
 @dataclass(frozen=True)

@@ -330,8 +330,22 @@ def build_level(stage_id, seed=None, legacy=False):
         install_underworld(level,theme)
         from caverns import ensure_alternate_exit
         ensure_alternate_exit(level)
+    from settlements import SECRET_BY_STAGE
+    if stage_id in SECRET_BY_STAGE:
+        from exploration import choose_access
+        exits=level.get("cavern_exits",())
+        # A saída interna fica próxima do abrigo; o extremo oposto da fase guarda a chave.
+        target=0.14 if exits and exits[0].x>level["width"]*.5 else .86
+        try:
+            kx,ky=choose_access(level,target,reserved=exits)
+            level["pickups"][:]=[p for p in level["pickups"] if p.xp_key!="cavern:exit:key"]
+            pk=Pickup(kx-11,ky-35,"key");pk.xp_key="cavern:exit:key";pk.route="cavern";pk.t=0
+            level["pickups"].append(pk)
+        except ValueError:pass
     from hero_gear import install as install_gear
     install_gear(level)
+    from quest_actions import install as install_actions
+    install_actions(level)
     return level
 
 

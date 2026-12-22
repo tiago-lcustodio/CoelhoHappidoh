@@ -47,7 +47,7 @@ def install(level,theme):
     candidates=[(i,g) for i,g in enumerate(ground[:-1]) if id(g) not in used and g.w>=480 and g.h>=300]
     rng.shuffle(candidates)
     # Uma primeira oportunidade perto do início; outras espalhadas pelo mapa.
-    candidates.sort(key=lambda t:(t[0]!=0, t[1].w<620))
+    candidates.sort(key=lambda t:(t[0]!=0 if sid<=5 else abs(t[0]/max(1,len(ground)-1)-(.18,.48,.76)[sid%3]), t[1].w<620))
     desired=soil_limit(sid,level["seed"])
     made=[];gap_used=set()
     def existing_objects():

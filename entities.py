@@ -1072,6 +1072,7 @@ class Player:
             if self.attack_active>0 and self.attack_kind=="secondary":
                 if self.char_id=="happidoh":style=None
                 elif self.cfg.get("secondary_style")=="fireball":style="fireball"
+                else:style=None
             if style=="bow" and self.bow_elapsed is not None:
                 from bow_motion import frame
                 state,time=self.bow_base();facing=self.attack_facing

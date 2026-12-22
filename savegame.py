@@ -35,8 +35,8 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
-                      "claimed":sorted(i._claimed)},
-        "journal": {"accepted":sorted(j.accepted),"completed":sorted(j.completed),
+                      "active":i.active,"claimed":sorted(i._claimed)},
+        "journal": {"tracked":getattr(campaign,"tracked_stage",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
         "journey":asdict(campaign.journey),
         "settings":{"low_effects":bool(low_effects),"muted":bool(muted)},
@@ -107,6 +107,13 @@ def restore(data):
     if any(len({CATALOG[k].stat for k in gear})!=len(gear) for gear in inv.equipment.values()):
         raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
+    from hero_gear import select
+    active=i.get("active",{})
+    if not isinstance(active,dict):raise ValueError("Seleção inválida.")
+    for hero,slots in active.items():
+        if hero not in CHARACTERS or not isinstance(slots,dict):raise ValueError("Seleção inválida.")
+        for slot,item in slots.items():
+            if slot not in ("primary","secondary") or not select(inv,hero,slot,item):raise ValueError("Arma indisponível.")
     if data["schema"] >= 3:
         goods=i["goods"]
         if not isinstance(goods,dict) or not {"dispatch","amber","relic"}<=set(goods) or not set(goods)<=set(TRADE_GOODS):
@@ -115,7 +122,8 @@ def restore(data):
     j=data["journal"]; journal=c.journal
     journal.accepted=subset(j["accepted"],QUESTS)
     journal.completed=subset(j["completed"],journal.accepted)
-    allowed={"gallery","record:0","record:1"}|{"defeat:"+kind for kind in PROFILES}
+    c.tracked_stage=j.get("tracked") if j.get("tracked") in journal.accepted else None
+    allowed={"gallery","record:0","record:1","action:activate","action:contact"}|{"defeat:"+kind for kind in PROFILES}
     if data["schema"] < 5:
         old_stages={str(s) for s in QUESTS if s<=20}
         facts=exact_keys(j["facts"],old_stages)
@@ -124,7 +132,10 @@ def restore(data):
         journal.facts={int(s):subset(v,allowed) for s,v in exact_keys(j["facts"],map(str,QUESTS)).items()}
     for s in journal.completed:
         if not all(event in journal.facts[s] for event,_ in QUESTS[s].objectives):
-            raise ValueError("Missão concluída sem objetivos.")
+            from quests import LEGACY_OBJECTIVES
+            if not all(event in journal.facts[s] for event,_ in LEGACY_OBJECTIVES[s]):
+                raise ValueError("Missão concluída sem objetivos.")
+            journal.facts[s].update(event for event,_ in QUESTS[s].objectives)
     if data["schema"] == 1:
         c.journey.legacy = True
     else:
