@@ -59,7 +59,9 @@ class CampaignView:
             if selected==site.id:d.circle(screen,(255,242,173),(x,y),18,3)
             d.circle(screen,(65,46,34),(x,y),13)
             d.circle(screen,col,(x,y),11)
-            if site.market:
+            if site.bonus:
+                d.polygon(screen,(55,47,67),[(x,y-8),(x+7,y),(x,y+8),(x-7,y)])
+            elif site.market:
                 d.rect(screen,(61,48,32),(x-6,y-2,12,8),border_radius=1)
                 d.polygon(screen,(61,48,32),[(x-8,y-3),(x-5,y-8),(x+5,y-8),(x+8,y-3)])
                 d.line(screen,col,(x-3,y-7),(x-4,y-3),2)
@@ -143,17 +145,21 @@ class CampaignView:
             site=SITE_BY_ID[site_focus]
             available=site.available(campaign)
             y=self._wrap(screen,site.name,x,164,304,self.heading,GOLD)
-            y=self._wrap(screen,"Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
+            y=self._wrap(screen,"Expedição secreta • desafio opcional" if site.bonus else "Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
             y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else f"Bloqueado • conclua a fase {site.anchor}",x,y+10,304,self.body,GOLD if available else (193,184,168))
             y=self._wrap(screen,("Local secreto descoberto. " if site.secret else "")+site.description,x,y+10,304)
             if not available:
                 self._wrap(screen,f"Avance até desbloquear a fase {site.anchor}.",x,y+12,304,self.small,GOLD)
+            elif site.bonus:
+                from expeditions import BY_ID
+                e=BY_ID[site.id]
+                self._wrap(screen,"Concluída • pode revisitar" if e.completed(campaign) else "Explore e recupere o registro. Não altera a campanha principal.",x,y+12,304,self.small,GOLD)
             elif site.market:
                 self._wrap(screen,"Caminhe até o comerciante para negociar. I é o atalho de comércio.",x,y+12,304,self.small)
             else:
                 self._wrap(screen,"Caminhe e converse com os moradores. Sem combate ou pontos de fase.",x,y+12,304,self.small)
             pygame.draw.rect(screen,(156,111,43) if available else (90,76,43),self.start_rect,border_radius=6)
-            btn=self.body.render("Entrar no local" if available else "Bloqueado",True,WHITE)
+            btn=self.body.render(("Iniciar expedição" if site.bonus else "Entrar no local") if available else "Bloqueado",True,WHITE)
             screen.blit(btn,btn.get_rect(center=self.start_rect.center))
             return
         node = campaign.nodes[campaign.focus]

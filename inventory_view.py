@@ -93,7 +93,8 @@ class InventoryView:
                 item=article_for(hero,kind)
                 name,detail,icon=item.name,item.detail,equipment_icon(hero,kind)
                 previous=inv.equipped_for(hero,item.stat) if item.stat else None
-                price_value=self.market.price(kind)
+                from expeditions import price as expedition_price
+                price_value=expedition_price(campaign,self.site,kind,self.market.price(kind))
                 owned=bool(previous and CATALOG[previous].bonus>=item.bonus)
                 price="Equipado" if previous==kind else "Já superado" if owned else f"{price_value} moedas"
                 color=(149,213,173) if owned else GOLD if inv.coins>=price_value else (153,153,153)

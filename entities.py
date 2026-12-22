@@ -738,6 +738,12 @@ class Player:
                 # Depois disso A/D volta a comandar o pouso normalmente.
                 total_vx=0.0
         self.vy = min(MAX_FALL, self.vy + GRAVITY * dt * 60)
+        self.gliding=False
+        if getattr(self,"glide_allowed",False):
+            if self.on_ground:self.glide_meter=8.
+            if self.vy>0 and not self.on_ground and keys[pygame.K_SPACE] and getattr(self,"glide_meter",8.)>0:
+                self.glide_meter=max(0.,getattr(self,"glide_meter",8.)-dt)
+                self.vy=min(self.vy,1.65);self.gliding=True
 
         self.pos_x += total_vx * dt * 60
         if self.pos_x < 0.0:

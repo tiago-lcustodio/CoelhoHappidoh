@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.50.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.51.0)
+
+## v0.51.0 — Expedições secretas
+- Quatro mapas bônus independentes, revelados por contatos de localidades secretas. B junto ao contato recebe a pista; a expedição passa a aparecer no atlas e pode ser revisitada. Não completa nem desbloqueia fases principais.
+- Carrinhos de carga sobre abismos, fuga de cisternas inundáveis, planagem temporária (segure Espaço no ar), travessia marítima em tempestade com pressão de câmera e chefe opcional.
+- Registros de lore no Jornal (J, TAB Expedições) e recompensas únicas: três acessórios raros e um arco lendário, integrados ao inventário.
+- Retorne ao contato com B e escolha: pacto comunitário (15% de desconto permanente no comércio indicado, kits e tônicos) ou conservar o registro (180 moedas e duas relíquias). Escolha persistente, não cumulativa.
+- A campanha principal continua com 25 fases; saves compatíveis sem alteração de esquema.
 
 ## v0.50.0 — Plataforma e combate
 - Fases 11–25 terrestres: espinhos, abismos reais sinalizados com cipós, vento, piso escorregadio, fogo, esmagadores e metal fundido nas fortalezas. Os conveses de 22–23 preservam o percurso marítimo.

@@ -14,14 +14,14 @@ def context(game,dt):
         state="PAUSE" if game.journal_return=="PLAY" else game.journal_return
     if state in ("SETTLEMENT","SETTLEMENT_DIALOGUE") or (state=="SHOP" and game.shop_return=="SETTLEMENT"):
         return "village",quiet,0.
-    stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR","CAMP")
+    stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR","BONUS_CLEAR","CAMP")
     if not stage:return "hub",quiet,0.
     if game.room_return is not None:return "secret",quiet,0.
     from constants import STAGE_INFO
     meta=STAGE_INFO[game.stage_idx]
-    theme=STAGE_TRACKS.get(meta["id"],meta["theme"])
+    theme=("strait" if game.level.get("bonus_mode")=="storm" else "secret") if game.level.get("bonus_id") else STAGE_TRACKS.get(meta["id"],meta["theme"])
     if state=="CAMP":return theme,True,0.
-    if state in ("CELEBRATE","STAGE_CLEAR","GAME_OVER"):return theme,quiet,0.
+    if state in ("CELEBRATE","STAGE_CLEAR","BONUS_CLEAR","GAME_OVER"):return theme,quiet,0.
     player=game.player
     tension=0.
     boss=False

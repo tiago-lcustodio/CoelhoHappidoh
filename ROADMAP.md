@@ -315,3 +315,9 @@ como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
 - Gerador aditivo busca espaços livres; perigos e plataformas adicionais podem variar por semente. Conveses marítimos, fases 1–10 e saves mantidos.
 - Entidades espectrais, armadilhas adicionais e apresentação audiovisual aprofundada ficam condicionadas à coerência narrativa e aos próximos ciclos; a homologação jogada avaliará distribuição, legibilidade e dificuldade.
 - Próxima entrega 0.51.0: travessias especiais, aprofundamento do RPG e segredos; 0.52.0: expansão principal de Nogard.
+
+## 0.51.0 — Deploy 3 de expedições e RPG
+- Quatro expedições bônus descobertas por NPCs de localidades secretas, permanentes no mapa: cisternas, trilho de carga, mirante de planagem, farol em tempestade. Chefe opcional e recompensas exclusivas.
+- Registro das descobertas no Jornal e decisões persistentes no retorno (desconto e provisões ou recompensa individual), com equipamento raro/lendário.
+- As travessias especiais são opcionais, para preservar o percurso principal já homologado; personagem secreto e outras formas de voo continuam como possibilidades posteriores, sem compromisso nesta entrega.
+- Próxima entrega: 0.52.0, fases principais 26–30 de Nogard, migração e conclusão da campanha.

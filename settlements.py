@@ -39,6 +39,7 @@ class Settlement:
     residents: tuple
     market: Market | None = None
     secret: bool = False
+    bonus: bool = False
 
     @property
     def merchant(self):
@@ -62,6 +63,10 @@ class Settlement:
         cleared=any(n.stage_id==self.sector_end and k in campaign.completed for k,n in campaign.nodes.items())
         spoken=campaign.inventory.claimed(self.anchor,self.talk_event(resident))
         message=resident.after if cleared else resident.repeat if spoken else resident.first
+        from expeditions import EXPEDITIONS
+        pact=next((e for e in EXPEDITIONS if e.source==self.id and e.npc==resident.key and e.decision(campaign)),None)
+        if pact:
+            message="Compartilhamos o registro com as famílias. O pacto mantém o desconto em "+SITE_BY_ID[pact.market].name+"." if pact.decision(campaign)=="community" else "Seu grupo preservou o registro. A passagem continua aberta para futuras expedições."
         from discoveries import BY_CONTACT
         replies={"happidoh":"Vou observar as trilhas e procurar uma passagem segura.",
                  "forty":"Precisamos proteger as famílias e os acessos.",
@@ -174,10 +179,12 @@ SECRET_SITES += tuple(
         (16,"posto_brejos","Entreposto das Águas",(525,560),"wetland",True),
         (21,"posto_partida","Ancoradouro Escondido",(600,565),"ships",True)))
 SECRET_BY_STAGE={s.anchor:s for s in SECRET_SITES}
-SITE_BY_ID={s.id:s for s in (*SITES,*SECRET_SITES)}
+from expeditions import EXPEDITIONS
+BONUS_SITES=tuple(Settlement(e.id,e.name,e.position,e.anchor,e.theme,e.brief,(),None,True,True) for e in EXPEDITIONS)
+SITE_BY_ID={s.id:s for s in (*SITES,*SECRET_SITES,*BONUS_SITES)}
 
 def visible_sites(campaign):
-    return (*SITES,*(s for s in SECRET_SITES if s.available(campaign)))
+    return (*SITES,*(s for s in (*SECRET_SITES,*BONUS_SITES) if s.available(campaign)))
 
 
 def nearest_market(campaign,stage):

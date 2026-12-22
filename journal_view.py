@@ -43,7 +43,7 @@ class JournalView:
 
     def draw_tab(self,screen,discoveries):
         pygame.draw.rect(screen,(48,58,66),self.tab,border_radius=6)
-        self.text(screen,"TAB • "+("Descobertas","Jornadas pessoais","Missões comunitárias","Mapas e pergaminhos","Subsolo","Missões e registros")[int(discoveries)],self.tab.x+12,self.tab.y+12,self.small,GOLD)
+        self.text(screen,"TAB • "+("Descobertas","Jornadas pessoais","Missões comunitárias","Mapas e pergaminhos","Subsolo","Expedições","Missões e registros")[int(discoveries)],self.tab.x+12,self.tab.y+12,self.small,GOLD)
 
     def draw_discoveries(self,screen,c):
         from discoveries import SECRETS, clear_count
@@ -101,7 +101,26 @@ class JournalView:
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD)
         self.draw_tab(screen,2)
 
+    def draw_expeditions(self,screen,c):
+        from expeditions import EXPEDITIONS
+        from settlements import SITE_BY_ID
+        screen.fill((20,26,34))
+        self.text(screen,"Expedições secretas",44,24,self.title,GOLD)
+        y=92
+        for e in EXPEDITIONS:
+            if not e.discovered(c):continue
+            self.text(screen,e.name+" • "+("Concluída" if e.completed(c) else "Disponível no mapa"),44,y,self.head,GOLD)
+            status={"community":"Pacto comunitário • 15% em "+SITE_BY_ID[e.market].name,"personal":"Registro preservado pelo grupo",None:"Retorne ao contato após concluir"}[e.decision(c)]
+            self.text(screen,SITE_BY_ID[e.source].name+" • "+status,44,y+28,self.small)
+            y=self.wrap(screen,e.lore if e.completed(c) else e.brief,44,y+51,1160,self.small)+12
+        if y==92:self.text(screen,"Nenhuma expedição descoberta.",44,120)
+        pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+        self.text(screen,"ESC • Voltar",63,647,self.body,GOLD);self.draw_tab(screen,6)
+
     def draw(self,screen,campaign,selected,discoveries=False):
+        if discoveries==6:
+            self.draw_expeditions(screen,campaign)
+            return
         if discoveries in (0,4,5):
             known=self.known_stages(campaign,int(discoveries))
             if selected not in known:selected=known[0] if known else None

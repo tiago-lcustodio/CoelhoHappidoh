@@ -33,8 +33,14 @@ GEAR=(
     Gear("f_crystal","form",20,"Cristal de âmbar","Ataque +5; E custa 4 a menos.",(("attack_dmg",5),("secondary_cost",-4))),
     Gear("f_grimoire","form",24,"Grimório da chama","Fireball ampliada: +0,25 multiplicador; recarga menor.",(("secondary_mult",.25),("secondary_cd",-.18)),(("secondary_style","fireball"),("fire_radius",15),("secondary_name","Fireball maior"))),
 )
-BY_ID={g.id:g for g in GEAR}
-def owned(inv,hero):return tuple(g for g in GEAR if g.hero==hero and inv.claimed(g.stage,g.event))
+BONUS_GEAR=(
+    Gear("f_cistern","form",8,"Selo das Cisternas","Raro • stamina +10; magia aprimorada.",(("stamina",10),("secondary_mult",.12))),
+    Gear("t_rail","forty",11,"Broche dos Coletores","Raro • defesa e guarda aprimoradas.",(("defense",.04),("guard_bonus",.03))),
+    Gear("h_wind","happidoh",14,"Manto das Correntes","Raro • velocidade e vigor.",(("speed",.18),("stamina",8))),
+    Gear("h_lantern","happidoh",21,"Arco do Farol","Lendário • flechas velozes e potentes.",(("attack_dmg",8),),(("attack_type","ranged"),("primary_style","bow"),("primary_name","Arco do Farol"),("arrow_speed",16.5))),
+)
+BY_ID={g.id:g for g in (*GEAR,*BONUS_GEAR)}
+def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event))
 def choices(inv,hero,slot):
     from constants import CHARACTERS
     from inventory import base_article,article_for

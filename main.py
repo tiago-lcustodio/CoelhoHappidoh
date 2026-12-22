@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Coelho Happidoh: A Crise Naval de Nogard (v0.49.2 — Disparo baixo)."""
+"""Coelho Happidoh: A Crise Naval de Nogard (v0.51.0 — Expedições secretas)."""
 
 import sys
 from copy import deepcopy
@@ -17,6 +17,7 @@ from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
 from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
 import field_quests
+import expeditions
 from personal_quests import dialogue as personal_dialogue, finish_dialogue as finish_personal, install_token, BY_SECRET
 from inventory import article_for, base_article, CATALOG, CONSUMABLES, POUCH_COINS, CLEAR_COINS, PERSISTENT_PICKUPS, RESOURCE_NAMES
 from treasure import Chest
@@ -191,7 +192,8 @@ class Game:
         play=getattr(self.sounds,"play_motif",None)
         if play:play(key)
 
-    def start_stage(self, from_checkpoint=False):
+    def start_stage(self, from_checkpoint=False, bonus=None):
+        self.bonus_id=bonus
         self.music_boss=False
         self.room_return = None
         self.site_focus = None
@@ -206,9 +208,11 @@ class Game:
             self.attempt_xp = 0
             self.attempt_coins = 0
             self.checkpoint_snapshot = None
-            self.level = build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages)
+            self.level = expeditions.build(expeditions.BY_ID[bonus],self.campaign.seed_for_stage(stage_meta["id"])) if bonus else build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages)
             self.respawn_pos = self.level["spawn"]
-            self.weather = WeatherSystem(WIDTH, HEIGHT, stage_meta["theme"])
+            self.weather = WeatherSystem(WIDTH, HEIGHT, expeditions.BY_ID[bonus].theme if bonus else stage_meta["theme"])
+            if bonus and expeditions.BY_ID[bonus].mode=="storm":
+                self.weather.modes=["storm"];self.weather.mode="storm";self.weather.intensity=.75;self.weather.target=.95
             self.motes = [AmbientMote(WIDTH, HEIGHT, stage_meta["theme"]) for _ in range(28)]
         else:
             self.level = deepcopy(snapshot["level"])
@@ -257,13 +261,15 @@ class Game:
             label=self.f_sub.render("Preparando a fase...",True,GOLD)
             self.screen.blit(label,label.get_rect(center=(WIDTH//2,HEIGHT//2)))
             pygame.display.flip()
-            prepare(STAGE_TRACKS.get(stage_meta["id"],stage_meta["theme"]))
+            prepare(("strait" if expeditions.BY_ID[bonus].mode=="storm" else "secret") if bonus else STAGE_TRACKS.get(stage_meta["id"],stage_meta["theme"]))
             if any(e.kind=="nogard_boss" for e in self.level["enemies"]):
                 prepare(BOSS_TRACKS.get(stage_meta["id"],"battle"))
             if stage_meta["id"] in (20,25):prepare("ending")
             draw_background(self.screen,stage_meta["theme"],self.cam_x,WIDTH,HEIGHT,self.level["width"],self.time_s,stage_meta["id"])
         self.campaign.journey.attempts += 1
         self.state = "PLAY"
+        if bonus:
+            self.quest_notice=expeditions.BY_ID[bonus].brief;self.quest_notice_timer=7.
         if not from_checkpoint:self.play_motif(char_id)
 
     def enter_map_node(self):
@@ -281,6 +287,10 @@ class Game:
         return True
 
     def return_to_map(self, after_clear=False):
+        if getattr(self,"bonus_id",None):
+            self.site_focus=self.bonus_id;self.bonus_id=None
+            self.room_return=None;self.checkpoint_snapshot=None
+            self.state="MAP";self.sounds.set_rain_volume(0.0);self.save_campaign();return
         self.room_return = None
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
         self.campaign.focus = self.campaign.next_focus(key) if after_clear else key
@@ -330,11 +340,15 @@ class Game:
         elif self.state == "SETTLEMENT_DIALOGUE":
             site=self.street.site
             self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
-            if not scene.id.startswith("side:"):learn(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx])
-            if scene.id.startswith("side:"):
-                notice=field_quests.finish(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
-            else:
+            if scene.id.startswith("bonus:"):
+                e=expeditions.BY_ID[scene.id.split(":")[1]]
+                expeditions.reveal(self.campaign,e)
+                notice="Expedição assinalada no mapa • J"
+            elif not scene.id.startswith("side:"):
+                learn(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx])
                 notice=finish_personal(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
+            else:
+                notice=field_quests.finish(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
             if notice:self.save_notice=notice;self.save_notice_timer=5
             self.settlement_resident=None
         else:
@@ -347,6 +361,7 @@ class Game:
         self.save_campaign()
 
     def new_campaign(self):
+        self.bonus_id=None
         self.campaign = Campaign()
         self.total_score = 0
         self.stage_idx = self.selected_char_idx = 0
@@ -622,6 +637,7 @@ class Game:
             self.quest_notice_timer = 3.5
 
     def observe_quest(self,event):
+        if self.level.get("bonus_id"):return
         if self.campaign.journal.observe(self.level["stage_id"],event):
             self.check_quest()
 
@@ -687,6 +703,9 @@ class Game:
         if not site or not site.available(self.campaign):
             return False
         self.ensure_selected_hero()
+        if site.bonus:
+            self.stage_idx=next(i for i,s in enumerate(STAGE_INFO) if s["id"]==site.anchor)
+            self.start_stage(False,bonus=key);return True
         self.site_focus=key
         self.street=Street(site)
         self.campaign.inventory.mark(site.anchor,f"site:{site.id}:visit")
@@ -733,6 +752,19 @@ class Game:
         self.sounds.play("select")
         return True
 
+    def interact_expedition(self):
+        if self.state!="SETTLEMENT" or self.street is None:return False
+        resident=self.street.nearby()
+        if resident is None:return False
+        e=expeditions.contact(self.campaign,self.street.site,resident)
+        if e is None:return False
+        if e.completed(self.campaign):
+            self.expedition_choice=e.id;self.state="EXPEDITION_CHOICE";return True
+        self.dialogue=expeditions.dialogue(self.campaign,e,CHAR_ORDER[self.selected_char_idx])
+        self.dialogue_index=0;self.settlement_resident=resident
+        self.dialogue_return="SETTLEMENT";self.state="SETTLEMENT_DIALOGUE"
+        return True
+
     def interact_community(self):
         if self.state!="SETTLEMENT" or self.street is None:return False
         resident=self.street.nearby()
@@ -767,7 +799,7 @@ class Game:
         inv = self.campaign.inventory
         site=self.inventory_view.site
         if site is None or not site.available(self.campaign):return
-        price=site.market.price(kind)
+        price=expeditions.price(self.campaign,site,kind,site.market.price(kind))
         if price is None:return
         if kind == "trade":
             ok, self.shop_message = inv.trade_scroll(price)
@@ -1008,7 +1040,7 @@ class Game:
                     if ev.key in (pygame.K_ESCAPE,pygame.K_j):
                         self.state = self.journal_return
                     elif ev.key == pygame.K_TAB:
-                        self.journal_discoveries=(int(self.journal_discoveries)+1)%6
+                        self.journal_discoveries=(int(self.journal_discoveries)+1)%7
                     elif self.journal_discoveries==0 and ev.key==pygame.K_RETURN:
                         known=self.journal_view.known_stages(self.campaign)
                         if known:
@@ -1044,6 +1076,7 @@ class Game:
                 elif self.state == "SETTLEMENT":
                     if ev.key==pygame.K_r:self.interact_settlement()
                     elif ev.key==pygame.K_t:self.interact_community()
+                    elif ev.key==pygame.K_b:self.interact_expedition()
                     elif ev.key==pygame.K_TAB:self.cycle_hero(1);self.save_campaign()
                     elif ev.key==pygame.K_j:self.open_journal()
                     elif ev.key==pygame.K_ESCAPE:self.leave_settlement()
@@ -1113,6 +1146,17 @@ class Game:
                         self.pause_idx = 0
                         self.state = "PAUSE"
                         self.sounds.set_rain_volume(0.0)
+                elif self.state == "EXPEDITION_CHOICE":
+                    if ev.key==pygame.K_ESCAPE:self.state="SETTLEMENT"
+                    elif ev.key in (pygame.K_1,pygame.K_2):
+                        e=expeditions.BY_ID[self.expedition_choice]
+                        choice="community" if ev.key==pygame.K_1 else "personal"
+                        if expeditions.choose(self.campaign,e,choice):
+                            self.settlement_reward_notice="Pacto firmado • desconto permanente e provisões" if choice=="community" else "Registro mantido • 180 moedas e 2 relíquias"
+                            self.save_campaign()
+                        self.state="SETTLEMENT"
+                elif self.state == "BONUS_CLEAR":
+                    if ev.key in (pygame.K_RETURN,pygame.K_SPACE,pygame.K_ESCAPE):self.return_to_map()
                 elif self.state == "LOADOUT":
                     options=self.loadout_options()
                     if ev.key in (pygame.K_ESCAPE,pygame.K_i):self.state="PLAY"
@@ -1148,7 +1192,7 @@ class Game:
                         if self.pause_idx == 0:
                             self.state = "PLAY"
                         elif self.pause_idx == 1:
-                            self.start_stage(False)
+                            self.start_stage(False,bonus=getattr(self,"bonus_id",None))
                         else:
                             self.return_to_map()
                 elif self.state == "STAGE_CLEAR":
@@ -1160,7 +1204,9 @@ class Game:
                         self.return_to_map()
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
-                        if self.level and self.checkpoint_snapshot is not None:
+                        if getattr(self,"bonus_id",None):
+                            self.start_stage(False,bonus=self.bonus_id)
+                        elif self.level and self.checkpoint_snapshot is not None:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
@@ -1176,7 +1222,7 @@ class Game:
                 if self.journal_view.back.collidepoint(ev.pos):
                     self.state=self.journal_return
                 elif self.journal_view.tab.collidepoint(ev.pos):
-                    self.journal_discoveries=(int(self.journal_discoveries)+1)%6
+                    self.journal_discoveries=(int(self.journal_discoveries)+1)%7
                 elif not self.journal_discoveries:
                     for stage,rect in zip(self.journal_view.visible_stages(self.journal_focus,self.campaign),self.journal_view.rows):
                         if rect.collidepoint(ev.pos):
@@ -1244,6 +1290,14 @@ class Game:
         if alternate or self.state != "PLAY" or self.room_return is not None:
             return
         p = self.player
+        if self.level.get("bonus_id"):
+            e=expeditions.BY_ID[self.level["bonus_id"]]
+            if any(en.kind=="nogard_boss" for en in self.level["enemies"]):return
+            self.bonus_first=expeditions.complete(self.campaign,e,p.char_id)
+            p.apply_level(self.campaign.progress.level(p.char_id))
+            p.refresh_equipment(self.campaign.inventory.stat_bonuses(p.char_id),self.campaign.inventory.loadout(p.char_id))
+            self.sounds.set_rain_volume(0.0);self.play_motif("victory")
+            self.state="BONUS_CLEAR";self.save_campaign();return
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
@@ -1395,7 +1449,7 @@ class Game:
         self.quest_notice_timer = max(0.0,self.quest_notice_timer-dt)
 
         import challenges
-        local_wind=challenges.prepare(self.level,self.player,dt)
+        local_wind=challenges.prepare(self.level,self.player,dt)+expeditions.prepare(self.level,self.player,dt)
         for mp in self.level["moving_plats"]:
             mp.update(dt)
         for cp in self.level["crumble_plats"]:
@@ -1454,6 +1508,7 @@ class Game:
                     self.trigger_hitfeel(0.04, 0.18, 6)
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
 
+        expeditions.aftermath(self.level,self.player,self.sounds,dt)
         if challenges.damage(self.level,self.player,self.sounds):
             self.trigger_hitfeel(.035,.14,5)
         if self.player.just_landed:
@@ -1612,6 +1667,7 @@ class Game:
                 self.floating_texts.remove(ft)
 
         target_cam = max(0.0, min(float(self.level["width"] - WIDTH), self.player.pos_x - WIDTH / 3.0))
+        target_cam=max(target_cam,min(self.level["width"]-WIDTH,self.level.get("scroll_front",0.)))
         self.cam_x += (target_cam - self.cam_x) * min(1.0, dt * 10.0)
 
         self.follow_vertical(dt, look_down=bool(keys[pygame.K_s] or keys[pygame.K_DOWN]))
@@ -1733,7 +1789,10 @@ class Game:
         if self.room_return is not None:
             draw_room_background(self.screen, cam_y, st["theme"])
         else:
-            draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
+            if self.level.get("bonus_mode")=="storm":
+                from maritime_art import draw_sea
+                draw_sea(self.screen,shake_cam,self.time_s,23)
+            else:draw_background(self.screen, st["theme"], shake_cam, WIDTH, HEIGHT, self.level["width"], self.time_s, st["id"])
         sea_decks=set()
         if self.room_return is None and self.level.get("maritime"):
             from maritime_art import draw_ship
@@ -1808,6 +1867,7 @@ class Game:
                     and rect.bottom>=cam_y-margin and rect.top<=cam_y+HEIGHT+margin)
         from challenges import draw as draw_challenges
         draw_challenges(self.screen,self.level,shake_cam,cam_y)
+        expeditions.draw(self.screen,self.level,shake_cam,cam_y)
         for hz in self.level["hazards"]:
             if visible(hz.rect):hz.draw(self.screen,shake_cam,cam_y)
         for pk in self.level["pickups"]:
@@ -1833,6 +1893,11 @@ class Game:
         for pr in self.projectiles:
             if visible(pr.rect):pr.draw(self.screen,shake_cam,cam_y)
         draw_appearances(self.screen,self.party_session,shake_cam,cam_y,self.player)
+        if getattr(self.player,"gliding",False):
+            x=self.player.rect.centerx-round(shake_cam);y=self.player.rect.top-round(cam_y)
+            pygame.draw.polygon(self.screen,(78,126,141),[(x-44,y+12),(x,y-19),(x+44,y+12),(x,y+1)])
+            pygame.draw.lines(self.screen,(202,183,112),False,[(x-44,y+12),(x,y-19),(x+44,y+12)],3)
+            pygame.draw.line(self.screen,(145,114,71),(x-31,y+8),(x+31,y+8),3)
         self.player.draw(self.screen, shake_cam,cam_y)
         for pt in self.particles:
             if shake_cam-20<=pt.x<=shake_cam+WIDTH+20:pt.draw(self.screen,shake_cam,cam_y)
@@ -1864,7 +1929,7 @@ class Game:
         if self.portrait:
             self.screen.blit(self.portrait, (28, 31))
         pct = max(0,min(100,int(100 * p.rect.centerx / self.level["width"])))
-        location = "Subterrâneo" if self.room_return else f"Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)"
+        location = "Expedição" if self.level.get("bonus_id") else "Subterrâneo" if self.room_return else f"Fase {st['id']}/{len(STAGE_INFO)} ({pct}%)"
         self.screen.blit(self.f_ui.render(f"{p.cfg['name']} Nv.{p.level} • {location}", True, GOLD), (92, 22))
 
         def gauge(y, value, maximum, col, label):
@@ -1947,7 +2012,7 @@ class Game:
         journal=self.campaign.journal
         tracked=getattr(self.campaign,"tracked_stage",None)
         tracked=tracked if tracked in journal.accepted and tracked not in journal.completed else stage
-        if tracked in journal.accepted and tracked not in journal.completed:
+        if not self.level.get("bonus_id") and tracked in journal.accepted and tracked not in journal.completed:
             q=QUESTS[tracked]
             box=pygame.Rect(WIDTH-318,106,300,88)
             pygame.draw.rect(self.screen,UI_BG,box,border_radius=7)
@@ -1959,10 +2024,15 @@ class Game:
         if self.room_return is None:
             from quests import main_objective
             main_label="PRINCIPAL • "+main_objective(stage)
+            if self.level.get("bonus_id"):
+                e=expeditions.BY_ID[self.level["bonus_id"]]
+                main_label="EXPEDIÇÃO • "+e.name
+                extra={"cart":"Embarque e espere o carrinho chegar à margem","flood":f"Fôlego: {self.level['breath']:.1f}s • suba!","glide":f"ESPAÇO no ar • planagem {getattr(p,'glide_meter',8.):.1f}s","storm":"Avance com a tempestade • não fique para trás"}[e.mode]
+                info=self.f_sm.render(extra,True,WHITE);self.screen.blit(info,(WIDTH-info.get_width()-18,108))
             label=self.f_sm.render(main_label,True,GOLD)
             self.screen.blit(label,(WIDTH-label.get_width()-18,84))
         if self.quest_notice_timer>0:
-            toast=self.f_ui.render(self.quest_notice,True,GOLD)
+            toast=self.f_sm.render(self.quest_notice,True,GOLD) if self.level.get("bonus_id") else self.f_ui.render(self.quest_notice,True,GOLD)
             self.screen.blit(toast,(WIDTH//2-toast.get_width()//2,209))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
@@ -2117,6 +2187,14 @@ class Game:
             elif self.state == "CAMP":
                 self.draw_play()
                 self.camp_view.draw(self.screen,self.campaign,self.player,self.party_session,self.camp_focus,self.camp_lines)
+            elif self.state == "EXPEDITION_CHOICE":
+                self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
+                e=expeditions.BY_ID[self.expedition_choice]
+                self.draw_overlay("DESTINO DO REGISTRO",f"1 • Pacto: 15% em {SITE_BY_ID[e.market].name} + provisões","2 • Guardar: 180 moedas e 2 relíquias • ESC adiar")
+            elif self.state == "BONUS_CLEAR":
+                self.draw_play()
+                e=expeditions.BY_ID[self.level["bonus_id"]]
+                self.draw_overlay("EXPEDIÇÃO CONCLUÍDA",hero_gear.BY_ID[e.gear].name+" • volte ao contato" if self.bonus_first else "Local revisitado • recompensas já recebidas","ENTER • mapa")
             elif self.state == "LOADOUT":
                 self.draw_loadout()
             elif self.state == "EXIT_CONFIRM":

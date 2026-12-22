@@ -174,7 +174,9 @@ class SettlementView:
             mission=contact(campaign,site,res,hero)
             from field_quests import contact as community_contact
             side=community_contact(campaign,site,res)
-            if side or mission and mission.status(campaign) in ("open","ready"):
+            from expeditions import contact as expedition_contact
+            expedition=expedition_contact(campaign,site,res)
+            if expedition or side or mission and mission.status(campaign) in ("open","ready"):
                 d.circle(screen,GOLD,(vx,FLOOR-142),9)
                 self.label(screen,"!",(vx-3,FLOOR-152),self.small,(43,43,40))
             name=NPC_NAMES[res.key]
@@ -200,6 +202,9 @@ class SettlementView:
             hint=("R • Voltar ao mapa" if not nearby else
                   "R • Negociar com "+NPC_NAMES[nearby.key] if nearby.key==site.merchant else
                   "R • Conversar com "+NPC_NAMES[nearby.key])
+            if nearby:
+                from expeditions import contact as expedition_contact
+                if expedition_contact(campaign,site,nearby):hint+=" • B: Expedição"
             text=self.body.render(hint,True,GOLD)
             box=text.get_rect(center=(WIDTH//2,HEIGHT-54)).inflate(24,15)
             d.rect(screen,UI_BG,box,border_radius=8)
