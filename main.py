@@ -1118,7 +1118,11 @@ class Game:
                     if ev.key in (pygame.K_UP, pygame.K_w, pygame.K_SPACE):
                         if ev.key != pygame.K_SPACE and self.player.attachment is None and contextual_attach(self.player,self.level,up=True,platforms=self.collision_platforms()):
                             continue
-                        if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms()):
+                        jump_direction=0
+                        if ev.key==pygame.K_SPACE and isinstance(self.player.attachment,Ladder):
+                            keys=pygame.key.get_pressed()
+                            jump_direction=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
+                        if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms(), direction=jump_direction):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
                         if not self.open_camp() and not self.interact_exploration():
@@ -2068,8 +2072,8 @@ class Game:
             hint = None
             if p.attachment is not None:
                 if isinstance(obj,Ladder):
-                    hint = ("W+A/D • desembarcar no topo" if p.rect.bottom<=obj.top else
-                            "W/S subir/descer • A/D sair no meio • W+A/D no topo")
+                    hint = ("W+A/D • desembarcar ou saltar • ESPAÇO+A/D • salto" if p.rect.bottom<=obj.top else
+                            "W/S subir/descer • A/D soltar • ESPAÇO+A/D saltar")
                 else:
                     hint = "ESPAÇO saltar • R soltar"
             elif isinstance(obj,hero_gear.GearCache):

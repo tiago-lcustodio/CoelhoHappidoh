@@ -1,5 +1,8 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.52.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.52.2)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.52.2 — Salto direcional das escadas
+- W+A/D no topo desembarca suavemente sobre um apoio acessível ou salta para o lado livre se não houver apoio. W sozinho espera no topo. Espaço+A/D permite saltar voluntariamente de qualquer altura; A/D no meio mantém a soltura lateral. O salto usa os atributos do herói e a colisão normal.
 
 ## v0.52.1 — Desembarque direcional nas escadas
 - W/S sobe e desce. W sozinho mantém o herói no topo; W+A desembarca à esquerda e W+D à direita, com apoio e passagem livre. A/D sozinho ainda solta lateralmente no meio. Setas equivalentes; Espaço continua permitindo saltar.

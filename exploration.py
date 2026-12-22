@@ -169,7 +169,7 @@ def attach(p, obj, platforms):
     return True
 
 
-def release(p,jump=False):
+def release(p,jump=False,direction=0):
     obj=p.attachment
     if obj is None:return False
     p.attachment=None
@@ -178,6 +178,9 @@ def release(p,jump=False):
     p.vy=p.cfg["jump"] if jump else 1.0
     p.jumps_left=max(0,p.cfg["max_jumps"]-1) if jump else 0
     p.knockback_vx=obj.velocity() if isinstance(obj,Vine) else 0.0
+    if jump and isinstance(obj,Ladder) and direction:
+        p.facing=direction
+        p.vx=direction*p.cfg["speed"]
     p.state="jump" if jump else "fall"
     p.state_t=0
     return True
@@ -213,7 +216,7 @@ def ladder_landing(p, obj, direction, platforms):
     return min(candidates)[1] if candidates else None
 
 
-def follow(p,dt,keys,platforms):
+def follow(p,dt,keys,platforms,sounds=None):
     obj=p.attachment
     if obj is None:return False
     if isinstance(obj,Vine):
@@ -244,6 +247,20 @@ def follow(p,dt,keys,platforms):
             if landing is not None:
                 x=landing
                 p.facing=lateral
+            else:
+                # Sem apoio neste lado: salto voluntário, sem atravessar a
+                # parede nem desprender o herói contra um teto imediato.
+                body=pygame.Rect(0,0,p.rect.width,p.STAND_H)
+                body.midbottom=(obj.x,obj.top)
+                step=max(6,round(p.cfg["speed"]))
+                rise=max(1,round(-p.cfg["jump"]))
+                horizontal=body.move(lateral*step,0)
+                clearance=body.union(horizontal).union(horizontal.move(0,-rise))
+                if clearance.left>=0 and not any(clearance.colliderect(r) for r in platforms):
+                    position(p,obj.x,obj.top)
+                    release(p,True,lateral)
+                    if sounds is not None:sounds.play("jump")
+                    return True
         if (direction>0 and feet>=obj.bottom) or (top_exit and x!=obj.x):
             test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(round(x),round(feet))
             if not any(test.colliderect(r) for r in platforms):

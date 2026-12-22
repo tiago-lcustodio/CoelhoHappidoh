@@ -66,19 +66,52 @@ class HomologationTests(unittest.TestCase):
                 self.assertTrue(p.on_ground)
                 self.assertTrue(any(r.top==p.rect.bottom and r.left<=p.rect.left and r.right>=p.rect.right for r in platforms))
 
-    def test_ladder_wrong_side_and_blocked_top(self):
+    def test_ladder_blocked_top(self):
         for hero in CHAR_ORDER:
             p=Player(hero,0,0);l=Ladder(200,100,500,270)
             right=pygame.Rect(245,100,200,22)
             wall=pygame.Rect(225,0,20,100)
             position(p,200,100);self.assertTrue(attach(p,l,[right,wall]))
-            for key,platforms in ((pygame.K_a,[right]),(pygame.K_d,[right,wall])):
-                follow(p,1/60,defaultdict(bool,{pygame.K_w:True,key:True}),platforms)
-                self.assertIs(p.attachment,l)
-                self.assertEqual(p.rect.midbottom,(200,100))
+            follow(p,1/60,defaultdict(bool,{pygame.K_w:True,pygame.K_d:True}),[right,wall])
+            self.assertIs(p.attachment,l)
+            self.assertEqual(p.rect.midbottom,(200,100))
             follow(p,1/60,defaultdict(bool,{pygame.K_UP:True,pygame.K_RIGHT:True}),[right])
             self.assertIsNone(p.attachment)
             self.assertTrue(p.on_ground)
+
+    def test_ladder_jump_across_gap_all_heroes(self):
+        for hero in CHAR_ORDER:
+            for key,sign in ((pygame.K_a,-1),(pygame.K_d,1)):
+                p=Player(hero,0,0);l=Ladder(500,300,600,570)
+                target=pygame.Rect(240 if sign<0 else 610,300,150,22)
+                platforms=[target]
+                position(p,500,303);self.assertTrue(attach(p,l,platforms))
+                keys=defaultdict(bool,{pygame.K_w:True,key:True})
+                sounds=SilentSounds()
+                p.update(1/60,keys,(False,)*3,platforms,[],[],0,sounds,[])
+                self.assertIsNone(p.attachment)
+                self.assertFalse(p.on_ground)
+                self.assertEqual(p.vy,p.cfg["jump"])
+                self.assertEqual(p.facing,sign)
+                self.assertEqual(p.jumps_left,p.cfg["max_jumps"]-1)
+                self.assertGreater(p.traversal_cd,0)
+                for _ in range(100):
+                    p.update(1/60,defaultdict(bool,{key:True}),(False,)*3,platforms,[],[],0,sounds,[])
+                    if p.on_ground:break
+                self.assertTrue(p.on_ground,(hero,sign,p.rect))
+                self.assertEqual(p.rect.bottom,target.top)
+
+    def test_space_directional_jump_any_height(self):
+        for hero in CHAR_ORDER:
+            for y in (100,300):
+                for direction in (-1,1):
+                    p=Player(hero,0,0);l=Ladder(250,100,500,320)
+                    position(p,250,y);self.assertTrue(attach(p,l,[]))
+                    self.assertTrue(p.try_jump(SilentSounds(),[],direction=direction))
+                    self.assertIsNone(p.attachment)
+                    self.assertEqual(p.facing,direction)
+                    self.assertEqual(p.vx,direction*p.cfg["speed"])
+                    self.assertEqual(p.vy,p.cfg["jump"])
 
     def test_quest_interactions_and_journal(self):
         with TemporaryDirectory() as tmp,patch("main.SoundManager",return_value=SilentSounds()):

@@ -667,7 +667,7 @@ class Player:
             self.bow_elapsed=None
             if self.stamina_delay<=0:
                 self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*dt)
-            follow(self,dt,keys,all_rects)
+            follow(self,dt,keys,all_rects,sounds)
             return
 
         want_crouch = (keys[pygame.K_s] or keys[pygame.K_DOWN]) and self.on_ground and self.dash_timer <= 0
@@ -840,9 +840,9 @@ class Player:
         self.state_t = self.state_t + dt if self.state == previous_state else 0.0
         self._update_bow(dt,projectiles,sounds)
 
-    def try_jump(self, sounds, platforms=()):
+    def try_jump(self, sounds, platforms=(), direction=0):
         if self.attachment is not None:
-            release(self,True);sounds.play("jump");return True
+            release(self,True,direction);sounds.play("jump");return True
         if self.jumps_left > 0 and not self.blocking:
             if not self._try_stand(platforms):
                 return False
