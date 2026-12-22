@@ -73,7 +73,12 @@ _EXTRA = (
     (22,"fisher","Uma rota pelas águas","Explore um porão protegido e encontre o registro de navegação.","Sinais do estreito","Caderno de bordo","gallery"),
     (23,"lookout","Ordens de bloqueio","Afaste um invasor de convés e recolha o registro das ordens.","Ordens de patrulha","Relatos de retenção","defeat:nogard_boarder"),
     (24,"tracker","Passagens da ilha","Reúna os registros dos acessos sem hostilizar moradores.","Esboço da ilha","Relato de passagem","record:0"),
-    (25,"carrier","Relatos para a volta","Afaste um infante pesado e recupere o último relato.","Ordens costeiras","Testemunhos da travessia","defeat:nogard_heavy"),
+    (25,"carrier","Relatos para a volta","Afaste um infante pesado e recupere o relato costeiro.","Ordens costeiras","Testemunhos da travessia","defeat:nogard_heavy"),
+    (26,"tracker","Os caminhos esquecidos","Reconheça as galerias usadas pelos moradores.","Esboço das ravinas","Rotas de abrigo","gallery"),
+    (27,"healer","Água sob as pedras","Restabeleça a comporta e encontre a curandeira.","Contas da nascente","Registro das águas","gallery"),
+    (28,"lookout","O mensageiro isolado","Restabeleça a sinalização e procure o mensageiro.","Ordens da vigília","Relação de sinais","record:0"),
+    (29,"tracker","O passo das cristas","Localize uma passagem segura sob os cumes.","Carta dos ventos","Trilhas de retorno","gallery"),
+    (30,"carrier","Testemunhos do estreito","Reúna os relatos que ajudarão as comunidades a negociar.","Registro de interdição","Testemunhos das duas margens","record:0"),
 )
 _EVENT_LABELS={"gallery":"Explorar uma galeria","record:0":"Recuperar registro da passarela",
                "defeat:nogard_boarder":"Derrotar um invasor de convés","defeat:nogard_lancer":"Derrotar um lanceiro","defeat:nogard_heavy":"Derrotar um infante pesado"}
@@ -100,7 +105,9 @@ MAIN_OBJECTIVES=(
 "Investigue os pequenos cais","Reconheça as ruínas costeiras","Libere a fortaleza meridional",
 "Abra passagem pelos brejos","Verifique os estaleiros","Reconheça as falésias","Investigue a vigília costeira",
 "Libere a fortaleza da Ponta","Garanta a partida de Oleakia","Atravesse o estreito",
-"Rompa o bloqueio naval","Estabeleça acesso à ilha","Libere a fortaleza costeira")
+"Rompa o bloqueio naval","Estabeleça acesso à ilha","Libere a fortaleza costeira",
+"Reconheça os acessos interiores","Restabeleça a passagem das nascentes","Desative a vigília das torres",
+"Alcance a cidadela pelas cristas","Interrompa o comando da interdição naval")
 def main_objective(stage):return MAIN_OBJECTIVES[stage-1]
 
 class QuestJournal:

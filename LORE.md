@@ -57,3 +57,11 @@ guarnição não representa conquista da ilha nem resolução automática da
 tensão diplomática. Mantêm-se os limites já documentados do material de
 referência; nenhuma nova fonte canônica integral foi consultada nesta
 entrega.
+
+Na v0.52 o arco da ilha culmina em cinco locais ficcionais de gameplay:
+ravinas, nascentes, torres de vigília, cristas e cidadela. São adaptações
+originais, como os dois oficiais restantes, as ordens encontradas e os
+diálogos. A narrativa preserva a separação de moradores e guarnições e
+o conflito de acesso e circulação; a vitória prepara negociações, não
+define soberania ou a conquista da ilha. Nenhuma fonte canônica adicional
+foi consultada nesta versão.

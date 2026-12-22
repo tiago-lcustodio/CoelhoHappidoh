@@ -32,6 +32,9 @@ GEAR=(
     Gear("f_ring","form",16,"Anel de concentração","Stamina +16; regeneração +3.",(("stamina",16),("regen",3))),
     Gear("f_crystal","form",20,"Cristal de âmbar","Ataque +5; E custa 4 a menos.",(("attack_dmg",5),("secondary_cost",-4))),
     Gear("f_grimoire","form",24,"Grimório da chama","Fireball ampliada: +0,25 multiplicador; recarga menor.",(("secondary_mult",.25),("secondary_cd",-.18)),(("secondary_style","fireball"),("fire_radius",15),("secondary_name","Fireball maior"))),
+    Gear("h_crest","happidoh",29,"Broche das Cristas","Lendário • vigor e esquivas mais econômicas.",(("stamina",12),("dodge_cost",-2))),
+    Gear("t_aegis","forty",28,"Égide da Vigília","Lendário • guarda mais firme e vida adicional.",(("guard_bonus",.04),("hp",12))),
+    Gear("f_tide","form",27,"Foco das Nascentes","Lendário • magia mais eficiente e regeneração.",(("secondary_cost",-3),("regen",2))),
 )
 BONUS_GEAR=(
     Gear("f_cistern","form",8,"Selo das Cisternas","Raro • stamina +10; magia aprimorada.",(("stamina",10),("secondary_mult",.12))),

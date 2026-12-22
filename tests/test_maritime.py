@@ -25,7 +25,7 @@ class MaritimeTests(unittest.TestCase):
         d=snapshot(c,"forty")
         d["schema"]=4
         d["journey"]["acknowledged"]=True
-        for stage in range(21,26):del d["journal"]["facts"][str(stage)]
+        for stage in range(21,31):del d["journal"]["facts"][str(stage)]
         n,hero,*_=restore(d)
         self.assertEqual(hero,"forty")
         self.assertEqual(n.records,c.records)
@@ -54,7 +54,7 @@ class MaritimeTests(unittest.TestCase):
                 self.assertEqual(len([p for p in level["pickups"] if p.kind=="record"]),2)
 
     def test_campaign_content(self):
-        self.assertEqual(len(QUESTS),25)
+        self.assertEqual(len(QUESTS),30)
         self.assertTrue(all(key in TRACKS for key in (*STAGE_TRACKS.values(),*BOSS_TRACKS.values())))
         self.assertTrue(all(len(QUESTS[s].records)==2 for s in range(21,26)))
 

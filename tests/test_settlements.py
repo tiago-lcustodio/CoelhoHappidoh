@@ -55,7 +55,7 @@ class SettlementTests(unittest.TestCase):
         self.assertEqual(len(c.completed),16)
         self.assertEqual(c.total_score,1600)
         self.assertFalse(c.finished)
-        for stage in range(21,26):c.complete(c.node_for_stage(stage),100)
+        for stage in range(21,31):c.complete(c.node_for_stage(stage),100)
         self.assertTrue(c.finished)
 
     def test_connections_do_not_cover_unrelated_markers(self):

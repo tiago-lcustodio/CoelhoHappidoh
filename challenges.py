@@ -154,11 +154,18 @@ def install(level,theme,diff):
                 candidates.append((abs(r.centerx-level["width"]*fraction),r,g))
         if not candidates:return None
         _,r,g=min(candidates,key=lambda z:z[0]);used.append(r);return r,g
+    island={
+        26:[("wind",.48),("spikes",.81)],
+        27:[("slippery",.23),("slippery",.65),("wind",.86)],
+        28:[("crusher",.29),("fire",.65)],
+        29:[("wind",.27),("wind",.72),("spikes",.88)],
+        30:[("crusher",.21),("fire",.56),("lava",.82)],
+    }
     for kind,fraction in ([("spikes",.27)] + ([("slippery",.52)] if sid in (12,16,18,24) else []) +
                           ([("wind",.68)] if sid in (13,16,18,19,21,24) else []) +
                           ([("fire",.42)] if sid>=17 else []) +
                           ([("crusher",.75)] if sid>=18 else [])+
-                          ([("lava",.58)] if sid in (20,25) else [])):
+                          ([("lava",.58)] if sid in (20,25) else [])+island.get(sid,[])):
         w,h={"spikes":(78,92),"slippery":(170,86),"wind":(190,120),"fire":(72,94),"crusher":(86,170),"lava":(76,95)}[kind]
         option=place(w,h,fraction)
         if option:
@@ -190,7 +197,7 @@ def install(level,theme,diff):
             level["hazards"].append(rock)
     # Percursos suspensos opcionais com prêmio e mecanismos legíveis.
     if sid>=13:
-        modes={13:"slide",14:"temporary",15:"seesaw",16:"orbit",17:"temporary",18:"seesaw",19:"orbit"}
+        modes={13:"slide",14:"temporary",15:"seesaw",16:"orbit",17:"temporary",18:"seesaw",19:"orbit",26:"slide",27:"seesaw",28:"temporary",29:"orbit",30:"seesaw"}
         mode=modes.get(sid,("slide","orbit","seesaw")[sid%3])
         opt=place(430,235,.32 if sid%2 else .72) or place(370,220,.32 if sid%2 else .72) or place(370,190,.32 if sid%2 else .72)
         if opt:

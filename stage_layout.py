@@ -131,6 +131,7 @@ PROFILES = (
     (1,1,-1,-1,-1), (-1,1,1,1,-1,-1), (1,-1,1,-1,1),
     (-1,-1,-1,1,1,1), (1,1,-1,1,-1,-1), (-1,-1,1,-1,1,-1),
     (1,-1,1,-1), (1,-1,1,-1), (-1,1,-1,1), (-1,-1,1,-1,1), (1,-1,-1,1,-1),
+    (1,1,-1,-1,1,-1), (1,-1,1,1,-1,-1), (-1,-1,1,-1,1), (-1,-1,-1,1,-1,1), (1,-1,-1,1,-1,-1),
 )
 
 
@@ -145,6 +146,7 @@ def base_layout(stage_id, theme, seed):
         "LSSSLLMS", "LMSSMLSS", "LMLSLMML", "LSSMSSLM", "LMSLSSML",
         "LLSMLMLS", "LMLMLSML", "LSSSSMLL", "LMLMSLML", "LSSMLSSM",
         "LMLMLMSL", "LMLMMLML", "MLMLMLML", "LSSSSMLM", "LSSMLMSL",
+        "LSSMLSLM", "LLMSLSSM", "LMLSSMLS", "LSSSMLSL", "LSMLMLSS",
     )
     pattern=patterns[stage_id-1]
     dimensions=[]

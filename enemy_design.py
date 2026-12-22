@@ -42,6 +42,7 @@ class BossSpec:
     volley: int
     charge: float
     color: tuple
+    phase3_patterns: tuple = ()
 
 
 BOSSES = {
@@ -50,11 +51,16 @@ BOSSES = {
     15: BossSpec("Comandante Meridional",("charge","sweep","shockwave"),("charge","shockwave","volley"),1.26,.95,3,8.0,(219,152,92)),
     20: BossSpec("Guardião da Ponta",("sweep","volley","shockwave"),("volley","charge","shockwave","sweep"),1.34,.90,4,8.4,(197,141,209)),
     25: BossSpec("Comandante do Estreito",("volley","charge","shockwave"),("sweep","shockwave","charge","volley"),1.37,.93,4,8.6,(108,205,189)),
+    28: BossSpec("Guardião das Torres",("sweep","shockwave","charge"),("charge","volley","sweep","shockwave"),1.42,.91,4,8.7,(214,172,98)),
+    30: BossSpec("Marechal da Cidadela",("sweep","charge","volley"),("shockwave","volley","charge","sweep"),1.58,.98,4,9.0,(220,106,109),("crossfire","charge","shockwave","sweep","volley")),
 }
 
 
 def roster(stage, progress):
     theme=STAGE_BY_ID[stage].theme
+    if stage>=26:
+        return ("nogard_guard","nogard_archer","nogard_lancer","nogard_heavy",
+                "nogard_archer" if stage in (26,29) else "nogard_heavy")
     if stage in (21,22,23,24,25):
         return ("nogard_boarder","nogard_mariner","nogard_guard","nogard_lancer","nogard_heavy")
     fauna="scorpion" if theme=="desert" else "wolf"
@@ -76,9 +82,9 @@ def roster(stage, progress):
 def forced_unit(stage, index, cavalry_index):
     if stage in CAVALRY_STAGES and index == cavalry_index:
         return "nogard_cavalry"
-    if stage >= 21 and index == 3:
+    if 21 <= stage <= 25 and index == 3:
         return "nogard_boarder"
-    if stage >= 21 and index == 6:
+    if 21 <= stage <= 25 and index == 6:
         return "nogard_mariner"
     if stage >= 2 and index == 5:
         return "nogard_lancer"

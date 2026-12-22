@@ -14,6 +14,8 @@ ACTIONS={
     17:("Luzes dos estaleiros","Acenda o sinal do estaleiro e encontre o carpinteiro.","sinal","carpinteiro"),
     19:("Vigília em perigo","Acione o alarme e encontre o vigia isolado.","alarme","vigia"),
     24:("Um caminho pela ilha","Ative a baliza costeira e encontre o guia.","baliza","guia"),
+    27:("Água sob as pedras","Abra a comporta antiga e informe à curandeira que o acesso às águas está livre.","comporta","curandeira"),
+    28:("O mensageiro isolado","Acenda a baliza da vigília para orientar o mensageiro e encontre-o no outro setor.","baliza","mensageiro"),
 }
 @dataclass(frozen=True)
 class Action:

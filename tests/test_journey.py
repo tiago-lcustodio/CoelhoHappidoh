@@ -18,10 +18,10 @@ from test_savegame import populated, TestSounds
 def finished_campaign():
     c = Campaign(seed=786)
     c.story.finish(INTRO)
-    for stage in (1,2,4,5,6,7,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25):
+    for stage in (1,2,4,5,6,7,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29,30):
         c.complete(c.node_for_stage(stage),stage*100)
         scene=c.story.clear_scene(stage)
-        if scene and stage!=25:c.story.finish(scene)
+        if scene and stage!=30:c.story.finish(scene)
         if stage==4:c.story.finish(FORM)
     return c
 
@@ -60,11 +60,11 @@ class JourneyTests(unittest.TestCase):
     def test_optional_routes(self):
         c=finished_campaign()
         self.assertTrue(c.finished)
-        self.assertEqual(totals(c)["stages"],21)
-        self.assertEqual(totals(c)["fortresses"],5)
+        self.assertEqual(totals(c)["stages"],26)
+        self.assertEqual(totals(c)["fortresses"],6)
         for stage in (3,8,13,18):
             c.complete(c.node_for_stage(stage),100)
-        self.assertEqual(totals(c)["stages"],25)
+        self.assertEqual(totals(c)["stages"],30)
 
 
 class JourneyIntegration(unittest.TestCase):

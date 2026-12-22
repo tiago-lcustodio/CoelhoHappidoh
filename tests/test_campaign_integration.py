@@ -123,11 +123,11 @@ class CampaignIntegration(unittest.TestCase):
             scene=self.finish()
             self.assertEqual(scene,{10:"forte10",15:"forte15",20:"ending"}.get(stage))
         self.assertFalse(g.campaign.finished)
-        for stage in range(21,26):
+        for stage in range(21,31):
             self.select(g.campaign.node_for_stage(stage),"form")
-            self.assertEqual(self.finish(),"finale" if stage==25 else None)
+            self.assertEqual(self.finish(),{25:"coastal_victory",28:"towers",30:"finale"}.get(stage))
         self.assertTrue(g.campaign.finished)
-        self.assertEqual(len(g.campaign.completed),22)
+        self.assertEqual(len(g.campaign.completed),27)
 
     def test_cancel_attempt_and_reset(self):
         g=self.g

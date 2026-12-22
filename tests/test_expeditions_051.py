@@ -38,7 +38,7 @@ class ExpeditionTests(unittest.TestCase):
         loaded=restore(snapshot(c,"happidoh"))[0]
         self.assertEqual(loaded.completed,c.completed)
         self.assertEqual(loaded.inventory._claimed,inv._claimed)
-        self.assertEqual(len(loaded.nodes),25)
+        self.assertEqual(len(loaded.nodes),30)
         for e in EXPEDITIONS:self.assertTrue(e.completed(loaded));self.assertIsNotNone(e.decision(loaded))
 
     def test_cart_can_carry_every_hero(self):

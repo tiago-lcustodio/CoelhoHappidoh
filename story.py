@@ -77,11 +77,34 @@ LANDING = Scene("landing", "À vista de Nogard", "Ilha de Nogard", (
     Line("form", "Chegamos à ilha. Há moradores que também dependem da circulação pelo estreito."),
     Line("forty", "O posto de comando costeiro está adiante. Nossa missão é garantir a passagem, não tomar a ilha."),
 ))
-FINALE = Scene("finale", "As águas do estreito", "Fortaleza costeira", (
+COASTAL_VICTORY = Scene("coastal_victory", "Além da fortaleza", "Fortaleza costeira", (
     Line("happidoh", "A guarnição recuou. Agora conhecemos os acessos das duas margens."),
     Line("form", "Levaremos os registros às comunidades. A passagem segura ainda depende de negociações."),
     Line("forty", "Não se trata de conquistar Nogard. As famílias devem poder navegar sem medo."),
-    Line("happidoh", "Do bosque ao estreito, conseguimos juntos. Há muito que ainda podemos descobrir."),
+    Line("happidoh", "Ainda faltam os postos do interior. Sigamos até a cidadela; precisamos das ordens que mantêm o estreito interditado."),
+))
+
+
+ISLAND = Scene("island", "O outro lado da crise", "Ravinas de Nogard", (
+    Line("happidoh", "As trilhas daqui sobem muito além dos cais. Vamos procurar as passagens que os moradores usam."),
+    Line("form", "As ordens da costa não explicam tudo. Se encontrarmos os registros do comando central, poderemos confrontar as versões."),
+    Line("forty", "Os civis ficam fora da disputa. Abram caminho, mas não ataquem quem não estiver combatendo."),
+))
+TOWERS = Scene("towers", "A vigília interrompida", "Torres da Vigília", (
+    Line("forty", "O guardião das torres caiu. As passagens interiores estão livres."),
+    Line("form", "As ordens apontam para a cidadela. Levemos evidências, não promessas de conquista."),
+))
+CITADEL = Scene("citadel", "O último acesso", "Cidadela do Estreito", (
+    Line("happidoh", "Do alto das cristas, vimos a última guarnição. É aqui que termina nossa busca pelas ordens."),
+    Line("forty", "O comandante alterna investidas e projéteis. Observem seus sinais e usem os intervalos."),
+    Line("form", "Quando ele recuar, reuniremos os registros para as comunidades das duas margens."),
+))
+FINALE = Scene("finale", "Passagens para a paz", "Cidadela do Estreito", (
+    Line("forty", "O comando da interdição recuou. Não viemos governar Nogard; viemos abrir uma passagem."),
+    Line("form", "Temos testemunhos e ordens de ambas as margens. Agora cabe às assembleias e aos interlocutores negociar condições de circulação."),
+    Line("happidoh", "Comecei seguindo trilhas no bosque. Conhecemos vilas, atravessamos o mar e chegamos até aqui juntos."),
+    Line("forty", "As famílias precisam de segurança e de tempo para reconstruir. Esse é o sentido da nossa jornada."),
+    Line("happidoh", "Voltaremos por onde viemos. Ainda existem caminhos que ninguém nos contou e pessoas que precisam de ajuda."),
 ))
 
 
@@ -100,14 +123,14 @@ class StoryProgress:
         return tuple(self._party)
 
     def entry_scene(self, stage_id):
-        scene = {1: INTRO, 5: FORM, 21: DEPARTURE, 24: LANDING}.get(stage_id)
+        scene = {1: INTRO, 5: FORM, 21: DEPARTURE, 24: LANDING, 26: ISLAND, 30: CITADEL}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 
     def clear_scene(self, stage_id):
         if stage_id in (2, 3):
             scene = forty_scene(stage_id)
         else:
-            scene = {1: ROUTES, 5: FORT_5, 10: FORT_10, 15: FORT_15, 20: ENDING, 25: FINALE}.get(stage_id)
+            scene = {1: ROUTES, 5: FORT_5, 10: FORT_10, 15: FORT_15, 20: ENDING, 25: COASTAL_VICTORY, 28: TOWERS, 30: FINALE}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 
     def finish(self, scene):

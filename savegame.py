@@ -15,9 +15,9 @@ from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 5
+SCHEMA = 6
 MAX_BYTES = 2_000_000
-SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending","departure","landing","finale"}
+SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending","departure","landing","coastal_victory","island","towers","citadel","finale"}
 
 
 def default_path():
@@ -78,7 +78,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,SCHEMA):
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,5,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -92,6 +92,8 @@ def restore(data):
     c.focus=focus
     story=data["story"]
     seen=subset(story["seen"],SCENES)
+    if data["schema"]<6 and "finale" in seen:
+        seen.remove("finale");seen.add("coastal_victory")
     party=["happidoh"]+["forty"]*("forty" in seen)+["form"]*("form" in seen)
     if story["party"]!=party or ("form" in seen and "forty" not in seen):
         raise ValueError("Grupo inconsistente.")
@@ -124,8 +126,8 @@ def restore(data):
     journal.completed=subset(j["completed"],journal.accepted)
     c.tracked_stage=j.get("tracked") if j.get("tracked") in journal.accepted else None
     allowed={"gallery","record:0","record:1","action:activate","action:contact"}|{"defeat:"+kind for kind in PROFILES}
-    if data["schema"] < 5:
-        old_stages={str(s) for s in QUESTS if s<=20}
+    if data["schema"] < 6:
+        old_stages={str(s) for s in QUESTS if s<=(20 if data["schema"]<5 else 25)}
         facts=exact_keys(j["facts"],old_stages)
         journal.facts.update({int(s):subset(v,allowed) for s,v in facts.items()})
     else:
@@ -148,6 +150,9 @@ def restore(data):
         if data["schema"] < 5 and c.journey.acknowledged:
             if "forte_ponta" not in c.records:raise ValueError("Jornada inconsistente.")
             c.journey.acknowledged=False
+        if data["schema"]==5 and c.journey.acknowledged:
+            if "forte_nogard" not in c.records:raise ValueError("Jornada inconsistente.")
+            c.journey.acknowledged=False
         if c.journey.defeats > c.journey.attempts or (c.journey.acknowledged and not c.finished):
             raise ValueError("Jornada inconsistente.")
     if data["schema"] >= 4:
@@ -159,6 +164,8 @@ def restore(data):
         c.legacy_stages.update(s for s,facts in journal.facts.items() if facts)
     if data["schema"]<5 and "forte_ponta" in c.records and c.focus=="forte_ponta":
         c.focus="partida"
+    if data["schema"]<6 and "forte_nogard" in c.records and c.focus=="forte_nogard":
+        c.focus="ravinas_nogard"
     settings=exact_keys(data["settings"],("low_effects","muted"))
     if any(type(v) is not bool for v in settings.values()):
         raise ValueError("Preferências inválidas.")

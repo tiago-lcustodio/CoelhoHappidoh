@@ -48,7 +48,7 @@ ROUTES = tuple(Route(STAGE_BY_ID[a].key,STAGE_BY_ID[b].key) for a,b in ROUTE_IDS
 
 class Campaign:
     """Desbloqueio por grafo; recorde por fase evita acumular pontos repetidos."""
-    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="forte_nogard", seed=None):
+    def __init__(self, nodes=NODES, routes=ROUTES, start="aurenval", goal="cidadela_nogard", seed=None):
         nodes = tuple(nodes)
         self.nodes = {n.id:n for n in nodes}
         self.routes = tuple(routes)

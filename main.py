@@ -264,7 +264,7 @@ class Game:
             prepare(("strait" if expeditions.BY_ID[bonus].mode=="storm" else "secret") if bonus else STAGE_TRACKS.get(stage_meta["id"],stage_meta["theme"]))
             if any(e.kind=="nogard_boss" for e in self.level["enemies"]):
                 prepare(BOSS_TRACKS.get(stage_meta["id"],"battle"))
-            if stage_meta["id"] in (20,25):prepare("ending")
+            if stage_meta["id"] in (20,30):prepare("ending")
             draw_background(self.screen,stage_meta["theme"],self.cam_x,WIDTH,HEIGHT,self.level["width"],self.time_s,stage_meta["id"])
         self.campaign.journey.attempts += 1
         self.state = "PLAY"
@@ -1450,6 +1450,8 @@ class Game:
 
         import challenges
         local_wind=challenges.prepare(self.level,self.player,dt)+expeditions.prepare(self.level,self.player,dt)
+        import island
+        island.prepare(self.level,self.player)
         for mp in self.level["moving_plats"]:
             mp.update(dt)
         for cp in self.level["crumble_plats"]:
@@ -1509,6 +1511,7 @@ class Game:
                     self.spawn_burst(self.player.rect.centerx, self.player.rect.centery, RED, 10)
 
         expeditions.aftermath(self.level,self.player,self.sounds,dt)
+        island.aftermath(self.level,self.player,self.sounds,dt)
         if challenges.damage(self.level,self.player,self.sounds):
             self.trigger_hitfeel(.035,.14,5)
         if self.player.just_landed:
@@ -1868,6 +1871,8 @@ class Game:
         from challenges import draw as draw_challenges
         draw_challenges(self.screen,self.level,shake_cam,cam_y)
         expeditions.draw(self.screen,self.level,shake_cam,cam_y)
+        import island
+        island.draw(self.screen,self.level,shake_cam,cam_y)
         for hz in self.level["hazards"]:
             if visible(hz.rect):hz.draw(self.screen,shake_cam,cam_y)
         for pk in self.level["pickups"]:
@@ -1989,17 +1994,18 @@ class Game:
         boss = next((enemy for enemy in self.level["enemies"] if enemy.kind=="nogard_boss"
                      and abs(enemy.rect.centerx-p.rect.centerx)<850),None)
         if boss:
-            bar = pygame.Rect(495,78,410,21)
+            bar = pygame.Rect(495,140,410,21)
             pygame.draw.rect(self.screen,UI_BG,bar,border_radius=5)
             fill = bar.copy()
             fill.width = round(bar.width*max(0,boss.hp/boss.max_hp))
             if fill.width:pygame.draw.rect(self.screen,RED,fill,border_radius=5)
             pygame.draw.rect(self.screen,UI_BORDER,bar,1,border_radius=5)
-            phase = 2 if boss.hp<=boss.max_hp*.5 else 1
-            label = self.f_sm.render(f"{boss.boss_name} • {phase}/2",True,GOLD)
+            phase = boss.boss_phase
+            count=3 if boss.boss_spec and boss.boss_spec.phase3_patterns else 2
+            label = self.f_sm.render(f"{boss.boss_name} • {phase}/{count}",True,GOLD)
             self.screen.blit(label,(bar.centerx-label.get_width()//2,bar.y-21))
             if boss.ai_state=="windup":
-                pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada","shockwave":"Onda rasteira • salte"}.get(boss.attack_pattern,"")
+                pattern = {"sweep":"Varredura","charge":"Investida","volley":"Rajada","shockwave":"Onda rasteira • salte","crossfire":"Onda e rajada • salte, depois abaixe"}.get(boss.attack_pattern,"")
                 hint = self.f_sm.render(pattern,True,GOLD)
                 self.screen.blit(hint,(bar.centerx-hint.get_width()//2,bar.bottom+5))
         if p.notice_timer > 0:
@@ -2029,6 +2035,10 @@ class Game:
                 main_label="EXPEDIÇÃO • "+e.name
                 extra={"cart":"Embarque e espere o carrinho chegar à margem","flood":f"Fôlego: {self.level['breath']:.1f}s • suba!","glide":f"ESPAÇO no ar • planagem {getattr(p,'glide_meter',8.):.1f}s","storm":"Avance com a tempestade • não fique para trás"}[e.mode]
                 info=self.f_sm.render(extra,True,WHITE);self.screen.blit(info,(WIDTH-info.get_width()-18,108))
+            if not self.level.get("bonus_id"):
+                extra=island.hint(self.level,p)
+                if extra:
+                    info=self.f_sm.render(extra,True,WHITE);self.screen.blit(info,(WIDTH-info.get_width()-18,108))
             label=self.f_sm.render(main_label,True,GOLD)
             self.screen.blit(label,(WIDTH-label.get_width()-18,84))
         if self.quest_notice_timer>0:

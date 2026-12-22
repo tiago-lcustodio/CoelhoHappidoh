@@ -104,10 +104,22 @@ class CampaignView:
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))
         screen.blit(self.art, self.rect)
         pygame.draw.rect(screen, UI_BORDER, self.rect, 2)
+        # A ilha é pequena na escala do atlas: detalhe cartográfico com os
+        # cinco pontos interiores, sem sobrepor os portos e segredos existentes.
+        inset=pygame.Rect(*self.point((610,230)),274,164)
+        pygame.draw.rect(screen,(198,180,133),inset,border_radius=10)
+        pygame.draw.rect(screen,(91,77,50),inset,2,border_radius=10)
+        self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
         for route in campaign.routes:
             points = [self.point(p) for p in (campaign.nodes[route.source].position, *route.bends, campaign.nodes[route.target].position)]
             unlocked = route.source in campaign.completed and campaign.available(route.target)
             color = (84, 132, 112) if route.target in campaign.completed and unlocked else (240, 193, 87) if unlocked else (122, 107, 93)
+            if route.source=="forte_nogard" and route.target=="ravinas_nogard":
+                # A ligação indica a entrada no quadro de detalhe.
+                a,b=map(pygame.Vector2,points)
+                for i in range(0,16,2):
+                    pygame.draw.line(screen,color,a.lerp(b,i/16),a.lerp(b,(i+1)/16),2)
+                continue
             pygame.draw.lines(screen, (65, 52, 43), False, points, 7 if unlocked else 4)
             pygame.draw.lines(screen, color, False, points, 4 if unlocked else 2)
         self.site_markers(screen,campaign,site_focus,links=True)

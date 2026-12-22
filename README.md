@@ -1,4 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.51.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.52.0)
+
+## v0.52.0 — Interior de Nogard e conclusão da campanha
+- Cinco novas fases principais (26–30), após a fortaleza costeira: ravinas, nascentes, torres, cristas e cidadela. Atlas com quadro de detalhe da ilha; 30 fases ao todo, 26 no percurso mínimo e quatro rotas alternativas revisitáveis.
+- Combinações de perigos, galerias, correntes de planagem local (Espaço no ar) e água com fôlego em uma galeria opcional. Três acessórios lendários, novas missões locais e relatos.
+- Guardião das Torres (28) e Marechal da Cidadela (30), peças próprias, patrulhas de elite e terceiro estágio do confronto final (onda baixa seguida de rajada alta). Duas novas partituras.
+- Save esquema 6: migra versões 1–5, mantém equipamento, escolhas, descobertas, pontos e sementes. Quem venceu a fase 25 tem acesso à 26; a antiga conclusão fica como marco intermediário. O epílogo e a crônica final são apresentados após a 30. Saves novos não são retrocompatíveis com executáveis antigos.
+- Narrativa e locais de gameplay provisórios; não representam fatos canônicos novos. A conclusão é sobre reabrir passagens e preparar negociação, não conquistar a ilha.
 
 ## v0.51.0 — Expedições secretas
 - Quatro mapas bônus independentes, revelados por contatos de localidades secretas. B junto ao contato recebe a pista; a expedição passa a aparecer no atlas e pode ser revisitada. Não completa nem desbloqueia fases principais.

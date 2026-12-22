@@ -184,7 +184,11 @@ def build_level(stage_id, seed=None, legacy=False):
                 # A cavalaria tem faixa livre, nunca nasce no porão/navio.
                 cell = (seg_w-120)//n_en
                 ex = x+60+j*cell+rng.randint(0,max(0,cell-profile.width-10))
-                enemies.append(Enemy(kind,ex,gy-profile.height,x+20,x+seg_w-20,diff=diff))
+                en=Enemy(kind,ex,gy-profile.height,x+20,x+seg_w-20,diff=diff)
+                if stage_id>=26 and kind=="nogard_heavy" and j==0:
+                    en.elite=True
+                    en.hp=en.max_hp=round(en.hp*1.10)
+                enemies.append(en)
 
         if seg.lift:
             bank_y = max(gy,layout[seg.index+1].y)
@@ -259,6 +263,10 @@ def build_level(stage_id, seed=None, legacy=False):
         loot(pygame.Rect(x+220,final_y-116,22,22),"berry")
         loot(pygame.Rect(x+640,final_y-116,22,22),"berry")
         enemies.append(Enemy("nogard_boss",x+520,final_y-90,x+120,play_width-240,diff=diff,boss_spec=BOSSES[stage_id]))
+        if stage_id==30:
+            for ox in (95,930):
+                loot(pygame.Rect(x+ox,final_y,22,22),"bandage")
+            loot(pygame.Rect(x+1050,final_y,22,22),"tonic")
 
     # Provisões e bolsas junto a caminhos estáveis; nenhuma mudança na
     # geração de plataformas, inimigos ou nos IDs anteriores.
@@ -348,6 +356,9 @@ def build_level(stage_id, seed=None, legacy=False):
     install_actions(level)
     from challenges import install as install_challenges
     install_challenges(level,theme,diff)
+    if stage_id>=26:
+        import island
+        island.install(level)
     return level
 
 

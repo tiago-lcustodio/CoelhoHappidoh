@@ -69,7 +69,7 @@ def build_depth(stage,portal,seed,theme):
     loot=[("coin",25+stage*2),("herbs" if stage%2 else "ore",2),("lore",1)]
     if stage%2==0:loot.append(("map",1))
     if stage>=12:loot.append(("relic",1))
-    if stage in (14,18,20,24,25):loot.append(("artifact",1))
+    if stage in (14,18,20,24,25,27,29,30):loot.append(("artifact",1))
     return dict(stage_id=stage,width=1280,ground_y=430,seed=seed,fall_limit=1110,
         segments=(),tunnels=[],lookouts=[],discovered_tunnels=set(),platforms=platforms,ground=[top,floor],
         ledges=[(p,930,"apoio") for p in platforms[2:]],transition_steps=[],moving_plats=[],crumble_plats=[],

@@ -21,10 +21,10 @@ from test_regressions import SilentSounds
 
 class HeroGearTests(unittest.TestCase):
     def test_distribution_and_curve(self):
-        self.assertEqual(Counter(g.hero for g in GEAR),dict.fromkeys(CHAR_ORDER,6))
-        self.assertEqual(len({g.id for g in GEAR}),18)
+        self.assertEqual(Counter(g.hero for g in GEAR),dict.fromkeys(CHAR_ORDER,7))
+        self.assertEqual(len({g.id for g in GEAR}),21)
         for seed in range(12):
-            for sid in range(1,26):
+            for sid in range(1,31):
                 level=build_level(sid,seed)
                 self.assertEqual([c.gear for c in level["gear_caches"]],[g for g in GEAR if g.stage==sid])
                 for cache in level["gear_caches"]:
@@ -72,7 +72,7 @@ class HeroGearTests(unittest.TestCase):
         for gear in GEAR:inv.mark(gear.stage,gear.event)
         asset=AssetManager()
         for hero in CHAR_ORDER:
-            self.assertEqual(len(owned(inv,hero)),6)
+            self.assertEqual(len(owned(inv,hero)),7)
             base=Player(hero,0,0)
             p=Player(hero,0,0,bonuses=inv.stat_bonuses(hero),loadout=inv.loadout(hero))
             self.assertGreater(p.cfg["attack_dmg"],base.cfg["attack_dmg"])

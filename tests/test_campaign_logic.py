@@ -26,11 +26,11 @@ class CampaignLogicTests(unittest.TestCase):
                 c.complete(c.node_for_stage(stage),500)
             self.assertFalse(c.finished)
             self.assertTrue(c.available("partida"))
-            for stage in range(21,26):c.complete(c.node_for_stage(stage),500)
+            for stage in range(21,31):c.complete(c.node_for_stage(stage),500)
             self.assertTrue(c.finished)
-            self.assertEqual(len(c.completed),21)
-            self.assertEqual(len(c.nodes),25)
-            self.assertEqual(sum(n.fortress for n in c.nodes.values()),5)
+            self.assertEqual(len(c.completed),26)
+            self.assertEqual(len(c.nodes),30)
+            self.assertEqual(sum(n.fortress for n in c.nodes.values()),6)
 
     def test_score_record_and_focus(self):
         c = Campaign()

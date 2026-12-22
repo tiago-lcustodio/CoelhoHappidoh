@@ -25,7 +25,7 @@ class JourneyView:
         screen.fill((15, 24, 32))
         t = totals(c)
         self.text(screen, "Oleakia e Nogard — Jornada concluída" if c.finished else "Crônica da jornada", 40, 25, self.title, GOLD)
-        self.text(screen, "As passagens foram reconhecidas; a crise ainda exige negociação." if c.finished else "III Era, ano 786 • Acompanhe o progresso pela península e pelo estreito.", 42, 80)
+        self.text(screen, "As passagens foram reconhecidas; a crise ainda exige negociação." if c.finished else "III Era, ano 786 • Acompanhe o progresso pela península, estreito e ilha.", 42, 80)
         for i, (label, value) in enumerate((
             ("Fases concluídas", f"{t['stages']}/{len(c.nodes)}"),
             ("Fortalezas", f"{t['fortresses']}/{sum(n.fortress for n in c.nodes.values())}"),
@@ -37,17 +37,17 @@ class JourneyView:
             self.panel(screen, (x, 120, 232, 85))
             self.text(screen, label, x+12, 131, self.small)
             self.text(screen, value, x+12, 157, self.heading, GOLD)
-        self.panel(screen, (40, 222, 620, 360))
+        self.panel(screen, (40, 222, 620, 399))
         self.text(screen, "Caminhos de Oleakia e Nogard", 58, 236, self.heading, GOLD)
-        for i, label in enumerate(("Bosque de Aurenval", "Costa oriental", "Sul da península", "Ponta de Oleakia", "Estreito e Nogard")):
+        for i, label in enumerate(("Bosque de Aurenval", "Costa oriental", "Sul da península", "Ponta de Oleakia", "Travessia do estreito", "Interior de Nogard")):
             nodes = [n for n in c.nodes.values() if i*5 < n.stage_id <= (i+1)*5]
-            y = 275+i*57
+            y = 268+i*51
             self.text(screen, label, 58, y)
             self.text(screen, f"{sum(n.id in c.completed for n in nodes)}/{len(nodes)}", 590, y)
             for j, node in enumerate(sorted(nodes,key=lambda n:n.stage_id)):
                 filled = node.id in c.completed
                 color = (90, 169, 135) if filled else (65, 76, 84)
-                rect = pygame.Rect(58+j*110, y+30, 100, 13)
+                rect = pygame.Rect(58+j*110, y+26, 100, 13)
                 pygame.draw.rect(screen,color,rect,border_radius=4)
                 if node.fortress:
                     pygame.draw.rect(screen,GOLD,rect,2,border_radius=4)
@@ -70,7 +70,7 @@ class JourneyView:
         self.text(screen,f"Treinos de apoio: {t['support_stages']}  •  Fases cooperativas: {t['cooperative_stages']}",698,583,self.small)
         self.text(screen,f"Conversas no acampamento: {t['camp_conversations']}  •  Pessoais: {t['personal_quests']}/6",698,601,self.small)
         if c.journey.legacy:
-            self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,595,self.small,GOLD)
+            self.text(screen,"Tempo, tentativas e derrotas contados a partir da v0.20.0.",42,597,self.small,GOLD)
         msg = (f"Todas as {len(c.nodes)} fases exploradas." if t["stages"]==len(c.nodes) else
                "Você ainda pode revisitar fases e descobrir as rotas alternativas.")
         self.text(screen,msg,42,624,self.small)

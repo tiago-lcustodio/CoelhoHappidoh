@@ -1161,6 +1161,13 @@ class Enemy:
         self.attack_facing = self.facing
         self.volley_remaining = 0
         self.volley_timer = 0.0
+        self.elite = False
+        self.pattern_phase = 1
+
+    @property
+    def boss_phase(self):
+        if self.boss_spec and self.boss_spec.phase3_patterns and self.hp <= self.max_hp*.25:return 3
+        return 2 if self.hp <= self.max_hp*.5 else 1
 
     def _set_state(self, state, duration=0.0):
         if self.ai_state != state:
@@ -1177,16 +1184,18 @@ class Enemy:
     def _update_advanced(self, dt, player, projectiles, sounds, dist, dy, direction):
         """Ataques anunciados, direção travada e recuperação vulnerável."""
         kind = self.kind
-        phase2 = kind == "nogard_boss" and self.hp <= self.max_hp*.5
+        phase2 = kind == "nogard_boss" and self.boss_phase>=2
+        phase3 = kind == "nogard_boss" and self.boss_phase==3
         self.ai_timer = max(0.0,self.ai_timer-dt)
         if self.ai_state == "windup":
             self.facing = self.attack_facing
             if self.ai_timer <= 0:
                 durations = {"thrust":.24,"smash":.28,"charge":.66 if kind=="nogard_boss" else .82,
-                             "sweep":.34,"shockwave":.42,"volley":max(.65,.19*(self.boss_spec.volley if self.boss_spec else 3)+.08) if phase2 else .38}
+                             "sweep":.34,"shockwave":.42,"crossfire":.86,"volley":max(.65,.19*(self.boss_spec.volley if self.boss_spec else 3)+.08) if phase2 else .38}
                 self._set_state("attack",durations[self.attack_pattern])
-                if self.attack_pattern == "volley":
+                if self.attack_pattern in ("volley","crossfire"):
                     self.volley_remaining = (self.boss_spec.volley if self.boss_spec else 3) if phase2 else 1
+                    if self.attack_pattern=="crossfire":self.volley_remaining=2
                     self.volley_timer = 0.0
             return
         if self.ai_state == "attack":
@@ -1200,6 +1209,18 @@ class Enemy:
                 for direction in dirs:
                     projectiles.append(Projectile(self.rect.centerx+direction*28,self.rect.bottom-13,direction*7.0,0,self.dmg,False,(239,163,80),1.55,10))
                 sounds.play("boss_roar")
+            elif self.attack_pattern == "crossfire":
+                # Primeira onda baixa bilateral, depois disparo alto bilateral.
+                # Intervalo amplo: salto para a onda e abaixar/escudar na rajada.
+                self.volley_timer-=dt
+                if self.volley_remaining and self.volley_timer<=0:
+                    self.volley_remaining-=1
+                    low=self.volley_remaining==1
+                    self.volley_timer=.54
+                    for direction in (-1,1):
+                        projectiles.append(Projectile(self.rect.centerx+direction*28,self.rect.bottom-(13 if low else 53),
+                            direction*7.8,0,self.dmg,False,(242,132,80) if low else (213,170,238),1.65,8))
+                    sounds.play("boss_roar")
             elif self.attack_pattern == "volley":
                 self.volley_timer -= dt
                 if self.volley_remaining and self.volley_timer <= 0:
@@ -1209,7 +1230,7 @@ class Enemy:
                                                   self.facing*7.5,0,self.dmg,False,(246,158,78),1.9,8))
                     sounds.play("boss_roar")
             if self.ai_timer <= 0:
-                self._set_state("recover", .64 if phase2 else .92 if kind=="nogard_boss" else .83)
+                self._set_state("recover", .78 if self.attack_pattern=="crossfire" else .60 if phase3 else .64 if phase2 else .92 if kind=="nogard_boss" else .83)
             return
         if self.ai_state == "recover":
             if self.ai_timer <= 0:
@@ -1218,7 +1239,8 @@ class Enemy:
         if self.ai_state == "guard":
             if self.ai_timer <= 0:
                 if dist < 155 and dy < 85:
-                    self._prepare("smash",direction,.7)
+                    self._prepare("shockwave" if self.elite and self.pattern_index%2 else "smash",direction,.78 if self.elite else .7)
+                    self.pattern_index+=1
                 else:
                     self._set_state("patrol")
             return
@@ -1235,7 +1257,9 @@ class Enemy:
                 self._prepare("charge",direction,.68)
                 return
             if kind == "nogard_boss" and dist < 610:
-                patterns = (self.boss_spec.phase2_patterns if phase2 else self.boss_spec.patterns) if self.boss_spec else ("sweep","volley","charge")
+                if self.boss_spec and self.boss_spec.phase3_patterns and self.pattern_phase!=self.boss_phase:
+                    self.pattern_phase=self.boss_phase;self.pattern_index=0
+                patterns = (self.boss_spec.phase3_patterns if phase3 else self.boss_spec.phase2_patterns if phase2 else self.boss_spec.patterns) if self.boss_spec else ("sweep","volley","charge")
                 pattern = patterns[self.pattern_index%len(patterns)]
                 # A varredura só é iniciada perto do jogador; não desperdiçar
                 # a aproximação, nem causar dano passivo ao persegui-lo.
@@ -1245,7 +1269,7 @@ class Enemy:
                     self.pos_x += direction*self.speed*(1.25 if phase2 else 1)*dt*60
                     return
                 self.pattern_index += 1
-                self._prepare(pattern,direction, (.58 if phase2 else .78) if pattern!="charge" else (.68 if phase2 else .90))
+                self._prepare(pattern,direction, 1.15 if pattern=="crossfire" else (.58 if phase2 else .78) if pattern!="charge" else (.68 if phase2 else .90))
                 return
             if dist < 400:
                 self.facing = direction
@@ -1355,7 +1379,7 @@ class Enemy:
 
     @property
     def deals_contact_damage(self):
-        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern not in ("volley","shockwave")
+        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern not in ("volley","shockwave","crossfire")
 
     @property
     def attack_rect(self):
@@ -1396,7 +1420,7 @@ class Enemy:
     def draw(self, surf, cam_x, cam_y=0):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
         if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
-            visual_state = self.ai_state+"_"+("sweep" if self.attack_pattern=="shockwave" else self.attack_pattern)
+            visual_state = self.ai_state+"_"+("sweep" if self.attack_pattern=="shockwave" else "volley" if self.attack_pattern=="crossfire" else self.attack_pattern)
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
@@ -1429,11 +1453,14 @@ class Enemy:
             cx=self.rect.centerx-round(cam_x); cy=self.rect.top-round(cam_y)+25
             pygame.draw.line(surf,(54,45,38),(cx-13,cy-6),(cx+13,cy+3),5)
             pygame.draw.line(surf,(87,201,181) if self.kind=="nogard_boarder" else (223,179,88),(cx-13,cy-6),(cx+13,cy+3),3)
+        if self.elite:
+            cx=self.rect.centerx-round(cam_x);cy=self.rect.top-round(cam_y)+23
+            pygame.draw.polygon(surf,(229,190,100),[(cx,cy-5),(cx+5,cy),(cx,cy+5),(cx-5,cy)])
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))
             pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16-round(cam_y)),6)
             if self.kind in ADVANCED:
-                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210}.get(self.attack_pattern,50)
+                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210,"crossfire":210}.get(self.attack_pattern,50)
                 tip = cx+self.attack_facing*distance
                 y = self.rect.bottom-5-round(cam_y)
                 pygame.draw.line(surf,(211,157,73),(cx,y),(tip,y),2)

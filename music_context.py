@@ -1,7 +1,7 @@
 """Seleção de partitura e tensão em função do estado, sem efeitos colaterais."""
 
-BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip",25:"battle_strait"}
-STAGE_TRACKS={22:"strait",23:"blockade"}
+BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip",25:"battle_strait",28:"battle_strait",30:"battle_citadel"}
+STAGE_TRACKS={22:"strait",23:"blockade",26:"strait",28:"blockade",30:"citadel"}
 
 
 def context(game,dt):

@@ -321,3 +321,8 @@ como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
 - Registro das descobertas no Jornal e decisões persistentes no retorno (desconto e provisões ou recompensa individual), com equipamento raro/lendário.
 - As travessias especiais são opcionais, para preservar o percurso principal já homologado; personagem secreto e outras formas de voo continuam como possibilidades posteriores, sem compromisso nesta entrega.
 - Próxima entrega: 0.52.0, fases principais 26–30 de Nogard, migração e conclusão da campanha.
+
+## 0.52.0 — Deploy 4: Ilha de Nogard
+- Campanha expandida para 30 fases, com percurso mínimo de 26. Fases 26–30 têm perfis de relevo próprios, perigos combinados e novas missões, três acessórios exclusivos e dois chefes.
+- O verdadeiro encerramento ocorre na cidadela; a antiga conclusão costeira é migrada sem apagar conquistas. Quadro de detalhe no atlas, crônica de seis setores, novas partituras e epílogo.
+- Homologação manual das 30 fases e calibração de dificuldade continuam como próximos passos. Personagens secretos, variações adicionais de travessia e refinamentos de conteúdo são backlog, não requisitos para concluir a campanha.

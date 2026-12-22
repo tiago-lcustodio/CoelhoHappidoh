@@ -73,7 +73,7 @@ class SaveTests(unittest.TestCase):
     def test_complete_campaign_roundtrip_all_routes(self):
         c=Campaign(seed=786)
         c.story.finish(INTRO)
-        for stage in range(1,26):
+        for stage in range(1,31):
             c.complete(c.node_for_stage(stage),stage*100)
             scene=c.story.clear_scene(stage)
             if scene:c.story.finish(scene)
@@ -81,8 +81,8 @@ class SaveTests(unittest.TestCase):
         c.focus=c.goal
         result=restore(json.loads(encode(snapshot(c,"form"))))[0]
         self.assertTrue(result.finished)
-        self.assertEqual(len(result.completed),25)
-        self.assertEqual(result.total_score,32500)
+        self.assertEqual(len(result.completed),30)
+        self.assertEqual(result.total_score,46500)
         self.assertIn("ending",result.story.seen)
         self.assertEqual(result.focus,c.goal)
 
