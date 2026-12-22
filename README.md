@@ -1,4 +1,7 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.52.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.52.1)
+
+## v0.52.1 — Desembarque direcional nas escadas
+- W/S sobe e desce. W sozinho mantém o herói no topo; W+A desembarca à esquerda e W+D à direita, com apoio e passagem livre. A/D sozinho ainda solta lateralmente no meio. Setas equivalentes; Espaço continua permitindo saltar.
 
 ## v0.52.0 — Interior de Nogard e conclusão da campanha
 - Cinco novas fases principais (26–30), após a fortaleza costeira: ravinas, nascentes, torres, cristas e cidadela. Atlas com quadro de detalhe da ilha; 30 fases ao todo, 26 no percurso mínimo e quatro rotas alternativas revisitáveis.

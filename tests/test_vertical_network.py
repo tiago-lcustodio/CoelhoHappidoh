@@ -19,8 +19,8 @@ from savegame import snapshot,restore
 from test_regressions import SilentSounds
 
 class VerticalNetworkTests(unittest.TestCase):
-    def step(self,p,level,key=None):
-        p.update(1/60,defaultdict(bool,{key:True}) if key else defaultdict(bool),
+    def step(self,p,level,key=None,lateral=None):
+        p.update(1/60,defaultdict(bool,{k:True for k in (key,lateral) if k is not None}),
                  (False,)*3,level["platforms"],[],[],0,SilentSounds(),[])
 
     def test_cliffs_have_safe_bottom_and_reversible_climb(self):
@@ -41,7 +41,7 @@ class VerticalNetworkTests(unittest.TestCase):
                         self.assertEqual(p.rect.bottom,l.bottom)
                         self.assertTrue(contextual_attach(p,level,up=True))
                         for _ in range(round((l.bottom-l.top)*60/220)+15):
-                            self.step(p,level,pygame.K_w)
+                            self.step(p,level,pygame.K_w,pygame.K_d if l.landing_x>l.x else pygame.K_a)
                             if p.on_ground:break
                         self.assertEqual(p.rect.bottom,l.top)
                         self.assertTrue(p.on_ground)

@@ -22,8 +22,8 @@ from test_settlements import complete_until
 
 
 class NetworkTests(unittest.TestCase):
-    def step(self,p,level,key=None):
-        p.update(1/60,defaultdict(bool,{key:True}) if key is not None else defaultdict(bool),
+    def step(self,p,level,key=None,lateral=None):
+        p.update(1/60,defaultdict(bool,{k:True for k in (key,lateral) if k is not None}),
                  (False,)*3,level["platforms"],[],[],0,SilentSounds(),[])
 
     def test_deep_hatches_and_terrain_preserved(self):
@@ -49,7 +49,9 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(p.rect.bottom,ladder.bottom)
             self.assertTrue(p.on_ground)
             self.assertTrue(attach(p,ladder,room["platforms"]))
-            for _ in range(160):self.step(p,room,pygame.K_w)
+            for _ in range(160):
+                self.step(p,room,pygame.K_w,pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a)
+                if p.attachment is None:break
             self.assertEqual(p.rect.bottom,ladder.top)
             self.assertTrue(p.on_ground)
 

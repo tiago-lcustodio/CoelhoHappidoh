@@ -183,6 +183,36 @@ def release(p,jump=False):
     return True
 
 
+def ladder_landing(p, obj, direction, platforms):
+    """Desembarque no lado solicitado, com apoio e passagem livre no topo."""
+    if not direction:return None
+    half=p.rect.width//2
+    reach=max(80,abs(obj.landing_x-obj.x)+20)
+    preferred=obj.landing_x if (obj.landing_x-obj.x)*direction>0 else obj.x+direction*(half+24)
+    origin=pygame.Rect(0,0,p.rect.width,p.STAND_H)
+    origin.midbottom=(obj.x,obj.top)
+    lo_limit=obj.x+1 if direction>0 else obj.x-reach
+    hi_limit=obj.x+reach if direction>0 else obj.x-1
+    # Limitar pelo primeiro obstáculo na altura do corpo. Assim não é
+    # possível saltar através de uma parede e o custo é linear em plataformas.
+    for r in platforms:
+        if r.bottom<=origin.top or r.top>=origin.bottom:continue
+        if origin.colliderect(r):return None
+        if direction>0 and r.left>=origin.right:
+            hi_limit=min(hi_limit,r.left-(p.rect.width-half))
+        elif direction<0 and r.right<=origin.left:
+            lo_limit=max(lo_limit,r.right+half)
+    candidates=[]
+    for r in platforms:
+        if r.top!=obj.top:continue
+        lo=max(r.left+half,lo_limit)
+        hi=min(r.right-(p.rect.width-half),hi_limit)
+        if lo<=hi:
+            x=max(lo,min(hi,preferred))
+            candidates.append((abs(x-preferred),x))
+    return min(candidates)[1] if candidates else None
+
+
 def follow(p,dt,keys,platforms):
     obj=p.attachment
     if obj is None:return False
@@ -194,7 +224,8 @@ def follow(p,dt,keys,platforms):
         state="hang"
     else:
         lateral=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
-        if lateral and not (keys[pygame.K_w] or keys[pygame.K_UP]):
+        up=bool(keys[pygame.K_w] or keys[pygame.K_UP])
+        if lateral and not up and p.rect.bottom>obj.top:
             # Um passo lateral só é permitido quando não há parede imediata.
             test=p.rect.move(lateral*max(6,round(p.cfg["speed"])),0)
             if not any(test.colliderect(r) for r in platforms):
@@ -207,13 +238,13 @@ def follow(p,dt,keys,platforms):
         x=obj.x
         feet=max(obj.top,min(obj.bottom,p.rect.bottom+direction*220*dt))
         state="climb"
-        if direction<0 and feet<=obj.top:
-            x=obj.landing_x if not lateral else obj.x+lateral*(p.rect.width//2+24)
-            top_test=pygame.Rect(0,0,p.rect.width,p.STAND_H);top_test.midbottom=(round(x),round(feet))
-            if lateral and any(top_test.colliderect(r) for r in platforms):
-                # O desembarque bloqueado não derruba o herói da escada.
-                position(p,obj.x,feet);p.vx=p.vy=0.;return True
-        if direction>0 and feet>=obj.bottom or direction<0 and feet<=obj.top:
+        top_exit=direction<0 and feet<=obj.top
+        if top_exit and lateral:
+            landing=ladder_landing(p,obj,lateral,platforms)
+            if landing is not None:
+                x=landing
+                p.facing=lateral
+        if (direction>0 and feet>=obj.bottom) or (top_exit and x!=obj.x):
             test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(round(x),round(feet))
             if not any(test.colliderect(r) for r in platforms):
                 position(p,x,feet)
@@ -225,6 +256,9 @@ def follow(p,dt,keys,platforms):
                 return True
     test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(round(x),round(feet))
     if any(test.colliderect(r) for r in platforms):
+        if isinstance(obj,Ladder) and feet<=obj.top:
+            p.vx=p.vy=0.
+            return True
         release(p)
         return True
     old_feet=p.rect.bottom

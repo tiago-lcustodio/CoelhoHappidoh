@@ -2067,7 +2067,11 @@ class Game:
             obj = self.nearby_exploration()
             hint = None
             if p.attachment is not None:
-                hint = "W/S subir/descer • A/D sair • ESPAÇO saltar" if isinstance(obj, Ladder) else "ESPAÇO saltar • R soltar"
+                if isinstance(obj,Ladder):
+                    hint = ("W+A/D • desembarcar no topo" if p.rect.bottom<=obj.top else
+                            "W/S subir/descer • A/D sair no meio • W+A/D no topo")
+                else:
+                    hint = "ESPAÇO saltar • R soltar"
             elif isinstance(obj,hero_gear.GearCache):
                 hint="Achado recolhido" if self.campaign.inventory.claimed(obj.gear.stage,obj.gear.event) else "R • "+obj.gear.name+" ("+CHARACTERS[obj.gear.hero]["name"]+")"
             elif isinstance(obj, Chest):
