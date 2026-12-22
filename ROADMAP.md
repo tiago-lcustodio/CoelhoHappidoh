@@ -160,6 +160,19 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
     revisita, evitar recompensas duplicadas e preservar a possibilidade de
     completar a saída principal depois. Testar todas as saídas alternativas,
     seus destinos, chaves, confirmação/cancelamento e persistência.
+  - Reforço da homologação: a saída deve ser visualmente inequívoca e o
+    desbloqueio exige um desafio real, não apenas apertar R numa porta comum.
+    A chave específica distante é a regra; um mecanismo ou prova especial
+    equivalente pode ser avaliado se exigir exploração/desafio comparável.
+  - O destino revelado deve surgir como nó/localidade normal, permanente e
+    selecionável no mapa da campanha, com acesso e revisita após sair dele
+    (novo entreposto, vila ou fase secreta), não somente como sala temporária
+    ou evento de diálogo. Antes da descoberta, não revelar o destino.
+  - Dar valor próprio aos destinos secretos: distribuir equipamentos raros,
+    artefatos únicos, bônus relevantes de progressão, mercadores exclusivos,
+    recompensas, NPCs e missões ocultas conforme o contexto. Evitar que sejam
+    apenas locais decorativos ou recompensas triviais; não tornar o percurso
+    principal dependente deles. Validar desbloqueio, mapa, revisita e save.
 - **Animações próprias para cada arma desbloqueável:** prioridade para a
   Espada da Guarda de Forty, com empunhadura de uma mão, trajetória de corte,
   recuperação, escudo visível no outro braço e transições naturais entre
