@@ -66,5 +66,5 @@ def draw(screen,level,c,cam_x,cam_y):
             pygame.draw.circle(screen,color,(x,y-32),11,4)
         else:
             from npc_art import npc_sprite
-            screen.blit(npc_sprite("tracker",(47,63)),(x-23,y-63))
-        pygame.draw.circle(screen,color,(x,y-75),6)
+            screen.blit(npc_sprite("tracker",(76,104)),(x-38,y-104))
+        pygame.draw.circle(screen,color,(x,y-(118 if a.event!="action:activate" else 57)),6)

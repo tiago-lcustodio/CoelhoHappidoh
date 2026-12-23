@@ -104,9 +104,10 @@ class CavernTests(unittest.TestCase):
             before=g.campaign.completed.copy()
             g.state="PLAY"
             self.assertTrue(g.discover_exit(obj,confirmed=True))
-            self.assertEqual(g.state,"SETTLEMENT")
+            self.assertEqual(g.state,"MAP")
             self.assertEqual(before,g.campaign.completed)
-            self.assertIn(g.street.site.id,g.map_targets())
+            self.assertIn(g.site_focus,g.map_targets())
+            self.assertIsNone(g.street)
             self.assertTrue(g.campaign.inventory.claimed(3,"cavern:alternate"))
             self.assertEqual(g.player.rect.bottom,obj.feet)
         finally:pygame.quit()

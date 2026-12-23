@@ -130,13 +130,14 @@ class SettlementTests(unittest.TestCase):
                 g.state="MAP"
                 locked=SITE_BY_ID["posto_ponta"]
                 click(g.map_view.point(project(locked.position)))
-                press(pygame.K_RETURN)
+                self.assertIsNone(g.site_focus)
                 self.assertEqual(g.state,"MAP")
                 first=SITE_BY_ID["posto_bosque"]
                 click(g.map_view.point(project(first.position)))
-                click(g.map_view.start_rect.center)
+                self.assertIsNone(g.site_focus)
                 self.assertEqual(g.state,"MAP")
                 complete_until(g.campaign,1)
+                click(g.map_view.point(project(first.position)))
                 click(g.map_view.start_rect.center)
                 self.assertEqual(g.state,"SETTLEMENT")
                 self.assertTrue(first.visited(g.campaign))
@@ -186,7 +187,7 @@ class SettlementTests(unittest.TestCase):
                 press(pygame.K_ESCAPE)
                 click(g.map_view.point(g.campaign.nodes["trilhas"].position))
                 press(pygame.K_RETURN)
-                self.assertEqual(g.state,"SELECT")
+                self.assertEqual(g.state,"REVISIT")
                 self.assertIsNone(g.site_focus)
             finally:pygame.quit()
 

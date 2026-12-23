@@ -11,8 +11,10 @@ class CampaignView:
         self.rect = pygame.Rect(22, 84, 900, 600)
         self.summary_rect = pygame.Rect(936,7,336,30)
         self.journal_rect = pygame.Rect(675,7,245,30)
-        self.shop_rect = pygame.Rect(675, 39, 245, 35)
+        self.shop_rect = pygame.Rect(795, 39, 125, 35)
         self.party_rect = pygame.Rect(936, 39, 336, 35)
+        self.inventory_rect = pygame.Rect(675,39,116,35)
+        self.reveal_site=None
         self.start_rect = pygame.Rect(950, 630, 308, 44)
         self.title = pygame.font.SysFont("georgia", 30, bold=True)
         self.heading = pygame.font.SysFont("georgia", 23, bold=True)
@@ -28,12 +30,14 @@ class CampaignView:
 
     def hit_node(self, campaign, pos):
         for key, node in campaign.nodes.items():
+            if not campaign.available(key):continue
             if pygame.Vector2(pos).distance_to(self.point(node.position)) <= 17:
                 return key
         return None
 
     def hit_site(self,campaign,pos):
         for site in visible_sites(campaign):
+            if not site.available(campaign):continue
             if any(n.stage_id==site.anchor for n in campaign.nodes.values()) and pygame.Vector2(pos).distance_to(self.point(project(site.position)))<=15:
                 return site.id
         return None
@@ -41,6 +45,7 @@ class CampaignView:
     def site_markers(self,screen,campaign,selected,links=False):
         d=pygame.draw
         for site in visible_sites(campaign):
+            if not site.available(campaign):continue
             anchor=next((n for n in campaign.nodes.values() if n.stage_id==site.anchor),None)
             if anchor is None:continue
             x,y=self.point(project(site.position))
@@ -57,6 +62,7 @@ class CampaignView:
                 else:d.line(screen,col,(x,y),a,1)
                 continue
             if selected==site.id:d.circle(screen,(255,242,173),(x,y),18,3)
+            if self.reveal_site==site.id:d.circle(screen,(255,218,119),(x,y),23,2)
             d.circle(screen,(65,46,34),(x,y),13)
             d.circle(screen,col,(x,y),11)
             if site.bonus:
@@ -98,7 +104,9 @@ class CampaignView:
         pygame.draw.rect(screen,(44,54,63),self.journal_rect,border_radius=5)
         self._text(screen,f"J: Diário • {len(campaign.journal.completed)} missões",(687,14),self.small,GOLD)
         pygame.draw.rect(screen,(58,48,33),self.shop_rect,border_radius=5)
-        self._text(screen,f"I: Comércio • {campaign.inventory.coins} moedas" if any(s.market and s.available(campaign) for s in visible_sites(campaign)) else "Comércio • após fase 1",(687,48),self.small,GOLD)
+        self._text(screen,"O: Comércio",(803,48),self.small,GOLD)
+        pygame.draw.rect(screen,(44,54,63),self.inventory_rect,border_radius=6)
+        self._text(screen,"I: Inventário",(682,48),self.small,GOLD)
         party = " • ".join(f"{CHARACTERS[hero]['name']} {campaign.progress.level(hero)}" for hero in campaign.story.party)
         pygame.draw.rect(screen, (38, 55, 58), self.party_rect, border_radius=5)
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))
@@ -107,10 +115,12 @@ class CampaignView:
         # A ilha é pequena na escala do atlas: detalhe cartográfico com os
         # cinco pontos interiores, sem sobrepor os portos e segredos existentes.
         inset=pygame.Rect(*self.point((610,230)),274,164)
-        pygame.draw.rect(screen,(198,180,133),inset,border_radius=10)
-        pygame.draw.rect(screen,(91,77,50),inset,2,border_radius=10)
-        self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
+        if any(n.stage_id>=26 and campaign.available(k) for k,n in campaign.nodes.items()):
+            pygame.draw.rect(screen,(198,180,133),inset,border_radius=10)
+            pygame.draw.rect(screen,(91,77,50),inset,2,border_radius=10)
+            self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
         for route in campaign.routes:
+            if not campaign.available(route.source) or not campaign.available(route.target):continue
             points = [self.point(p) for p in (campaign.nodes[route.source].position, *route.bends, campaign.nodes[route.target].position)]
             unlocked = route.source in campaign.completed and campaign.available(route.target)
             color = (84, 132, 112) if route.target in campaign.completed and unlocked else (240, 193, 87) if unlocked else (122, 107, 93)
@@ -125,6 +135,7 @@ class CampaignView:
         self.site_markers(screen,campaign,site_focus,links=True)
         from discoveries import SECRETS
         for key, node in campaign.nodes.items():
+            if not campaign.available(key):continue
             x, y = self.point(node.position)
             status = campaign.status(key)
             col = {"locked": (115, 110, 103), "open": (238, 190, 83), "complete": (82, 155, 123)}[status]
@@ -142,8 +153,15 @@ class CampaignView:
                 pygame.draw.circle(screen,(53,42,32),(x+14,y-14),7)
                 pygame.draw.circle(screen,(255,211,111),(x+14,y-14),5)
         self.site_markers(screen,campaign,site_focus)
+        focus=campaign.nodes[campaign.focus]
+        if site_focus is None and campaign.available(focus.id):
+            fx,fy=self.point(focus.position)
+            label=self.small.render(focus.short_name,True,(50,39,28))
+            lr=label.get_rect(midbottom=(fx,fy-22));lr.clamp_ip(self.rect.inflate(-15,-15))
+            pygame.draw.rect(screen,(235,215,171),lr.inflate(14,8),border_radius=5)
+            screen.blit(label,lr)
         # Números mantêm o mapa legível; nomes e detalhes ficam no painel.
-        legend = self.small.render("Oleakia • 786   |   Ouro: entreposto   •   Verde-azul: vilarejo",True,(56,44,32))
+        legend = self.small.render("Oleakia • 786   |   Loja: ouro   •   Vila: azul   •   Segredo: violeta",True,(56,44,32))
         pygame.draw.rect(screen,(232,211,168),(34,648,legend.get_width()+16,27),border_radius=5)
         screen.blit(legend,(42,653))
         panel = pygame.Rect(936, 84, 336, 600)
@@ -157,6 +175,8 @@ class CampaignView:
             site=SITE_BY_ID[site_focus]
             available=site.available(campaign)
             y=self._wrap(screen,site.name,x,164,304,self.heading,GOLD)
+            if self.reveal_site==site.id:
+                y=self._wrap(screen,"NOVA LOCALIDADE DESCOBERTA!",x,y+4,304,self.small,GOLD)
             y=self._wrap(screen,"Expedição secreta • desafio opcional" if site.bonus else "Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
             y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else f"Bloqueado • conclua a fase {site.anchor}",x,y+10,304,self.body,GOLD if available else (193,184,168))
             y=self._wrap(screen,("Local secreto descoberto. " if site.secret else "")+site.description,x,y+10,304)
@@ -167,7 +187,7 @@ class CampaignView:
                 e=BY_ID[site.id]
                 self._wrap(screen,"Concluída • pode revisitar" if e.completed(campaign) else "Explore e recupere o registro. Não altera a campanha principal.",x,y+12,304,self.small,GOLD)
             elif site.market:
-                self._wrap(screen,"Caminhe até o comerciante para negociar. I é o atalho de comércio.",x,y+12,304,self.small)
+                self._wrap(screen,"Caminhe até o comerciante para negociar. O é o atalho de comércio.",x,y+12,304,self.small)
             else:
                 self._wrap(screen,"Caminhe e converse com os moradores. Sem combate ou pontos de fase.",x,y+12,304,self.small)
             pygame.draw.rect(screen,(156,111,43) if available else (90,76,43),self.start_rect,border_radius=6)
@@ -188,13 +208,13 @@ class CampaignView:
         elif status == "complete":
             y = self._wrap(screen, f"Recorde: {campaign.records[node.id]} pontos", x, y+10, 304, self.small)
         if campaign.outgoing[node.id]:
-            exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id]]
-            y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)
+            exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id] if campaign.available(k)]
+            if exits:y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)
         if status!="locked" and any(s.stage==node.stage_id and s.known(campaign) and not s.explored(campaign) for s in SECRETS):
             y=self._wrap(screen,"Passagem opcional • consulte J / TAB",x,y+8,304,self.small,GOLD)
         if campaign.finished:
-            self._wrap(screen, "Arco concluído! A ilha de Nogard aguarda uma expansão. Explore as rotas restantes.", x, max(y+12, 507), 304, self.small, GOLD)
-        for index, (label,col) in enumerate((("Bloqueada",(115,110,103)),("Disponível",(238,190,83)),("Concluída",(82,155,123)))):
+            self._wrap(screen, "Campanha concluída! Explore as rotas restantes.", x, min(max(y+12, 495),510), 304, self.small, GOLD)
+        for index, (label,col) in enumerate((("Disponível",(238,190,83)),("Concluída",(82,155,123)))):
             xx = x + index*103
             pygame.draw.circle(screen,col,(xx+5,607),5)
             self._text(screen,label,(xx+13,598),self.small)

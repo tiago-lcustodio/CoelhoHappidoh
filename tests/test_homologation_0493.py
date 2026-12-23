@@ -53,13 +53,13 @@ class HomologationTests(unittest.TestCase):
                 p=Player(hero,0,0);l=Ladder(200,100,500,270)
                 platforms=[pygame.Rect(0,100,155,22),pygame.Rect(245,100,200,22)]
                 position(p,200,103);attach(p,l,platforms)
-                # W sozinho e A/D sozinho no topo não soltam.
-                for keys in ({pygame.K_w:True},{key:True},{pygame.K_w:True,pygame.K_a:True,pygame.K_d:True},{}):
+                # W sozinho mantém o topo; A/D sozinho desembarca.
+                for keys in ({pygame.K_w:True},{pygame.K_w:True,pygame.K_a:True,pygame.K_d:True},{}):
                     follow(p,1/60,defaultdict(bool,keys),platforms)
                     self.assertIs(p.attachment,l)
                     self.assertEqual(p.rect.midbottom,(200,100))
                     self.assertFalse(p.on_ground)
-                follow(p,1/60,defaultdict(bool,{pygame.K_w:True,key:True}),platforms)
+                follow(p,1/60,defaultdict(bool,{key:True}),platforms)
                 self.assertIsNone(p.attachment)
                 self.assertGreater(sign*(p.rect.centerx-200),0)
                 self.assertEqual(p.facing,sign)
@@ -77,7 +77,8 @@ class HomologationTests(unittest.TestCase):
             self.assertEqual(p.rect.midbottom,(200,100))
             follow(p,1/60,defaultdict(bool,{pygame.K_UP:True,pygame.K_RIGHT:True}),[right])
             self.assertIsNone(p.attachment)
-            self.assertTrue(p.on_ground)
+            self.assertFalse(p.on_ground)
+            self.assertEqual(p.vy,p.cfg["jump"])
 
     def test_ladder_jump_across_gap_all_heroes(self):
         for hero in CHAR_ORDER:

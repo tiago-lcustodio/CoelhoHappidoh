@@ -57,10 +57,11 @@ def select(inv,hero,slot,item):
     return True
 
 def enabled(inv,hero,g):
+    if g.id in inv.disabled_gear[hero]:return False
     for slot in ("primary","secondary"):
         if any(k==slot+"_style" for k,_ in g.profile):
-            chosen=inv.active.get(hero,{}).get(slot)
-            if chosen is not None:return chosen==g.id
+            chosen=inv.active.get(hero,{}).get(slot,choices(inv,hero,slot)[-1][0])
+            return chosen==g.id
     return True
 
 def bonuses(inv,hero):

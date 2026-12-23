@@ -117,7 +117,90 @@ class JournalView:
         pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
         self.text(screen,"ESC • Voltar",63,647,self.body,GOLD);self.draw_tab(screen,6)
 
-    def draw(self,screen,campaign,selected,discoveries=False):
+    def reset(self,stage=1):
+        self.category=0;self.stage_filter=0;self.status_filter=0;self.hero_filter=0;self.index=0
+
+    def filtered(self,c):
+        from journal_entries import entries,CATEGORIES
+        rows=entries(c)
+        stages=[0,*sorted({r.stage for r in rows})]
+        stage=stages[self.stage_filter%len(stages)]
+        hero=("",*c.story.party)[self.hero_filter%(len(c.story.party)+1)]
+        status=("", "active","ready","complete","known")[self.status_filter]
+        return [r for r in rows if (not self.category or r.category==CATEGORIES[self.category]) and
+                    (not stage or r.stage==stage) and (not hero or r.hero==hero) and (not status or r.status==status)]
+
+    def handle_key(self,key,c):
+        from journal_entries import CATEGORIES
+        if key==pygame.K_TAB:self.category=(self.category+1)%len(CATEGORIES);self.index=0
+        elif key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
+            self.stage_filter+=-1 if key in (pygame.K_LEFT,pygame.K_a) else 1;self.index=0
+        elif key==pygame.K_f:self.status_filter=(self.status_filter+1)%5;self.index=0
+        elif key==pygame.K_h:self.hero_filter+=1;self.index=0
+        elif key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
+            rows=self.filtered(c)
+            if rows:self.index=(self.index+(-1 if key in (pygame.K_UP,pygame.K_w) else 1))%len(rows)
+        elif key==pygame.K_RETURN:
+            rows=self.filtered(c)
+            if rows:
+                r=rows[self.index%len(rows)]
+                if r.kind=="local":c.tracked_stage=None if getattr(c,"tracked_stage",None)==r.stage else r.stage
+
+    def handle_click(self,pos,c):
+        if self.tab.collidepoint(pos):self.handle_key(pygame.K_TAB,c);return
+        for i,rect in enumerate(self.rows):
+            if rect.collidepoint(pos):
+                idx=self.index//5*5+i
+                if idx<len(self.filtered(c)):self.index=idx
+                return
+
+    def draw(self,screen,campaign,selected=1,discoveries=False):
+        from journal_entries import entries,CATEGORIES,STATUS
+        from stage_catalog import STAGE_BY_ID
+        from constants import CHARACTERS
+        if not hasattr(self,"category"):self.reset(selected)
+        c=campaign;screen.fill((20,26,34))
+        all_rows=entries(c);rows=self.filtered(c)
+        stages=[0,*sorted({r.stage for r in all_rows})]
+        stage=stages[self.stage_filter%len(stages)]
+        hero=("",*c.story.party)[self.hero_filter%(len(c.story.party)+1)]
+        status=("Todos","Em andamento","Retornar","Concluída","Encontrado")[self.status_filter]
+        self.text(screen,"Diário • Missões e descobertas",44,22,self.title,GOLD)
+        self.text(screen,f"TAB Tipo: {CATEGORIES[self.category]}   ← → Fase: {stage or 'Todas'}   F Estado: {status}   H Herói: {CHARACTERS[hero]['name'] if hero else 'Todos'}",44,76,self.body)
+        self.text(screen,f"{len(rows)} registros • ↑ ↓ navegar",44,105,self.small,GOLD)
+        if rows:
+            self.index%=len(rows)
+            start=self.index//5*5
+            for i,r in enumerate(rows[start:start+5]):
+                box=self.rows[i];active=start+i==self.index
+                pygame.draw.rect(screen,(43,53,62) if active else UI_BG,box,border_radius=8)
+                pygame.draw.rect(screen,GOLD if active else UI_BORDER,box,1,border_radius=8)
+                self.text(screen,f"Fase {r.stage} • {r.category}",box.x+10,box.y+8,self.small,GOLD)
+                self.wrap(screen,r.title,box.x+10,box.y+29,box.w-18,self.body)
+                self.text(screen,STATUS[r.status],box.x+10,box.bottom-18,self.small)
+            r=rows[self.index]
+            panel=pygame.Rect(508,130,728,480)
+            pygame.draw.rect(screen,UI_BG,panel,border_radius=9)
+            pygame.draw.rect(screen,UI_BORDER,panel,1,border_radius=9)
+            y=self.wrap(screen,r.title,530,148,680,self.head,GOLD)
+            y=self.wrap(screen,f"Fase {r.stage} • {STAGE_BY_ID[r.stage].name} • {STATUS[r.status]}",530,y+12,680,self.small)
+            if r.hero:y=self.wrap(screen,CHARACTERS[r.hero]["name"],530,y+5,680,self.small,GOLD)
+            for line in r.body.splitlines():y=self.wrap(screen,line,530,y+12,680,self.body)+2
+            if r.kind=="local":self.text(screen,"ENTER • "+("Desafixar" if getattr(c,"tracked_stage",None)==r.stage else "Fixar missão no HUD"),530,578,self.small,GOLD)
+            if r.kind=="map":
+                rects,doors,boxes,width=map_geometry(r.stage,c.seed_for_stage(r.stage),r.stage in c.legacy_stages)
+                lo=min(v[1] for v in rects);hi=max(v[1] for v in rects)
+                sx=640/width;sy=min(.17,200/max(1,hi-lo+100))
+                for x0,y0,w,h in rects:pygame.draw.rect(screen,(128,174,133),(542+int(x0*sx),350+int((y0-lo)*sy),max(1,int(w*sx)),3))
+                for x0,y0 in doors:pygame.draw.circle(screen,(85,180,204),(542+int(x0*sx),350+int((y0-lo)*sy)),3)
+                for x0,y0 in boxes:pygame.draw.circle(screen,GOLD,(542+int(x0*sx),350+int((y0-lo)*sy)),3)
+        else:self.text(screen,"Nenhum registro corresponde aos filtros.",44,155,self.body)
+        pygame.draw.rect(screen,(48,58,66),self.back,border_radius=6)
+        self.text(screen,"ESC/J • Voltar",63,647,self.body,GOLD)
+        pygame.draw.rect(screen,(48,58,66),self.tab,border_radius=6)
+        self.text(screen,"TAB • Alterar tipo",self.tab.x+12,self.tab.y+12,self.small,GOLD)
+
+    def draw_legacy(self,screen,campaign,selected,discoveries=False):
         if discoveries==6:
             self.draw_expeditions(screen,campaign)
             return

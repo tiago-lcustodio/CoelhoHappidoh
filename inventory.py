@@ -88,6 +88,8 @@ class Inventory:
         self.equipment = {hero: set() for hero in CHARACTERS}
         self._claimed = set()
         self.active = {}
+        self.acquired = {hero: set() for hero in CHARACTERS}
+        self.disabled_gear = {hero: set() for hero in CHARACTERS}
 
     def claimed(self, stage, event):
         return (stage, event) in self._claimed
@@ -116,8 +118,8 @@ class Inventory:
         if item is None or item.price<=0 or hero not in party or hero not in self.equipment:
             return False, "Artigo ou herói indisponível."
         previous = self.equipped_for(hero,item.stat) if item.stat else None
-        if previous and CATALOG[previous].bonus >= item.bonus:
-            return False, "Este herói já possui equipamento equivalente ou superior."
+        if item.stat and kind in self.owned_catalog(hero):
+            return False, "Este herói já possui este equipamento."
         price = item.price if price is None else price
         if type(price) is not int or price <= 0:
             return False, "Preço indisponível."
@@ -125,8 +127,8 @@ class Inventory:
             return False, "Moedas insuficientes."
         self.coins -= price
         if item.stat:
-            if previous:self.equipment[hero].remove(previous)
-            self.equipment[hero].add(kind)
+            self.acquired[hero].add(kind)
+            self.equip_catalog(hero,item.stat,kind)
         else:
             self.supplies[kind] += 1
         return True, "Equipado!" if item.stat else "Guardado na bolsa."
@@ -135,9 +137,9 @@ class Inventory:
         item=CATALOG.get(kind)
         if not item or not item.stat or hero not in party:return False
         previous=self.equipped_for(hero,item.stat)
-        if previous and CATALOG[previous].bonus>=item.bonus:return False
-        if previous:self.equipment[hero].remove(previous)
-        self.equipment[hero].add(kind)
+        if kind in self.owned_catalog(hero):return False
+        self.acquired[hero].add(kind)
+        if not previous or CATALOG[previous].bonus < item.bonus:self.equip_catalog(hero,item.stat,kind)
         return True
 
     def trade_scroll(self, price=REPORT_PRICE):
@@ -184,6 +186,17 @@ class Inventory:
 
     def mark(self, stage, event):
         self._claimed.add((stage,event))
+
+    def owned_catalog(self,hero):
+        return self.acquired[hero] | self.equipment[hero]
+
+    def equip_catalog(self,hero,stat,kind):
+        if hero not in self.equipment or stat not in {CATALOG[k].stat for k in EQUIPMENT}:return False
+        if kind is not None and (kind not in self.owned_catalog(hero) or CATALOG[kind].stat!=stat):return False
+        self.acquired[hero].update(self.equipment[hero])
+        self.equipment[hero].difference_update(k for k in tuple(self.equipment[hero]) if CATALOG[k].stat==stat)
+        if kind:self.equipment[hero].add(kind)
+        return True
 
     def equipped_for(self, hero, stat):
         return max((k for k in self.equipment[hero] if CATALOG[k].stat==stat),

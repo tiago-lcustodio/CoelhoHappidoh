@@ -29,10 +29,10 @@ class InventoryIntegration(unittest.TestCase):
         inv=g.campaign.inventory
         inv.collect(1,"reward","coin",200)
         g.state="MAP"
-        self.press(pygame.K_i)
+        self.press(pygame.K_o)
         self.assertEqual(g.state,"MAP")
         g.campaign.complete(g.campaign.start,100)
-        self.press(pygame.K_i)
+        self.press(pygame.K_o)
         self.assertEqual(g.state,"SHOP")
         self.press(pygame.K_DOWN)
         self.press(pygame.K_DOWN)

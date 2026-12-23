@@ -1,5 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.52.2)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.60.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.60.0 — Interfaces e exploração
+- I abre o inventário unificado, O abre comércio; J abre o diário filtrável e C mantém Jornada. Equipamentos adquiridos permanecem guardados ao trocar; compare atributos antes de equipar. Saves anteriores migram os equipamentos atualmente existentes.
+- Diário reúne missões recebidas, pistas, mapas, chaves e registros de lore; TAB filtra tipo, setas fase, F situação, H protagonista. ENTER fixa secundária local.
+- Mapa revela somente caminhos acessíveis; saídas alternativas anunciam o destino sem entrar automaticamente. Fase concluída permite reiniciar do começo ou acampamento central.
+- W+A/D salta lateralmente da escada em qualquer altura; A/D solta suavemente; A/D orienta o herói no cipó. NPCs de missões têm escala visual revisada.
 
 ## v0.52.2 — Salto direcional das escadas
 - W+A/D no topo desembarca suavemente sobre um apoio acessível ou salta para o lado livre se não houver apoio. W sozinho espera no topo. Espaço+A/D permite saltar voluntariamente de qualquer altura; A/D no meio mantém a soltura lateral. O salto usa os atributos do herói e a colisão normal.

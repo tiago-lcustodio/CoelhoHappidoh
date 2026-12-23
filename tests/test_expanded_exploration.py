@@ -50,7 +50,7 @@ class NetworkTests(unittest.TestCase):
             self.assertTrue(p.on_ground)
             self.assertTrue(attach(p,ladder,room["platforms"]))
             for _ in range(160):
-                self.step(p,room,pygame.K_w,pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a)
+                self.step(p,room,pygame.K_w if p.rect.bottom>ladder.top else (pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a))
                 if p.attachment is None:break
             self.assertEqual(p.rect.bottom,ladder.top)
             self.assertTrue(p.on_ground)

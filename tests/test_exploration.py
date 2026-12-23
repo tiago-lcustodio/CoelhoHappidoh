@@ -33,7 +33,7 @@ class ExplorationTests(unittest.TestCase):
                         position(p,ladder.x,ladder.bottom)
                         self.assertTrue(attach(p, ladder, level["platforms"]))
                         for _ in range(max(60,round((ladder.bottom-ladder.top)*60/220)+12)):
-                            self.tick(p,level,pygame.K_w,pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a)
+                            self.tick(p,level,pygame.K_w if p.rect.bottom>ladder.top else (pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a))
                             if p.attachment is None:break
                         self.assertTrue(p.on_ground)
                         self.assertEqual(p.rect.bottom,ladder.top)
@@ -77,7 +77,7 @@ class ExplorationTests(unittest.TestCase):
             p.on_ground=True
             self.assertTrue(contextual_attach(p,level,up=True))
             for _ in range(60):
-                self.tick(p,level,pygame.K_w,pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a)
+                self.tick(p,level,pygame.K_w if p.rect.bottom>ladder.top else (pygame.K_d if ladder.landing_x>ladder.x else pygame.K_a))
                 if p.attachment is None:break
             self.assertEqual(p.rect.bottom,ladder.top)
             self.assertFalse(contextual_attach(p,level,up=True))

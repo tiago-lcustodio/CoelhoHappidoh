@@ -49,6 +49,7 @@ class CampaignIntegration(unittest.TestCase):
         self.g.campaign.focus = node
         self.press(pygame.K_RETURN)
         scene = self.drain_dialogue()
+        if self.g.state=="REVISIT":self.press(pygame.K_1)
         self.assertEqual(self.g.state,"SELECT")
         if hero:
             self.g.selected_char_idx = CHAR_ORDER.index(hero)

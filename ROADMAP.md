@@ -326,3 +326,343 @@ como introdução progressiva, sem antecipar ao jogador todo o conteúdo.
 - Campanha expandida para 30 fases, com percurso mínimo de 26. Fases 26–30 têm perfis de relevo próprios, perigos combinados e novas missões, três acessórios exclusivos e dois chefes.
 - O verdadeiro encerramento ocorre na cidadela; a antiga conclusão costeira é migrada sem apagar conquistas. Quadro de detalhe no atlas, crônica de seis setores, novas partituras e epílogo.
 - Homologação manual das 30 fases e calibração de dificuldade continuam como próximos passos. Personagens secretos, variações adicionais de travessia e refinamentos de conteúdo são backlog, não requisitos para concluir a campanha.
+
+## Backlog pós-homologação — identidade física dos nogards (pendente)
+- Ampliar a heterogeneidade de estatura e constituição física dos nogards,
+  mantendo os exemplares atuais e introduzindo indivíduos mais altos e/ou
+  robustos entre eles, inclusive dentro da mesma classe de inimigo. A
+  diversidade de alturas associada às diferentes populações/etnias de Nogard
+  é proposta de lore a ser consolidada pelo autor de Virtude; não pressupor
+  medidas fixas nem vincular estatura a um papel militar obrigatório.
+- Preservar as proporções homologadas de Happidoh, Forty e Form e a escala
+  dos cenários. Ajustar, quando necessário, silhuetas, caixas de colisão,
+  âncoras dos pés, animações, alcance dos golpes e legibilidade dos inimigos
+  de maior porte; testar combate com os três heróis, incluindo disparos do
+  arco, passagens estreitas e desempenho. Não alterar a dificuldade apenas
+  pela aparência; introduzir variantes gradualmente sem substituir todos os
+  nogards atuais. Reservar para uma entrega posterior à homologação vigente.
+
+## Backlog rumo à 1.0 — homologação jogada até a fase 6 (pendente)
+Avaliação do jogador: identidade e diferenças dos três protagonistas,
+progressão das fases, desafios, inimigos, exploração opcional, atmosfera e
+gameplay aprovados até este ponto. Preservar esses aspectos e evitar
+reconstruções desnecessárias. Consolidar com os apontamentos das fases
+seguintes antes de decidir versões e agrupar deploys. Todos os itens abaixo
+são propostas pendentes; não são alterações já implementadas.
+
+### A. Diário, informações e inventário
+- Unificar e tornar didático o Diário (J): abas/filtros por fase, tipo de
+  conteúdo (principal, secundária, jornada pessoal, pista/dica, lore), herói
+  e estado da missão. Exibir objetivo atual, próximo passo, NPC/local,
+  pista de retorno e histórico de conclusões de maneira clara; não revelar
+  conteúdo ainda não descoberto. Evitar informações duplicadas e menus
+  confusos. Manter C para Jornada e J para Diário.
+- Padronizar a interface de inventário (I) em todos os contextos permitidos:
+  fase, vila, acampamento, mapa, etc. Apresentar protagonista, slots reais,
+  equipamentos em uso e itens guardados/adquiridos. Permitir equipar e
+  desequipar armas, armaduras e acessórios compatíveis, incluindo a escolha
+  do herói quando aplicável; comparar atributos, benefícios, desvantagens
+  e efeitos do item atual com o candidato. Persistir mudanças e preservar
+  controles, pausa segura e regras de classe. Separar comércio em outro
+  atalho/contexto sem conflito (I exclusivamente inventário, C e J mantidos).
+- Dar relevância aos documentos: ordens militares, pergaminhos de lore e
+  afins devem ser objetos legíveis, com conteúdo próprio, contexto,
+  informações estratégicas, pistas e eventualmente missões. Permitir abrir
+  o documento a partir do inventário/Diário; registrar descobertas sem
+  spoilers e distinguir lore, pista e missão sem obrigar todo texto a
+  virar uma quest. Melhorar identificação das chaves na coleta e no
+  inventário (nome, ícone, fase/origem e finalidade conhecida, sem entregar
+  segredos que o jogador ainda não descobriu).
+
+### B. Mapa, saídas alternativas e revisitação
+- Dar identidade ao mapa principal, geografia e marcos coerentes com
+  Virtude; revelar nós de fases progressivamente ao concluir/descobrir
+  a rota anterior pertinente. Não representar fases ainda desconhecidas
+  como ícones bloqueados/cinzentos; localidades secretas só aparecem após
+  sua descoberta real. Diferenciar visualmente vilas, entrepostos, fases
+  e destinos secretos descobertos; distinguir descoberta/conclusão sem
+  depender apenas da cor. Preservar ramificações e saves.
+- Ligar cada local secreto diretamente à sua fase de origem no mapa, com
+  acesso normal e permanente. Ao concluir pela saída alternativa, voltar
+  ao mapa, destacar/anunciar o novo nó e permitir que o jogador escolha
+  visitá-lo; não carregar automaticamente o destino. Manter requisito
+  de chave/desafio, confirmação, progressão principal independente e
+  ausência de recompensas duplicadas.
+- Revisitar fase cujo percurso principal foi concluído oferecendo escolha
+  explícita entre início e ponto intermediário/checkpoint seguro. Garantir
+  acesso às áreas anteriores quando necessário e persistência de itens,
+  missões, chaves, segredos e conquistas já obtidas; não liberar esse atalho
+  em uma primeira passagem.
+
+### C. Economia, recursos, equipamento e balanceamento
+- Até a fase 6 o jogador relata excesso de kits de curativo e ouro e nenhum
+  uso necessário de item de stamina. Auditar aquisição, estoques, gastos
+  e uso por etapa, herói e dificuldade. Reequilibrar recompensas, drops e
+  disponibilidade de cura sem prejudicar a introdução nem invalidar saves.
+  Tornar o uso de stamina relevante por meio de desafios e habilidades,
+  sem impor consumo artificial de poções.
+- Ampliar utilidade de ouro e materiais além de acumulá-los/revendê-los.
+  Avaliar oficinas e aprimoramento de equipamento, fabricação/reparos
+  contextuais, serviços de NPCs, mapas e informações, receitas e
+  mercadorias regionais, e consumíveis diferenciados. Propostas a validar:
+  evitar moagem obrigatória, inflação e sistemas redundantes; dar
+  escolhas reais de investimento em equipamentos com prós/contras.
+  O inventário deve tornar essas escolhas inteligíveis.
+
+### D. Controle, cooperação e escala dos personagens
+- Escadas: em qualquer altura, A ou D sozinho promove saída lateral sutil
+  (queda se não houver apoio); W+A ou W+D promove salto ativo na direção
+  escolhida, inclusive no topo e na ausência de plataforma adjacente.
+  Manter W/S para subir/descer; avaliar regra em toda a extensão da escada,
+  sem regressão de colisão, animação, reentrada, galerias e todos os heróis.
+- Cipós: permitir virar para esquerda/direita com A ou D durante a
+  suspensão sem automaticamente saltar ou soltar; manter comando de
+  salto/desembarque separado. Testar alcance e animação.
+- Apoios 3/4: revisar em conjunto com o jogador antes de implementar;
+  utilidade atual percebida como baixa. Explorar papéis distintos de
+  apoio por classe, benefícios situacionais claros, sinalização e limites
+  equilibrados; não criar companheiros autônomos permanentes nem
+  obrigar uso de apoio para o caminho principal.
+- Corrigir a escala visual dos NPCs de missões (ativação de fontes e
+  semelhantes), percebidos como muito pequenos comparados aos demais.
+  Respeitar biotipos e diferenças legítimas da lore, com referências de
+  escala e âncoras dos pés consistentes. Articular com o backlog de
+  heterogeneidade dos nogards sem alterar o tamanho dos três heróis.
+
+### E. Mundo, narrativa e role-play
+- Vilas: interiores acessíveis em casas selecionadas, com moradores,
+  diálogos, objetos, comércio/ofícios e missões contextualizados.
+  Variar ambientes em vez de tornar todas as casas cópias ou obrigatórias.
+- Aprofundar jornadas individuais de Happidoh, Forty e Form: NPCs
+  relevantes, arcos narrativos encadeados, escolhas, acontecimentos e
+  recompensas com significado pessoal. Ao encontrar um NPC de trajetória
+  individual com outro herói ativo, permitir participação do protagonista
+  correspondente em cena/diálogo do grupo, sem forçar troca de herói
+  jogável; respeitar recrutamento e estado narrativo (não fazer aparecer
+  quem ainda não entrou no grupo).
+- Diálogos com opções nas conversas entre membros do grupo e com NPCs,
+  oferecendo perguntas, respostas, decisões e caminhos de investigação;
+  distinguir diálogos informativos de decisões com consequências reais.
+  Persistir escolhas relevantes, permitir ler dicas/lore posteriormente e
+  evitar softlocks ou falsas escolhas. Usar respostas naturais, não
+  transformar interações triviais em menus excessivos.
+
+### F. Progressão dos protagonistas e segredos
+- Criar habilidades desbloqueáveis por herói, incluindo salto triplo de
+  Happidoh; definir equivalentes próprios de Forty e Form, distintos e
+  coerentes com suas classes. Introduzir uma habilidade ultimate exclusiva
+  por protagonista, obtida por descoberta/prova em local realmente oculto
+  (fase secreta ou equivalente), com pistas e efeitos significativos.
+  Não revelar antecipadamente o segredo no menu/Diário; garantir que
+  revisitas, rotas opcionais e saves funcionem e o caminho principal
+  permaneça possível sem esses poderes.
+- Dois personagens secretos propostos pelo autor: uma oleake feminina
+  original e Liana Meywood. A participação secreta de Liana no auxílio
+  aos oleakes será incorporada à lore pelo autor; validar cronologia,
+  motivação, biotipo, identidade e consequências narrativas antes de
+  criar o arco de recrutamento. Definir perfil e classe da oleake feminina
+  sem pressupor nome/personagem existente. Desenvolver requisitos
+  secretos, habilidades, equipamento, retratos/sprites, animações,
+  diálogos, seleção, persistência, equilíbrio e acesso às fases,
+  preservando protagonismo do trio original. Considerar desbloqueios
+  tardios e conteúdo opcional, não substitutos necessários do trio.
+
+- Espada de nível máximo de Forty: permitir bloquear/interceptar projéteis
+  inimigos com o golpe da espada (defesa ofensiva dependente da execução
+  e do timing), distinta da defesa convencional com escudo. Definir quais
+  projéteis podem ser neutralizados, incluindo exceções para ataques
+  especiais de chefes; testar colisões, animação, feedback e equilíbrio.
+- Proposta narrativa de Liana Meywood (a lapidar com o autor): passagem
+  por Oleakia em 786, durante o intervalo das investigações das Guias
+  Partidas (785–787), colaboração não oficial com os três oleakes em
+  reconhecimento, exploração e resgate. Preservar os papéis do trio
+  original e a cronologia de Virtude; revelar a presença por pistas e
+  recrutamento secreto opcional, sem antecipar a identidade no Diário.
+
+- Liana Meywood deve representar a excelência em arquearia: ao recrutá-la,
+  a evolução qualitativa no manejo do arco deve ser imediatamente perceptível
+  (precisão, alcance, cadência/fluidez e técnicas avançadas exclusivas).
+  Avaliar disparos especializados, mira em múltiplos ângulos e interação
+  tática com projéteis conforme a classe ranger e o equilíbrio. Happidoh
+  continua competente com arco e mantém identidade própria de aventureiro
+  ágil, acrobático e versátil, com vantagens de mobilidade e exploração;
+  não torná-lo obsoleto. Definir técnicas e atributos após teste dos dois
+  heróis; tratar Liana como recompensa secreta de domínio da arquearia,
+  não como requisito de progressão nem solução automática de todo combate.
+
+- **Segredos de recrutamento — propostas aprovadas para aprofundamento**
+  (inspiração em princípios dos RPGs/plataformas clássicos de SNES, sem
+  reproduzir personagens, cenários ou desafios de outros jogos):
+  - Oleake feminina: preferência por classe artífice/inventora, exploradora
+    de ruínas e especialista em mecanismos, ferramentas, armadilhas,
+    bombas de fumaça e gancho; avaliar ladina, lanceira ou druida como
+    alternativas antes de fixar identidade. Aproveitar materiais encontrados
+    na campanha e diferenciar engenharia de magia, força e acrobacia.
+    Janela de recrutamento sugerida: fases 8–12. Introduzir fragmentos de
+    mecanismo em fases distintas, NPC que reconheça o trabalho de uma
+    inventora desaparecida, saída alternativa que revele oficina oculta
+    no mapa, exploração e resolução de mecanismos, resgate ou auxílio
+    para restaurar a oficina; então desbloquear a protagonista.
+  - Liana Meywood: janela sugerida 15–20, investigação da misteriosa
+    arqueira estrangeira. Relatos de moradores, flechas élficas, vestígios
+    de acampamento e documentos revelam pistas graduais; uma passagem
+    secreta abre refúgio florestal no mapa. Encontrar Liana e colaborar
+    numa missão ligada às Guias Partidas, obtendo sua confiança e o
+    recrutamento opcional. Manter arquearia de excelência, com técnicas
+    exclusivas, sem prejudicar Happidoh: valorizar a capacidade dele de
+    disparar durante saltos, a acrobacia, a exploração e a versatilidade.
+  - Dar a cada recrutamento identidade própria: resolução de mecanismos
+    e resgate versus investigação, diálogo e confiança. Não anunciar
+    personagens ainda desconhecidos por vagas vazias, listas bloqueadas
+    ou spoilers; mostrar pistas apenas quando encontradas. Segredos
+    desafiadores e recuperáveis por revisitas, sem exigir reiniciar
+    campanha por diálogo ou item perdido; persistir descobertas,
+    recrutamento e acesso ao mapa. Cronologia, locais, nomes, habilidades
+    e sequência exata ainda sujeitos a lapidação e validação autoral.
+
+### G. Música e identidade audiovisual
+- Ampliar a variedade de trilhas por tipo/identidade de fase e situação,
+  incluindo conclusão de fase, descoberta de segredo, combate de chefe,
+  exploração subterrânea, vilas e entrepostos e contextos marítimos.
+  Usar composições próprias, motivos recorrentes e transições/jingles
+  naturais; preservar sistema adaptativo e orçamento de áudio/performance.
+  Auditar seleção de trilhas e estados atuais antes de criar faixas
+  redundantes. Distinguir encerramento principal de descoberta alternativa.
+
+- Construir uma progressão de atmosfera ao longo das 30 fases, em três
+  patamares (referência flexível: 1–10, 11–20, 21–30). Primeiro arco:
+  descoberta, aventura e leveza, com música mais aberta e otimista.
+  Segundo: incerteza e escalada do conflito, maior tensão harmônica e
+  rítmica, sinais narrativos e ambientais da crise. Terceiro: aproximação
+  de Nogard, urgência, perigo e clímax, com tensão mais acentuada na
+  ilha (26–30). Priorizar música; complementar com paleta/iluminação,
+  clima, ambiência sonora, cenário, diálogos e acontecimentos conforme
+  bioma e narrativa. Fazer transições graduais, preservar a identidade
+  de cada fase e momentos de respiro (vilas, acampamentos, descobertas),
+  sem confundir atmosfera com escurecimento indiscriminado ou dificuldade.
+  Garantir legibilidade, desempenho e consistência do áudio adaptativo.
+
+### H. Reforço da homologação até a fase 10 — fases, dificuldade e crafting
+- Aumentar para alta a extrema a diversidade estrutural entre fases
+  (especialmente 1–10, onde persistem semelhanças), preservando a introdução
+  progressiva de complexidade. Variar arquiteturas completas, não apenas
+  decorar ou trocar a ordem dos mesmos módulos: direção do percurso,
+  proporção horizontal/vertical, perfis de subida/descida, redes de
+  galerias, rotas aéreas/subterrâneas, abismos, travessias e distribuição
+  de inimigos, segredos e pontos de interesse no começo, meio e fim.
+  Dar identidade própria a cada fase conforme bioma e trama. Validar
+  diferenças estruturais e navegabilidade com os três heróis e sementes,
+  sem exigir habilidades ainda bloqueadas no percurso principal.
+- Recalibrar a curva de dificuldade: o jogador relata que a fase 10
+  ainda tem dificuldade próxima à fase 1. Criar uma escalada perceptível
+  já no primeiro arco, considerando habilidades/equipamentos adquiridos,
+  recursos acumulados, inimigos, composição de encontros, obstáculos,
+  precisão de travessia e chefes. Não elevar somente HP e dano; introduzir
+  desafios progressivamente, testar por protagonista e preservar fases
+  iniciais acessíveis, momentos de respiro e justiça dos perigos.
+- Dar possibilidades de upgrade a todos os equipamentos e itens
+  aprimoráveis, abrangendo todas as armas, armaduras e acessórios de
+  cada herói, inclusive os obtidos cedo e os raros/secretos. Definir
+  níveis, custos, atributos/efeitos, limites e opções por tipo de item;
+  avaliar variantes/receitas aprimoradas para consumíveis sem tratar
+  chaves ou documentos de lore como equipamento. Exibir comparativos e
+  efeitos na interface de inventário, persistir melhorias e evitar
+  que um equipamento domine todas as alternativas.
+- Implementar crafting simples e integrado à economia: receitas claras
+  em oficinas/vilas/entrepostos, combinando materiais encontrados e
+  ouro para fabricar e aprimorar equipamentos/itens úteis. A coleta
+  deve ter finalidade além da revenda e os gastos devem reduzir a
+  acumulação excessiva de ouro. Distinguir materiais, mercadorias e
+  consumíveis; manter venda opcional, proteger materiais de missão e
+  evitar grind obrigatório. Validar preços, disponibilidade de receitas,
+  progressão, migração de saves e mitigação de duplicações; reavaliar
+  entrada de moeda/curativos em conjunto com a curva de dificuldade.
+
+- Nas fases marítimas do canal/estreito de Nogard, introduzir navios
+  inimigos ao fundo que disparam projéteis em direção às plataformas
+  percorridas pelo herói. Transformar parte do cenário em ameaça ativa,
+  com aviso visual/sonoro antes do impacto, trajetória legível, cadência
+  variável, áreas seguras e possibilidade de esquiva pelos protagonistas.
+  Introduzir isoladamente e combinar gradualmente com travessias e
+  inimigos de convés; respeitar a ambientação naval e armamentos da lore,
+  evitar impactos inevitáveis, preservar câmera, colisões e desempenho.
+
+- Reforçar a identidade de fortaleza das fases 26–30 na ilha de Nogard:
+  muralhas, torres defensivas, bastiões, pontes levadiças, portões, fossos,
+  galerias militares, postos de guarda e posições elevadas de disparo.
+  Integrar projéteis de defensores e armas de cerco coerentes com a lore,
+  patrulhas e armadilhas arquitetônicas ao percurso e à escalada de
+  tensão. Variar as estruturas e desafios entre as cinco fases; reservar
+  a cidadela para o clímax. Sinalizar ameaças, oferecer rotas e cobertura
+  úteis, preservar exploração, legibilidade e travessia justa.
+- Nas fases de castelos e fortalezas, especialmente na ilha de Nogard,
+  fazer várias fases predominantemente internas/fechadas em contraste
+  com as fases abertas: corredores, salões, masmorras, escadarias internas,
+  torres, poços, passagens entre andares e câmaras interligadas. Projetar
+  obstáculos próprios (tetos baixos/esmagadores, portões temporizados,
+  mecanismos, armadilhas de piso/parede, plataformas internas, projéteis
+  de defensores em corredores, passagens ocultas e espaços estreitos).
+  Alternar interiores com pátios e muralhas quando conveniente, variar
+  arquitetura e iluminação, manter visibilidade do herói e câmera
+  adequada, rotas acessíveis e sinalização justa; não limitar a mudança
+  à troca de fundo. Preservar identidade e progressão de cada fortaleza.
+- Complemento à diversidade física dos nogards: introduzir indivíduos
+  de porte muito maior, sobretudo da metade da campanha em diante,
+  incluindo alguns com estatura corporal próxima ao dobro da dos oleakes
+  (comparável à de uma pessoa adulta de estatura normal/alta, conforme
+  futura definição de lore). Manter os nogards atuais e portes
+  intermediários, sem tornar todos gigantes nem confundir orelhas com
+  estatura corporal. Adaptar arte, animação, hitbox, alcance, espaço de
+  navegação, telegráficos de ataque e balanceamento; testar especialmente
+  combate contra alvos altos e coexistência com unidades menores.
+  Diferenciar porte físico de classe ou etnia obrigatória; respeitar
+  variação individual. A proporção exata será homologada visualmente.
+
+## 0.60.0 — Interfaces, controles e exploração
+- Diário unificado e filtrável; inventário com comparação, seleção e armazenamento de equipamentos, comércio separado (O); chaves e registros de lore identificados.
+- Mapa com revelação progressiva e saídas alternativas destacadas, revisitação por início/acampamento, controle de escadas/cipós e escala de NPCs. Homologação jogada pendente.
+- As entregas 0.70–1.0 permanecem no backlog.
+
+### Proposta consolidada pós-homologação — v0.52.2 até 1.0
+Quatro entregas de desenvolvimento, seguidas de publicação da 1.0
+após homologação integral. Versões-alvo propostas, ainda sujeitas à
+aprovação; agrupar alterações em dev/main e corrigir regressões antes
+de avançar, sem criar um deploy para cada item.
+
+| Entrega | Versão-alvo | Escopo |
+| --- | --- | --- |
+| 1 | 0.60.0 | Base de RPG e usabilidade: Diário, documentos, chaves, inventário unificado, comparativos, comandos I/J/C/comércio, mapa revelado progressivamente, saídas alternativas, revisitação por checkpoint, escadas/cipós, escala dos NPCs. |
+| 2 | 0.70.0 | Economia, crafting simples e upgrades de todos os equipamentos/itens aprimoráveis, equilíbrio de ouro/curativos/stamina, habilidades desbloqueáveis e ultimates do trio, espada máxima de Forty, avaliação compartilhada dos apoios 3/4. |
+| 3 | 0.80.0 | Identidade das 30 fases: variância estrutural alta a extrema, curva crescente de dificuldade, nogards de portes diversos (alguns até cerca de 2x a estatura corporal dos oleakes), navios do fundo como ameaças, fortalezas e interiores, desafios e chefes, progressão de atmosfera e maior diversidade musical. Rebalancear em função dos equipamentos e poderes da entrega 2. |
+| 4 | 0.90.0 | RPG narrativo e segredos: casas acessíveis, NPCs, jornadas pessoais profundas e participação do grupo, opções de diálogo, recrutamentos opcionais da oleake e Liana, habilidades/arte/equipamento/ultimate e balanceamento das novas personagens, pistas, missões e segredos sem spoilers, integração com os cenários, mapa e economia. |
+| Final | 1.0.0 | Homologação final das 30 fases, expedições opcionais, todos os personagens, rotas e escolhas, dificuldade, saves, performance, áudio, acessibilidade/legibilidade, interface, correções e polimento. Sem grandes sistemas novos nesta publicação. |
+
+Preservar os aspectos já aprovados da versão 0.52.2, incluindo biotipos,
+movimentos, exploração opcional, verticalidade e identidade do trio.
+Reavaliar itens de ciclos anteriores apenas quando faltarem ou houver
+regressões, não reimplementar indiscriminadamente. Os novos poderes e
+personagens secretos devem permanecer opcionais e não tornar obsoletos
+os heróis originais. Definir aquisição/efeitos de ultimates e segredos de
+modo coordenado com as fases antes das entregas 3 e 4; testar novamente
+as fases e a economia após adicionar os novos personagens. A
+reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
+
+## Fechamento da 1.0 — reconciliação canônica com a Virtude Wikia (pendente)
+- Depois de concluir e homologar o jogo, auditar integralmente a campanha
+  1.0 e comparar sua narrativa, diálogos, documentos, localidades, missões
+  e personagens com a versão vigente da Virtude Wikia e o Registro Geral.
+  Elaborar um dossiê de contribuições do jogo à lore: separar fatos já
+  canônicos, lacunas preenchidas pelo jogo, propostas novas, divergências
+  e abstrações exclusivamente de gameplay.
+- Para cada contribuição candidata, registrar ano/período, personagens,
+  região, evento, fonte no jogo (fase, diálogo, missão ou documento),
+  ficha/artigo correspondente na Wikia, implicações de continuidade e
+  texto sugerido para incorporação. Incluir, entre outros, participação
+  de Liana Meywood em 786, nova oleake secreta (se implementada), jornadas
+  do trio, NPCs, localidades/rotas secretas, eventos da Crise Naval,
+  artefatos e documentos, costumes e diversidade física das populações.
+- Submeter as contribuições à validação autoral antes de atualizar a
+  Wikia, cronologia, biografias, geografia e Registro Geral; distinguir
+  desfechos canônicos de opções de jogador e conteúdo não narrativo.
+  Preservar o protagonismo de Happidoh, Forty e Form e não converter
+  automaticamente todas as mecânicas ou segredos em fatos históricos.

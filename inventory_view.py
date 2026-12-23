@@ -54,8 +54,8 @@ class InventoryView:
             y = 165 + (i//3)*30
             screen.blit(item_symbol(kind,30),(x,y))
             self.label(screen,f"{count} • {name}",(x+33,y+7),WHITE,self.small)
-        keys=sum(inv.has_key(stage) for stage in range(1,21))
-        charts=sum(inv.has_chart(stage) for stage in range(1,21))
+        keys=sum(inv.has_key(stage) for stage in range(1,31))
+        charts=sum(inv.has_chart(stage) for stage in range(1,31))
         self.label(screen,f"Chaves: {keys}  •  Croquis: {charts} (pistas no diário J)",(57,258),GOLD,self.small)
         pygame.draw.line(screen,UI_BORDER,(57,276),(598,276))
         for rect, symbol in ((self.left_rect,"‹"),(self.right_rect,"›")):
@@ -95,8 +95,8 @@ class InventoryView:
                 previous=inv.equipped_for(hero,item.stat) if item.stat else None
                 from expeditions import price as expedition_price
                 price_value=expedition_price(campaign,self.site,kind,self.market.price(kind))
-                owned=bool(previous and CATALOG[previous].bonus>=item.bonus)
-                price="Equipado" if previous==kind else "Já superado" if owned else f"{price_value} moedas"
+                owned=kind in inv.owned_catalog(hero)
+                price="Equipado" if previous==kind else "Na bolsa" if owned else f"{price_value} moedas"
                 color=(149,213,173) if owned else GOLD if inv.coins>=price_value else (153,153,153)
                 if previous and not owned:detail += " • substitui atual"
             screen.blit(item_symbol(icon,35),(rect.x+8,rect.y+5))

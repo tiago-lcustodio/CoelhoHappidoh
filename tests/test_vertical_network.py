@@ -41,7 +41,7 @@ class VerticalNetworkTests(unittest.TestCase):
                         self.assertEqual(p.rect.bottom,l.bottom)
                         self.assertTrue(contextual_attach(p,level,up=True))
                         for _ in range(round((l.bottom-l.top)*60/220)+15):
-                            self.step(p,level,pygame.K_w,pygame.K_d if l.landing_x>l.x else pygame.K_a)
+                            self.step(p,level,pygame.K_w if p.rect.bottom>l.top else (pygame.K_d if l.landing_x>l.x else pygame.K_a))
                             if p.on_ground:break
                         self.assertEqual(p.rect.bottom,l.top)
                         self.assertTrue(p.on_ground)
@@ -107,7 +107,9 @@ class VerticalNetworkTests(unittest.TestCase):
                     self.assertTrue(g.interact_exploration())
                     self.assertEqual(g.state,"EXIT_CONFIRM")
                     g.state="PLAY";self.assertTrue(g.discover_exit(out,confirmed=True))
-                    self.assertEqual(g.state,"SETTLEMENT")
+                    self.assertEqual(g.state,"MAP")
+                    self.assertEqual(g.site_focus,site.id)
+                    self.assertTrue(g.enter_map_node())
                     self.assertEqual(g.street.site.id,site.id)
                     self.assertEqual(g.campaign.completed,completed)
                     g.settlement_view.draw(g.screen,g.street,"happidoh",g.campaign,0)

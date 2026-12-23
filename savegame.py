@@ -35,7 +35,8 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
-                      "active":i.active,"claimed":sorted(i._claimed)},
+                      "active":i.active,"acquired":{h:sorted(i.owned_catalog(h)) for h in CHARACTERS},
+                      "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"claimed":sorted(i._claimed)},
         "journal": {"tracked":getattr(campaign,"tracked_stage",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
         "journey":asdict(campaign.journey),
@@ -109,7 +110,11 @@ def restore(data):
     if any(len({CATALOG[k].stat for k in gear})!=len(gear) for gear in inv.equipment.values()):
         raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
-    from hero_gear import select
+    from hero_gear import select,owned
+    inv.acquired={h:subset(v,EQUIPMENT) for h,v in exact_keys(i.get("acquired",i["equipment"]),CHARACTERS).items()}
+    if any(not inv.equipment[h]<=inv.acquired[h] for h in CHARACTERS):raise ValueError("Equipamento não adquirido.")
+    disabled=i.get("disabled_gear",{h:[] for h in CHARACTERS})
+    inv.disabled_gear={h:subset(v,{g.id for g in owned(inv,h) if not g.profile}) for h,v in exact_keys(disabled,CHARACTERS).items()}
     active=i.get("active",{})
     if not isinstance(active,dict):raise ValueError("Seleção inválida.")
     for hero,slots in active.items():

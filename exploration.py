@@ -221,6 +221,7 @@ def follow(p,dt,keys,platforms,sounds=None):
     if obj is None:return False
     if isinstance(obj,Vine):
         direction=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
+        if direction:p.facing=direction
         obj.phase=(obj.phase+direction*math.cos(obj.phase)*dt*.65)%math.tau
         x,y=obj.tip()
         feet=y+p.STAND_H-12
@@ -228,39 +229,32 @@ def follow(p,dt,keys,platforms,sounds=None):
     else:
         lateral=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
         up=bool(keys[pygame.K_w] or keys[pygame.K_UP])
-        if lateral and not up and p.rect.bottom>obj.top:
-            # Um passo lateral só é permitido quando não há parede imediata.
-            test=p.rect.move(lateral*max(6,round(p.cfg["speed"])),0)
-            if not any(test.colliderect(r) for r in platforms):
-                release(p)
-                p.facing=lateral
-                p.vx=lateral*p.cfg["speed"]
-                position(p,test.centerx,test.bottom)
-                return True
+        if lateral:
+            if up:
+                step=max(6,round(p.cfg["speed"]))
+                rise=max(1,round(-p.cfg["jump"]))
+                horizontal=p.rect.move(lateral*step,0)
+                clearance=p.rect.union(horizontal).union(horizontal.move(0,-rise))
+                if clearance.left>=0 and not any(clearance.colliderect(r) for r in platforms):
+                    release(p,True,lateral)
+                    if sounds is not None:sounds.play("jump")
+                    return True
+            else:
+                landing=ladder_landing(p,obj,lateral,platforms) if p.rect.bottom<=obj.top else None
+                test=p.rect.move(lateral*max(6,round(p.cfg["speed"])),0)
+                if landing is not None:test.midbottom=(landing,obj.top)
+                if test.left>=0 and not any(test.colliderect(r) for r in platforms):
+                    release(p)
+                    p.facing=lateral
+                    p.vx=lateral*p.cfg["speed"]
+                    position(p,test.centerx,test.bottom)
+                    if landing is not None:p.on_ground=True;p.vy=0;p.jumps_left=p.cfg["max_jumps"]
+                    return True
         direction=int(bool(keys[pygame.K_s] or keys[pygame.K_DOWN]))-int(bool(keys[pygame.K_w] or keys[pygame.K_UP]))
         x=obj.x
         feet=max(obj.top,min(obj.bottom,p.rect.bottom+direction*220*dt))
         state="climb"
         top_exit=direction<0 and feet<=obj.top
-        if top_exit and lateral:
-            landing=ladder_landing(p,obj,lateral,platforms)
-            if landing is not None:
-                x=landing
-                p.facing=lateral
-            else:
-                # Sem apoio neste lado: salto voluntário, sem atravessar a
-                # parede nem desprender o herói contra um teto imediato.
-                body=pygame.Rect(0,0,p.rect.width,p.STAND_H)
-                body.midbottom=(obj.x,obj.top)
-                step=max(6,round(p.cfg["speed"]))
-                rise=max(1,round(-p.cfg["jump"]))
-                horizontal=body.move(lateral*step,0)
-                clearance=body.union(horizontal).union(horizontal.move(0,-rise))
-                if clearance.left>=0 and not any(clearance.colliderect(r) for r in platforms):
-                    position(p,obj.x,obj.top)
-                    release(p,True,lateral)
-                    if sounds is not None:sounds.play("jump")
-                    return True
         if (direction>0 and feet>=obj.bottom) or (top_exit and x!=obj.x):
             test=pygame.Rect(0,0,p.rect.width,p.STAND_H);test.midbottom=(round(x),round(feet))
             if not any(test.colliderect(r) for r in platforms):
