@@ -18,24 +18,27 @@ REGIONS={
  "dark_castle":("Livro de vigília","O registro de guarda distingue os pátios externos dos corredores internos. Observe avisos de mecanismos e procure caminhos protegidos."),
 }
 def documents(stage):
+    from culture import culture
     from lore_texts import TEXTS
-    title,body,hint=TEXTS[stage-1]
+    title,history,voice,practice,sign,witness=culture(stage)
+    _,old_body,hint=TEXTS[stage-1]
     place=STAGE_BY_ID[stage].name
     return {
-      "document:book":Document("Livro",title,body+"\n\n"+hint+"\n\nNota de viagem — "+place+", 786 da III Era."),
-      "document:letter":Document("Carta",title,body+"\n\n"+hint+"\n\nPara quem prosseguir: leve a notícia, não uma acusação sem prova."),
-      "document:scroll":Document("Pergaminho",title,body+"\n\n"+hint),
+      "document:book":Document("Livro",title,history+"\n\n"+("Nota do viajante: "+hint if stage in (6,14,16,18,24) else "O registro foi preservado por moradores de "+place+".")+"\n\n"+("Exemplar levado durante a viagem de 786. Os costumes de cada família podem diferir dos descritos neste livro.")),
+      "document:letter":Document("Carta","Carta de "+place,voice+("\n\n"+hint if stage in (6,14,16,18,24) else "\n\nCorrespondência recolhida em "+place+".")),
+      "document:scroll":Document("Pergaminho","Notas de caminho • "+place,practice+("\n\n"+hint if stage in (6,14,16,18,24) else "")),
     }
 
 def regional(stage):
-    from lore_texts import TEXTS
-    title,body,hint=TEXTS[stage-1]
-    return Document("Pergaminho",title,body+"\n\n"+hint)
+    from culture import culture
+    title,history,voice,practice,sign,witness=culture(stage)
+    return Document("Pergaminho","Costumes locais • "+STAGE_BY_ID[stage].name,witness+"\n\nRegistro de costume recolhido durante a viagem.")
 
 def dispatch(stage):
-    from stage_catalog import STAGE_BY_ID
+    from culture import culture
+    _,_,_,practice,sign,_=culture(stage)
     return Document("Ordem militar","Registro de fiscalização • "+STAGE_BY_ID[stage].name,
-       "Ao responsável pela passagem: anote as cargas retidas, condições de ancoragem e cobranças contestadas. Encaminhe as divergências ao posto competente.\n\nAnotação do grupo: esta ordem descreve a fiscalização, não as intenções dos moradores. Preserve-a para confrontar com os depoimentos civis.")
+        "Ao responsável pelo setor: "+sign+". Registre o estado do acesso antes de transmitir a próxima ordem.\n\nAnotação de campo: "+practice)
 
 def install(level):
     import pygame
@@ -43,7 +46,8 @@ def install(level):
     from entities import Pickup
     sid=level["stage_id"];used=[o for k in ("gear_caches","quest_actions","hatches","cavern_exits","cavern_links","springs") for o in level.get(k,())]
     events=[("document:book",.67,("upper","ground"))] if sid%3==0 else [("document:letter",.36,("ground","upper"))] if sid%3==1 else [("document:scroll",.75,("upper","ground"))]
-    if sid>=11:events.append(("document:scroll" if events[0][0]!="document:scroll" else "document:letter",.24,("upper","ground")))
+    if events[0][0]!="document:book":events.append(("document:book",.58,("upper","ground")))
+    if sid>=11:events.append((next(k for k in documents(sid) if k not in {e[0] for e in events}),.24,("upper","ground")))
     for event,fraction,kinds in events:
         point=None
         for kind in (*kinds,"ground"):

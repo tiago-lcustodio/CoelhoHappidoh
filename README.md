@@ -1,5 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.4)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.5)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.5 — Culturas, moradores e atlas
+- 30 núcleos culturais originais, livros, cartas, pergaminhos, registros e placas contextualizados; mais documentos encontrados por fase, com leitura imediata e Diário.
+- Fisionomias humanoides e reptilianas nogards, paletas e estaturas variadas, civis neutros nos locais de pesca, travessia e ofício. Objetos ambientais de maré, redes, marcos, reservas e vigília.
+- Interiores com funções distintas, moradores e cadernos domésticos acessíveis com R; H entra/sai. Atlas com bandeiras/fortalezas e pequenas marcas cartográficas de vegetação, dunas, água e construções.
+- Missão global identificada como Campanha no Diário, separada dos objetivos das fases; filtro próprio. Sem alteração do roteiro ou dos identificadores de save.
+- A expansão cultural é candidata à revisão autoral para incorporação na Wikia (LORE.md).
 
 ## v0.90.4 — Identidade visual das placas
 - Ícones de inscrição para nomes e dicas, setas exclusivamente nas placas de direção. Leitura com R preservada.

@@ -26,7 +26,7 @@ QUESTS = {
     1: Quest(1,"rima","O abrigo sob as raízes",
         "As famílias de Aurenval usam o bosque para coleta e abrigo. Localize uma galeria e traga o registro de caminhos que deixamos nas passarelas.",
         (("gallery","Explorar uma galeria"),("record:0","Localizar registro de caminhos")),30,65,
-        (("Caminhos de Aurenval","Trilhas de coleta e refúgio devem continuar abertas às comunidades."),
+        (("Caminhos de Aurenval","Viajantes reconhecem os sinais junto às raízes; ferramentas e mantas ficam em depósitos separados."),
          ("Memória do bosque","Rima Vel acolheu Maelis Varen durante suas observações de campo em 785."))),
     2: Quest(2,"tima","Reservas das tocas",
         "Cada comunidade sabe do que precisa. Há duas anotações de estoque dispersas: reúna ambas para que possamos discutir as reservas sem impor um depósito único.",
@@ -53,6 +53,7 @@ QUESTS = {
 # Contatos locais sem atribuir novos personagens ao cânone.
 NPC_NAMES.update({"carrier":"Carregador", "healer":"Curandeira", "dockworker":"Trabalhador do cais",
                   "tracker":"Guia das trilhas", "farmer":"Cultivadora", "carpenter":"Carpinteiro"})
+NPC_NAMES.update({"nogard_fisher":"Pescadora nogard","nogard_carpenter":"Artífice nogard","nogard_keeper":"Guardião civil","nogard_sailor":"Marinheiro nogard"})
 _EXTRA = (
     (6,"tracker","Trilhas interrompidas","Encontre os caminhos de refúgio fora da estrada principal.","Mapa das trilhas","Abrigos entre árvores","gallery"),
     (7,"dockworker","Cargas retidas","Reúna as anotações de carga sem hostilizar os trabalhadores.","Manifesto do cais","Lista de retenções","record:0"),
@@ -82,12 +83,13 @@ _EXTRA = (
 )
 _EVENT_LABELS={"gallery":"Explorar uma galeria","record:0":"Recuperar registro da passarela",
                "defeat:nogard_boarder":"Derrotar um invasor de convés","defeat:nogard_lancer":"Derrotar um lanceiro","defeat:nogard_heavy":"Derrotar um infante pesado"}
+from culture import culture
+from lore_texts import TEXTS
 for stage,npc,title,brief,r0,r1,event in _EXTRA:
     QUESTS[stage]=Quest(stage,npc,title,brief,
         ((event,_EVENT_LABELS[event]),("record:1","Recuperar registro da galeria")),
         45+stage*2,75+stage*3,
-        ((r0,f"Anotação local: {r0.lower()}. Reunir os relatos antes de decidir sobre os acessos."),
-         (r1,f"Registro de campo: {r1.lower()}. Preservar a circulação civil e os refúgios.")))
+        ((r0,TEXTS[stage-1][1]),(r1,TEXTS[stage-1][2] if stage not in (6,14,16,18,24) else culture(stage)[5])))
 
 # Os registros continuam colecionáveis; não são mais o único tipo de missão.
 from quest_actions import ACTIONS

@@ -95,6 +95,33 @@ class CampaignView:
             y += font.get_linesize() + 3
         return y
 
+    def geography(self,screen,campaign):
+        d=pygame.draw
+        points=[self.point(n.position) for k,n in campaign.nodes.items() if campaign.available(k)]
+        points += [self.point(project(site.position)) for site in visible_sites(campaign) if site.available(campaign)]
+        for key,node in campaign.nodes.items():
+            if not campaign.available(key):continue
+            x,y=self.point(node.position);theme=self.stage_info[node.stage_id]["theme"]
+            for dx,dy in ((-25,-24),(26,22),(-28,22)):
+                px,py=x+dx,y+dy
+                if not self.rect.inflate(-24,-24).collidepoint(px,py) or any((px-a)**2+(py-b)**2<20**2 for a,b in points):continue
+                if theme=="deep_forest":
+                    for j in (-7,7):
+                        d.line(screen,(92,78,47),(px+j,py),(px+j,py+10),2)
+                        d.polygon(screen,(72,111,69),[(px+j,py-11),(px+j-7,py+5),(px+j+7,py+5)])
+                elif theme=="desert":
+                    d.arc(screen,(176,129,66),(px-15,py-7,28,14),.25,2.95,2);d.arc(screen,(176,129,66),(px-5,py+1,20,12),.25,2.95,2)
+                elif theme=="ships":
+                    for j in (-5,4):d.lines(screen,(70,119,145),False,[(px-11,py+j),(px-5,py+j-3),(px+1,py+j),(px+7,py+j-3),(px+13,py+j)],2)
+                elif theme=="wetland":
+                    for j in (-7,0,7):
+                        d.line(screen,(95,120,81),(px+j,py+7),(px+j-2,py-8),2);d.line(screen,(95,120,81),(px+j,py),(px+j+5,py-6),2)
+                elif theme=="meadow":
+                    for j in (-6,0,6):d.line(screen,(143,136,74),(px+j,py+5),(px+j+5,py-6),2)
+                else:
+                    d.rect(screen,(111,100,82),(px-8,py-4,16,12),2)
+                    for j in (-7,0,7):d.rect(screen,(111,100,82),(px+j-2,py-8,4,5))
+
     def draw(self, screen, campaign, site_focus=None):
         screen.fill((20, 26, 34))
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
@@ -119,6 +146,7 @@ class CampaignView:
             pygame.draw.rect(screen,(198,180,133),inset,border_radius=10)
             pygame.draw.rect(screen,(91,77,50),inset,2,border_radius=10)
             self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
+        self.geography(screen,campaign)
         for route in campaign.routes:
             if not campaign.available(route.source) or not campaign.available(route.target):continue
             points = [self.point(p) for p in (campaign.nodes[route.source].position, *route.bends, campaign.nodes[route.target].position)]
@@ -147,8 +175,15 @@ class CampaignView:
                 for dx in (-9, 0, 9):
                     pygame.draw.rect(screen, col, (x+dx-3, y-17, 6, 8))
             pygame.draw.circle(screen, col, (x, y), 12)
-            num = self.marker.render(str(node.stage_id), True, (32, 32, 33))
-            screen.blit(num, num.get_rect(center=(x,y)))
+            ink=(43,43,37)
+            # Estandarte de exploração, cor indica progresso; fortalezas têm muralha.
+            if node.fortress:
+                pygame.draw.rect(screen,ink,(x-7,y-3,14,9))
+                for j in (-6,0,6):pygame.draw.rect(screen,ink,(x+j-2,y-7,4,5))
+                pygame.draw.rect(screen,col,(x-2,y+1,4,5))
+            else:
+                pygame.draw.line(screen,ink,(x-5,y-7),(x-5,y+8),2)
+                pygame.draw.polygon(screen,ink,[(x-4,y-7),(x+8,y-7),(x+4,y-2),(x+8,y+2),(x-4,y+2)])
             if status!="locked" and any(s.site and s.stage==node.stage_id and s.known(campaign) and not s.explored(campaign) for s in SECRETS):
                 pygame.draw.circle(screen,(53,42,32),(x+14,y-14),7)
                 pygame.draw.circle(screen,(255,211,111),(x+14,y-14),5)
@@ -160,8 +195,8 @@ class CampaignView:
             lr=label.get_rect(midbottom=(fx,fy-22));lr.clamp_ip(self.rect.inflate(-15,-15))
             pygame.draw.rect(screen,(235,215,171),lr.inflate(14,8),border_radius=5)
             screen.blit(label,lr)
-        # Números mantêm o mapa legível; nomes e detalhes ficam no painel.
-        legend = self.small.render("Oleakia • 786   |   Loja: ouro   •   Vila: azul   •   Segredo: violeta",True,(56,44,32))
+        # Ícones e cores indicam o tipo e progresso; nomes no painel.
+        legend = self.small.render("Oleakia • 786   |   Bandeira: fase   •   Torre: fortaleza   •   Vila: azul   •   Segredo: violeta",True,(56,44,32))
         pygame.draw.rect(screen,(232,211,168),(34,648,legend.get_width()+16,27),border_radius=5)
         screen.blit(legend,(42,653))
         panel = pygame.Rect(936, 84, 336, 600)

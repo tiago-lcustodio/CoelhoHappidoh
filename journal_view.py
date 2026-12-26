@@ -139,7 +139,7 @@ class JournalView:
     def filter_values(self,c,name,rows=None):
         from journal_entries import entries
         from constants import CHARACTERS
-        if name=="stage":return [(0,"Todas as fases")]+[(s,f"Fase {s}") for s in sorted({r.stage for r in (entries(c) if rows is None else rows) if r.category!="Mapas"})]
+        if name=="stage":return [(0,"Todas as fases")]+[(s,f"Fase {s}") for s in sorted({r.stage for r in (entries(c) if rows is None else rows) if r.category!="Mapas" and r.stage>0})]+[(-1,"Campanha")]
         if name=="status":return [("","Todos os estados"),("active","Em andamento"),("ready","Retornar"),("complete","Concluída"),("known","Encontrado")]
         return [("","Todos os heróis")]+[(h,CHARACTERS[h]["name"]) for h in c.story.party]
 
@@ -156,7 +156,7 @@ class JournalView:
         values={n:self.filter_values(c,n,rows) for n in self.filters}
         stage,status,hero=[values[n][self._filter_index(n)%len(values[n])][0] for n in ("stage","status","hero")]
         return [r for r in rows if r.category!="Mapas" and (not self.category or r.category==CATEGORIES[self.category]) and
-                    (not stage or r.stage==stage) and (not hero or r.hero==hero) and (not status or r.status==status)]
+                    (not stage or (stage==-1 and r.kind=="campaign") or r.stage==stage) and (not hero or r.hero==hero) and (not status or r.status==status)]
 
     def maps(self,c):
         from journal_entries import entries
@@ -292,7 +292,7 @@ class JournalView:
                 pygame.draw.rect(screen,(43,53,62) if active else UI_BG,box,border_radius=7)
                 pygame.draw.rect(screen,GOLD if active else UI_BORDER,box,1,border_radius=7)
                 pygame.draw.rect(screen,colors[r.status],(box.x+1,box.y+7,4,box.h-14),border_radius=2)
-                self.text(screen,f"Fase {r.stage} | {r.category}",box.x+13,box.y+6,self.small,GOLD)
+                self.text(screen,("Campanha | Principal" if r.kind=="campaign" else f"Fase {r.stage} | {r.category}"),box.x+13,box.y+6,self.small,GOLD)
                 title=r.title
                 while self.body.size(title)[0]>box.w-28:title=title[:-4]+"..."
                 self.text(screen,title,box.x+13,box.y+25,self.body)
@@ -300,7 +300,7 @@ class JournalView:
             r=rows[self.index];panel=pygame.Rect(510,222,732,386)
             pygame.draw.rect(screen,UI_BG,panel,border_radius=8);pygame.draw.rect(screen,UI_BORDER,panel,1,border_radius=8)
             y=self.wrap(screen,r.title,530,239,688,self.head,GOLD)
-            y=self.wrap(screen,f"Fase {r.stage} | {STAGE_BY_ID[r.stage].name} | {r.category}",530,y+5,688,self.small)
+            y=self.wrap(screen,("Campanha inteira | Principal" if r.kind=="campaign" else f"Fase {r.stage} | {STAGE_BY_ID[r.stage].name} | {r.category}"),530,y+5,688,self.small)
             y=self.wrap(screen,STATUS[r.status],530,y+3,688,self.body,colors[r.status])
             if r.hero:y=self.wrap(screen,CHARACTERS[r.hero]["name"],530,y+4,688,self.small,GOLD)
             if self.detail_id!=r.identity:self.detail_id=r.identity;self.detail_scroll=0

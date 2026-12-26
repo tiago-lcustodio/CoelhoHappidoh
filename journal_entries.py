@@ -39,9 +39,9 @@ def entries(c):
     from caverns import TITLES
     inv=c.inventory;j=c.journal
     stage=c.nodes[c.focus].stage_id
-    out=[Entry("Principal",stage,"A Crise Naval de Nogard","Campanha concluída." if c.finished else "Reconheça passagens e reúna testemunhos sobre a interdição, as cobranças e a circulação entre as margens.","complete" if c.finished else "active")]
+    out=[Entry("Principal",0,"A Crise Naval de Nogard","Campanha concluída." if c.finished else "Reconheça passagens e reúna testemunhos sobre a interdição, as cobranças e a circulação entre as margens.","complete" if c.finished else "active",kind="campaign")]
     for key,node in c.nodes.items():
-        if key in c.completed or (c.completed and c.available(key)):
+        if key in c.completed or c.available(key):
             out.append(Entry("Principal",node.stage_id,main_objective(node.stage_id),STAGE_BY_ID[node.stage_id].name,"complete" if key in c.completed else "active",kind="stage"))
     from narrative import journal
     out.extend(journal(c))
@@ -80,6 +80,9 @@ def entries(c):
             out.append(Entry("Lore",sid,doc.title,doc.text))
         if any(e.startswith("chest:") and e.endswith(":map") for e in claims):out.append(Entry("Mapas",sid,"Mapa da região","Traçado recuperado em um baú.",kind="map"))
         for event in sorted(claims):
+            from house_culture import journal_record
+            record=journal_record(event)
+            if record:out.append(Entry("Lore",sid,*record))
             if event.startswith("testimony:") and event.count(":")==2:
                 from narrative import CONTEXT
                 _,npc,index=event.split(":")

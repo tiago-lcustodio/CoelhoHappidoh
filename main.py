@@ -336,7 +336,7 @@ class Game:
         self.dialogue_closed=False
         self.dialogue_original=scene
         self.state=state if scene else continuation
-        if self.dialogue and scene.id.startswith(("site:","house:","group:")) and self.dialogue.lines[0].text==narrative.NO_NEWS:
+        if self.dialogue and scene.id.startswith(("site:","house:","civil:","group:")) and self.dialogue.lines[0].text==narrative.NO_NEWS:
             if not self.dialogue_choice():
                 self.save_notice="Não há novos assuntos por enquanto.";self.save_notice_timer=3
                 self.dialogue=None;self.dialogue_original=None;self.dialogue_return=None
@@ -374,7 +374,7 @@ class Game:
         result=narrative.choices(original,hero,stage,self.campaign)
         if result is None:return None
         npc,opts=result
-        pending_field=self.state=="FIELD_DIALOGUE" and stage not in self.campaign.journal.accepted
+        pending_field=self.state=="FIELD_DIALOGUE" and original.id.startswith("field:") and stage not in self.campaign.journal.accepted
         close=narrative.Choice("Aceitar missão e encerrar" if pending_field else "Encerrar conversa","",action="close")
         decline=narrative.Choice("Ainda não posso assumir essa missão.","",action="decline")
         # A fila de perguntas é finita: cada resposta consumida libera o próximo assunto.
@@ -431,7 +431,7 @@ class Game:
             narrative.remember(self.campaign,self.dialogue_stage,line.speaker,line.text)
         if self.state == "FIELD_DIALOGUE":
             stage = self.level["stage_id"]
-            if not getattr(self,"dialogue_declined",False):
+            if scene.id.startswith("field:") and not getattr(self,"dialogue_declined",False):
                 self.campaign.journal.accept(stage)
                 self.check_quest()
         elif self.state == "SETTLEMENT_DIALOGUE":
@@ -746,6 +746,16 @@ class Game:
         self.sounds.play("select")
         return True
 
+    def talk_to_civil(self):
+        from ambient_story import nearby_civil
+        from culture import culture
+        mark=nearby_civil(self.level,self.player)
+        if not mark:return False
+        stage=self.level["stage_id"];hero=self.player.char_id
+        lines=(Line(mark.label,culture(stage)[2]),Line(hero,"Obrigado por compartilhar isso comigo. Vou recordar o que ouvi."))
+        self.init_dialogue(Scene(f"civil:{stage}:{mark.label}",NPC_NAMES[mark.label],STAGE_INFO[self.stage_idx]["name"],lines),"PLAY","FIELD_DIALOGUE",stage)
+        return True
+
     def talk_to_npc(self):
         if self.state != "PLAY" or self.player.hp<=0 or not self.nearby_npc():
             return False
@@ -904,6 +914,12 @@ class Game:
 
     def interact_settlement(self):
         if self.state!="SETTLEMENT" or self.street is None:return False
+        if self.street.near_book():
+            from house_culture import scene
+            site=self.street.site
+            self.settlement_resident=None
+            self.init_dialogue(scene(site,self.street.house_x,CHAR_ORDER[self.selected_char_idx],True),"SETTLEMENT","SETTLEMENT_DIALOGUE",site.anchor)
+            return True
         resident=self.street.nearby()
         if resident is None:
             if self.street.x<145:self.leave_settlement();return True
@@ -922,9 +938,8 @@ class Game:
                 import narrative
                 self.dialogue=narrative.recruit_scene(self.campaign,site,hero) or narrative.arc_scene(self.campaign,site,hero,resident.key)
                 if self.dialogue is None:
-                    from narrative import CONTEXT
-                    detail=CONTEXT.get(resident.key,("As casas guardam o que não cabe na estrada: memórias, reservas e decisões das famílias.", "As passagens são importantes para todos que precisam delas."))
-                    self.dialogue=Scene("house:"+site.id,site.name,"Interior • conversa", (Line(resident.key,detail[0]),Line(hero,detail[1])))
+                    from house_culture import scene
+                    self.dialogue=scene(site,self.street.house_x,hero)
             else:
                 self.dialogue=personal_dialogue(self.campaign,site,resident,owner,site.scene(self.campaign,resident,owner))
             self.init_dialogue(self.dialogue,"SETTLEMENT","SETTLEMENT_DIALOGUE",site.anchor)
@@ -1389,7 +1404,7 @@ class Game:
                         if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms(), direction=jump_direction):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
-                        if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc():
+                        if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc() and not self.talk_to_civil():
                             self.read_sign()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
@@ -2135,7 +2150,7 @@ class Game:
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
         from ambient_story import draw as draw_story_props
-        draw_story_props(self.screen,self.level,shake_cam,cam_y)
+        draw_story_props(self.screen,self.level,shake_cam,cam_y,self.time_s)
         draw_objects(self.screen, self.level, shake_cam, cam_y)
         from quest_actions import draw as draw_quest_actions
         draw_quest_actions(self.screen,self.level,self.campaign,shake_cam,cam_y)
@@ -2447,8 +2462,9 @@ class Game:
             if contact and p.attachment is None:hint="R • "+caverns.CONTACTS[contact.kind]+" (missão secundária)"
             if in_camp(self.level,p):hint="R • Acampamento do grupo"
             if not hint and not self.nearby_npc():
-                from ambient_story import nearby_sign
-                if nearby_sign(self.level,p):hint="R • Ler placa"
+                from ambient_story import nearby_sign,nearby_civil
+                if nearby_civil(self.level,p):hint="R • Conversar com morador"
+                elif nearby_sign(self.level,p):hint="R • Ler placa"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)
                 box = label.get_rect(center=(WIDTH//2, HEIGHT-52)).inflate(24,14)

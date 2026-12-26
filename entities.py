@@ -1202,6 +1202,7 @@ class Enemy:
     def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None,boss_spec=None):
         self.kind = kind
         self.stature=1.
+        self.phenotype=(int(x)//37+int(patrol_left)//113)%4
         self.patrol_left = patrol_left
         self.patrol_right = patrol_right
         diff = diff or {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0}
@@ -1507,8 +1508,8 @@ class Enemy:
         visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer"}.get(self.kind,self.kind)
         if visual_state in GAIT_STATES:
             visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
-        spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage
-               else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
+        spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time,self.phenotype) if boss_stage
+               else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time,self.phenotype if self.kind.startswith("nogard") or self.kind=="camouflage_guard" else None))
         if self.stature!=1.:
             spr=scaled_enemy_sprite(spr,self.stature)
         if self.hit_flash > 0:

@@ -124,6 +124,11 @@ def choices(scene,hero,stage,c=None):
     elif npc=="vigia":
         add("Qual é o objetivo da patrulha?","Reconhecer os caminhos e registrar a presença das tropas, sem hostilizar moradores.")
         add("A quem comunicamos as descobertas?","Às comunidades de Aurenval. Os registros devem servir à deliberação das famílias.")
+    if scene.id.startswith(("civil:","house:")):
+        from culture import culture
+        title,history,voice,practice,sign,witness=culture(stage)
+        add("Que costumes vocês preservam aqui?",witness)
+        add("O que devo observar no caminho?",practice)
     if scene.id.startswith("field:"):
         from quests import QUESTS
         q=QUESTS[stage]
@@ -148,8 +153,8 @@ def finished_event(scene):
 def prepare_scene(c,scene,stage):
     """Remove falas já lidas apenas em reencontros opcionais; roteiro principal intacto."""
     from dataclasses import replace
-    if not scene or not scene.id.startswith(("site:","house:","group:","field:","personal:","side:","arc:","lead:")):return scene
-    routine=scene.id.startswith(("site:","house:","group:"))
+    if not scene or not scene.id.startswith(("site:","house:","civil:","group:","field:","personal:","side:","arc:","lead:")):return scene
+    routine=scene.id.startswith(("site:","house:","civil:","group:"))
     lines=tuple(l for l in scene.lines if not heard(c,l.speaker,scene.id+":"+l.text) and (not routine or not heard(c,l.speaker,l.text)))
     if lines:return replace(scene,lines=lines)
     if not c.inventory.claimed(stage,finished_event(scene)):return replace(scene,lines=(scene.lines[-1],))
@@ -238,6 +243,8 @@ def finish(c,site,scene):
     if scene.recruit:
         c.story.finish(scene);c.progress.catch_up(c.story.party)
         return CHARACTERS[scene.recruit]["name"]+" entrou no grupo!"
+    if scene.id.startswith("house:") and scene.id.endswith(":ledger"):
+        inv.mark(site.anchor,scene.id);return "Registro doméstico guardado no Diário • J"
     if scene.id.startswith("lead:"):
         inv.mark(site.anchor,scene.id);return "Pista registrada no Diário."
     for arc in ARCS:

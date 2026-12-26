@@ -23,6 +23,9 @@ PALETTES = {
     "refuge": ((187,152,110),(110,71,46),(103,89,77),(156,107,73)),
 }
 def npc_sprite(key,size,time_s=0.0,attentive=False):
+    if key.startswith("nogard_"):
+        from nogard_art import civil_sprite
+        return civil_sprite(key,tuple(size))
     # Desfasamento fixo por personagem, sem consumir RNG da fase.
     t=(max(0,time_s)+sum(map(ord,key))*.13)%12
     if attentive:

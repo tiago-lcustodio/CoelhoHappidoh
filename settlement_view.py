@@ -37,11 +37,11 @@ class Street:
         self.outside_x=self.x;self.house_x=x;self.x=200;self.inside=True;return True
 
     def house_resident(self):
-        from settlements import Resident
-        key={"deep_forest":"healer","meadow":"farmer","wetland":"fisher","ships":"carpenter","desert":"tracker","dark_castle":"lookout"}[self.site.theme]
-        if self.house_x>1000:key="carrier"
-        elif self.house_x>600:key="healer" if key!="healer" else "farmer"
-        return Resident(key,"Bem-vindo ao abrigo.","A casa está aberta.","A casa está aberta.")
+        from house_culture import resident
+        return resident(self.site,self.house_x)
+
+    def near_book(self):
+        return self.inside and abs(self.x-407)<=75
 
     @property
     def camera(self):
@@ -255,6 +255,18 @@ class SettlementView:
         self.label(screen,NPC_NAMES[resident.key],(740,382),self.body,GOLD)
         sprite=get_assets().hero(hero,street.facing,street.state,t,street.state_t)
         screen.blit(sprite,(round(street.x)-sprite.get_width()//2,530-get_assets().hero_ground_y(hero)))
-        self.label(screen,street.site.name+" • Casa comunitária",(35,32),self.title,GOLD)
+        from house_culture import details
+        title,key,book,_=details(street.site,street.house_x)
+        # Acervo interativo e decoração de acordo com o uso da casa.
+        d.rect(screen,(65,44,31),(375,421,66,15),border_radius=3)
+        d.polygon(screen,(219,197,147),[(380,417),(406,409),(432,417),(432,428),(406,423),(380,428)])
+        d.line(screen,(99,73,48),(406,410),(406,423),2)
+        if "Oficina" in title:
+            for x in (618,650,682):d.line(screen,(180,153,100),(x,430),(x+10,452),5)
+        elif "redes" in title:
+            for x in range(1055,1180,12):d.line(screen,(154,134,94),(x,390),(x,470))
+            for y in range(390,470,12):d.line(screen,(154,134,94),(1055,y),(1175,y))
+        self.label(screen,street.site.name+" • "+title,(35,32),self.title,GOLD)
+        if street.near_book():self.label(screen,"R • Ler "+book,(WIDTH//2-110,650),self.body,GOLD)
         self.label(screen,"A/D caminhar • H/ESC sair • G grupo • R conversar",(35,75),self.body)
         if street.nearby():self.label(screen,"R • Conversar",(WIDTH//2-70,650),self.body,GOLD)
