@@ -276,11 +276,13 @@ def finish(c,site,scene):
     inv=c.inventory
     if scene.recruit:
         c.story.finish(scene);c.progress.catch_up(c.story.party)
-        return CHARACTERS[scene.recruit]["name"]+" entrou no grupo!"
+        return CHARACTERS[scene.recruit]["name"]+" entrou no grupo! Missão concluída • J"
     if scene.id.startswith("house:") and scene.id.endswith(":ledger"):
         inv.mark(site.anchor,scene.id);return "Registro doméstico guardado no Diário • J"
     if scene.id.startswith("lead:"):
-        inv.mark(site.anchor,scene.id);return "Pista registrada no Diário."
+        first=not inv.claimed(site.anchor,scene.id)
+        inv.mark(site.anchor,scene.id)
+        return "Missão secundária registrada • J" if first else "Missão secundária em andamento • J"
     for arc in ARCS:
         a=arc.anchor()
         if scene.id==arc.event+":accept":
@@ -299,9 +301,25 @@ def finish(c,site,scene):
 def journal(c):
     from journal_entries import Entry
     from settlements import SITE_BY_ID
+    from field_documents import documents
     for h,(site,a,st,event,title,_,_) in RECRUITS.items():
-        if c.inventory.claimed(a,"lead:"+h) or h in c.story.party:
-            yield Entry("Pistas",st,title,"Leia o livro em "+STAGE_BY_ID[st].name+" e volte a "+SITE_BY_ID[site].name+".","complete" if h in c.story.party else "known")
+        recruited=h in c.story.party
+        # O evento lead já existia nos saves anteriores. A mera descoberta do
+        # local ou coleta prévia do livro não revela a personagem.
+        if not recruited and not c.inventory.claimed(a,"lead:"+h):continue
+        found=recruited or c.inventory.claimed(st,event)
+        status="complete" if recruited else "ready" if found else "active"
+        name=CHARACTERS[h]["name"]
+        location=SITE_BY_ID[site].name
+        book=documents(st)[event].title
+        body=(f"Contato: {name} • {location} (Fase {a})\n"
+              f"{'Concluído' if found else 'Pendente'}: encontre o livro «{book}» "
+              f"em {STAGE_BY_ID[st].name} (Fase {st}).\n"
+              f"{'Concluído' if recruited else 'Pendente'}: retorne à casa em {location} "
+              f"e converse com {name}.")
+        if recruited:body+=f"\nRecompensa: {name} integra o grupo."
+        elif found:body+="\nLivro encontrado. Retorne ao contato."
+        yield Entry("Secundárias",st,title,body,status,kind="recruit")
     for arc in ARCS:
         status=arc.status(c)
         if status=="open":continue
