@@ -140,12 +140,14 @@ class SaveTests(unittest.TestCase):
         c.progress.catch_up(("happidoh","forty"))
         self.assertEqual(c.progress.xp("forty"),xp)
         previous=difficulty(1)
-        for stage in range(2,21):
+        for stage in range(2,31):
             current=difficulty(stage)
             for key in ("hp","spd","dmg"):self.assertGreater(current[key],previous[key])
             self.assertLessEqual(current["windup"],previous["windup"])
             previous=current
-        self.assertLess(difficulty(20)["hp"],1.855)
+        self.assertGreater(difficulty(20)["hp"],2.0)
+        self.assertLess(difficulty(20)["hp"],2.3)
+        self.assertGreater(difficulty(30)["hp"],3.0)
         self.assertEqual(difficulty(5)["hp"],1.18)
 
 

@@ -54,6 +54,9 @@ def entries(c):
     for sid in QUESTS:
         for _,title,body in j.records(sid):out.append(Entry("Lore",sid,title,body))
         claims={e for st,e in inv._claimed if st==sid}
+        from field_documents import documents
+        for event,doc in documents(sid).items():
+            if event in claims:out.append(Entry("Lore",sid,doc.kind+" • "+doc.title,doc.text))
         if inv.has_dispatch(sid) or any(e.endswith(":dispatch") for e in claims):
             body=("As patrulhas vigiam trilhas e depósitos de Aurenval.","O comando prioriza caminhos de abastecimento pela costa.","As guarnições reforçam os acessos meridionais.","A movimentação segue rumo ao estreito.")[min(3,(sid-1)//5)]
             out.append(Entry("Lore",sid,"Ordem militar de Nogard",body))

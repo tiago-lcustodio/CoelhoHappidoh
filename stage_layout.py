@@ -135,7 +135,7 @@ PROFILES = (
 )
 
 
-def base_layout(stage_id, theme, seed):
+def base_layout(stage_id, theme, seed, classic=False):
     rng = random.Random(seed ^ (stage_id*0x9E3779B1))
     sea = stage_id in MARITIME_STAGES
     # Cada identidade alterna extensões de terreno, não só alturas.
@@ -148,19 +148,25 @@ def base_layout(stage_id, theme, seed):
         "LMLMLMSL", "LMLMMLML", "MLMLMLML", "LSSSSMLM", "LSSMLMSL",
         "LSSMLSLM", "LLMSLSSM", "LMLSSMLS", "LSSSMLSL", "LSMLMLSS",
     )
+    from stage_identity import identity, sector, module_pool
+    design=identity(stage_id)
     pattern=patterns[stage_id-1]
     dimensions=[]
     x=0
     while x < LEVEL_WIDTH-2900:
         i=len(dimensions)
-        token=pattern[i%len(pattern)]
-        if sea:
-            w=rng.randint(650,870)
+        group=design.widths[sector(x/(LEVEL_WIDTH-2900))]
+        token=pattern[i%len(pattern)] if classic else group[i%len(group)]
+        if i==0 and not classic and not sea:
+            w=rng.randint(*( (1130,1330) if stage_id==1 else {"L":(950,1280),"M":(650,880),"S":(490,690)}[token] ))
+        elif sea:
+            w=rng.randint(650,870) if classic else rng.randint(*({"L":(900,1200),"M":(650,850),"S":(520,640)}[token]))
         elif i==0 or i==8 and stage_id in CAVALRY_STAGES:
             w=rng.randint(800,1080)
         else:
             w=rng.randint(*( {"L":(900,1280),"M":(650,870),"S":(310,480)}[token] ))
         gap=rng.randint(64,96 if theme=="desert" else MAX_GAP) if token!="S" or sea else rng.randint(64,88)
+        if not classic and i%4==3 and w<650:w=rng.randint(660,820)
         dimensions.append((x,w,gap))
         x+=w+gap
     n=len(dimensions)
@@ -176,10 +182,16 @@ def base_layout(stage_id, theme, seed):
         choices=[group for group in combinations(candidates,wanted)
                  if all(b-a>1 for a,b in zip(group,group[1:])) and
                  len(set(wide)-set(group)-{first,8})>=2]
-    tunnels=set(rng.choice(choices))
+    if classic:
+        tunnels=set(rng.choice(choices))
+    else:
+        # Preferências por setor, com pequena variação de semente.
+        targets=design.galleries
+        tunnels=set(min(choices,key=lambda g:sum(abs(dimensions[i][0]/LEVEL_WIDTH-t) for i,t in zip(g,targets))+rng.random()*.14))
     free=[i for i in wide if i>first and i not in tunnels]
     bridge,lookout=rng.sample(free,2)
     fixed={0:"quiet",first:("terraces" if stage_id<=5 else ("quiet","terraces","ruins","lookout","bridge")[stage_id%5]),bridge:"bridge",lookout:"lookout"}
+    if not classic:fixed[first]=design.modules[0] if design.modules[0]!="quiet" else ("quiet" if stage_id>1 else "terraces")
     if stage_id in CAVALRY_STAGES:
         fixed[8]="quiet"
         if 8 in tunnels:
@@ -194,7 +206,7 @@ def base_layout(stage_id, theme, seed):
     if stage_id>=6:pool+=["lookout" if theme in ("deep_forest","ships","dark_castle") else "terraces","ruins"]
     result=[]
     for i,(x,w,gap) in enumerate(dimensions):
-        kind="tunnel" if i in tunnels else fixed.get(i,"quiet" if i<first or w<650 else rng.choice(pool))
+        kind="tunnel" if i in tunnels else fixed.get(i,"quiet" if i<first or w<650 else rng.choice(pool if classic else module_pool(stage_id,x/LEVEL_WIDTH)))
         tunnel_gap=i in tunnels or i+1 in tunnels
         # Lifts only bridge actual wide gaps, never placed in open terrain.
         if tunnel_gap:desired=96 if theme=="desert" else 112
@@ -209,9 +221,9 @@ def base_layout(stage_id, theme, seed):
     return tuple(result)
 
 
-def make_layout(stage_id, theme, seed, legacy=False):
+def make_layout(stage_id, theme, seed, legacy=False, classic=False):
     if legacy:return legacy_make_layout(stage_id,theme,seed)
-    layout=base_layout(stage_id,theme,seed)
+    layout=base_layout(stage_id,theme,seed,classic)
     if stage_id in MARITIME_STAGES:
         # Conveses quase nivelados, sem escarpas sólidas no mar aberto.
         rng=random.Random(seed ^ 0xB047)
@@ -224,6 +236,9 @@ def make_layout(stage_id, theme, seed, legacy=False):
         return tuple(result)
     from difficulty_curve import relief
     scale=relief(stage_id)
+    # A topografia da rota principal distingue planícies, falésias e muralhas.
+    if not classic and stage_id>=6:
+        scale*= {"ships":.63,"wetland":.72,"meadow":.78,"dark_castle":.87,"desert":.96,"deep_forest":1.0}[theme]
     rng=random.Random(seed ^ 0x21A17 ^ (stage_id*0x9E37))
     profile=PROFILES[stage_id-1]
     # Terreno de verdade: encostas com degraus curtos, ravinas, planaltos

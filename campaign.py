@@ -80,6 +80,7 @@ class Campaign:
         self.records = {}
         self.control_scheme="modern"
         self.legacy_stages = set()
+        self.classic_stages = set()
         self.story = StoryProgress()
         self.progress = Progression()
         self.inventory = Inventory()

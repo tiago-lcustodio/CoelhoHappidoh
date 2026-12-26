@@ -167,6 +167,7 @@ def install(level,theme,diff):
                           ([("crusher",.75)] if sid>=18 else [])+
                           ([("lava",.58)] if sid in (20,25) else [])+island.get(sid,[])):
         w,h={"spikes":(78,92),"slippery":(170,86),"wind":(190,120),"fire":(72,94),"crusher":(86,170),"lava":(76,95)}[kind]
+        if not level.get("classic_layout"):fraction=max(.14,min(.88,fraction+((sid*11+len(level["terrain_challenges"])*5)%7-3)*.035))
         option=place(w,h,fraction)
         if option:
             r,g=option
@@ -185,9 +186,14 @@ def install(level,theme,diff):
         if any(abs(v.x-shaft.centerx)<180 and abs(v.base_y-y)<350 for v in (*level["vines"],*level.get("sky_vines",()))):continue
         pits.append((abs(shaft.centerx-level["width"]*.62),shaft,y))
     if pits:
-        _,shaft,y=min(pits,key=lambda a:a[0])
-        level["fatal_pits"].append(pygame.Rect(shaft.x,y+230,shaft.w,shaft.h-229))
-        level["sky_vines"].append(Vine(shaft.centerx,y-250,170,y,theme in ("deep_forest","meadow","wetland"),0.))
+        chosen=sorted(pits,key=lambda a:a[0])
+        selected=[chosen[0]]
+        if sid>=24 and not level.get("classic_layout"):
+            other=next((p for p in chosen[1:] if abs(p[1].centerx-selected[0][1].centerx)>1300),None)
+            if other:selected.append(other)
+        for _,shaft,y in selected:
+            level["fatal_pits"].append(pygame.Rect(shaft.x,y+230,shaft.w,shaft.h-229))
+            level["sky_vines"].append(Vine(shaft.centerx,y-250,170,y,theme in ("deep_forest","meadow","wetland"),0.))
     if sid>=14:
         option=place(75,190,.59)
         if option:

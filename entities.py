@@ -461,6 +461,16 @@ class Pickup:
             return
         x = self.rect.x - int(round(cam_x))
         y = self.rect.y-round(cam_y)
+        if getattr(self,'document_type',None)=='book':
+            pygame.draw.rect(surf,(83,46,39),(x-2,y-3,26,28),border_radius=3)
+            pygame.draw.rect(surf,(181,126,69),(x+2,y-1,20,23),2,border_radius=3)
+            pygame.draw.line(surf,(232,216,166),(x+5,y+20),(x+21,y+20),3)
+            return
+        if getattr(self,'document_type',None)=='letter':
+            pygame.draw.rect(surf,(222,205,164),(x-2,y+1,26,20),border_radius=2)
+            pygame.draw.lines(surf,(142,104,66),False,[(x-2,y+2),(x+11,y+12),(x+24,y+2)],2)
+            pygame.draw.circle(surf,(144,57,46),(x+11,y+12),4)
+            return
         if self.kind == 'record':
             pygame.draw.circle(surf, (105,185,190), (x+11,y+11), 15, 2)
             surf.blit(item_symbol('scroll',28),(x-3,y-3))
@@ -1166,10 +1176,16 @@ def contact_shadow(width):
     return shade
 
 
+@lru_cache(maxsize=112)
+def scaled_enemy_sprite(sprite,factor):
+    return pygame.transform.smoothscale(sprite,(round(sprite.get_width()*factor*.85),round(sprite.get_height()*factor)))
+
+
 class Enemy:
     """IA reativa com escalonamento de dificuldade, knockback, arqueiros e chefe de 2 fases."""
     def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None,boss_spec=None):
         self.kind = kind
+        self.stature=1.
         self.patrol_left = patrol_left
         self.patrol_right = patrol_right
         diff = diff or {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0}
@@ -1477,12 +1493,15 @@ class Enemy:
             visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time) if boss_stage
                else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time))
+        if self.stature!=1.:
+            spr=scaled_enemy_sprite(spr,self.stature)
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
             spr = flash
         ground_y = get_assets().enemy_ground_y(visual_kind)
         if ground_y is not None:
+            ground_y=round(ground_y*self.stature)
             # Cada silhueta tem uma âncora de pés/patas; hitbox não muda.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
             y = self.rect.bottom - ground_y-round(cam_y)

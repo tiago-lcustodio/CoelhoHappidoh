@@ -77,13 +77,13 @@ CONTEXT = {
 }
 
 
-def build_level(stage_id, seed=None, legacy=False):
+def build_level(stage_id, seed=None, legacy=False, classic=False):
     meta = STAGE_INFO[stage_id - 1]
     theme = meta["theme"]
     seed = stage_id * 786 if seed is None else seed
     rng = random.Random(seed ^ 0xA7E1)
     diff = meta["diff"]
-    layout = make_layout(stage_id, theme, seed, legacy=True) if legacy else make_layout(stage_id, theme, seed)
+    layout = make_layout(stage_id, theme, seed, legacy=True) if legacy else make_layout(stage_id, theme, seed, classic=classic)
     width = layout[-1].right
     world_bottom=max(seg.y for seg in layout)+TUNNEL_DEPTH+240
     platforms, ground, ledges = [], [], []
@@ -178,6 +178,12 @@ def build_level(stage_id, seed=None, legacy=False):
             pool = roster(stage_id,progress)
             forced = forced_unit(stage_id,seg.index,8)
             n_en = 1 if seg.width<650 or seg.kind in ("quiet","lookout") else (2 if stage_id < 4 else 3)
+            if not legacy and not classic:
+                if stage_id==1:n_en=1
+                elif stage_id<=5 and seg_w>=650 and seg.kind not in ("quiet","lookout"):
+                    n_en=2 if stage_id<5 or seg.kind!="ruins" else 3
+                elif stage_id>=21 and seg_w>=1050:
+                    n_en=4 if stage_id>=26 and seg.kind in ("ruins","terraces") else max(2,n_en)
             for j in range(n_en):
                 kind = forced if j==0 and forced else rng.choice(pool)
                 profile = PROFILES[kind]
@@ -310,7 +316,7 @@ def build_level(stage_id, seed=None, legacy=False):
     level = {
         "stage_id":stage_id, "width":play_width, "ground_y":GROUND_Y, "seed":seed,
         "fall_limit":max(p.top for p in platforms)+180,
-        "maritime":stage_id in (22,23), "legacy_layout":legacy, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
+        "maritime":stage_id in (22,23), "legacy_layout":legacy, "classic_layout":classic, "segments":layout, "tunnels":tunnels, "lookouts":lookouts, "discovered_tunnels":set(),
         "platforms":platforms, "ground":ground,"ledges":ledges,
         "transition_steps":transition_steps,
         "moving_plats":moving_plats,"crumble_plats":crumble_plats,"hazards":hazards,
@@ -359,6 +365,13 @@ def build_level(stage_id, seed=None, legacy=False):
     if stage_id>=26:
         import island
         island.install(level)
+    if not legacy:
+        from siege import install as install_siege
+        install_siege(level,theme,diff)
+        from enemy_design import resize_patrols
+        resize_patrols(level)
+        from field_documents import install as install_documents
+        install_documents(level)
     return level
 
 

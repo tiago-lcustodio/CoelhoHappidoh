@@ -19,7 +19,7 @@ class AltitudeTests(unittest.TestCase):
             sid=meta["id"]
             for seed in range(12):
                 level=build_level(sid,seed)
-                self.assertLessEqual(level["ground"][-1].width,1500 if sid%5==0 else 1120)
+                self.assertLessEqual(level["ground"][-1].width,1500 if sid in (5,10,15,20,25,28,30) else 1120)
                 if sid in (1,2,22,23):
                     self.assertNotIn("altitude_routes",level)
                     continue

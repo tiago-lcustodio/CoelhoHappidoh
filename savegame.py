@@ -29,7 +29,7 @@ def default_path():
 def snapshot(campaign, hero, low_effects=False, muted=False):
     p=campaign.progress;i=campaign.inventory;j=campaign.journal
     return {
-        "schema": SCHEMA, "legacy_stages": sorted(campaign.legacy_stages), "seed": campaign.seed, "focus": campaign.focus,
+        "schema": SCHEMA, "legacy_stages": sorted(campaign.legacy_stages), "classic_stages":sorted(campaign.classic_stages), "seed": campaign.seed, "focus": campaign.focus,
         "records": dict(campaign.records), "hero": hero,
         "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
         "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
@@ -173,6 +173,14 @@ def restore(data):
         c.legacy_stages.update(s for s,e in inv._claimed if e.startswith(("pickup:","tunnel:","enemy:","chest:")))
         c.legacy_stages.update(s for entries in c.progress._claimed.values() for s,e in entries if e.startswith(("pickup:","tunnel:","enemy:")))
         c.legacy_stages.update(s for s,facts in journal.facts.items() if facts)
+    if "classic_stages" in data:
+        c.classic_stages=subset(data["classic_stages"],QUESTS)
+    else:
+        c.classic_stages={c.nodes[k].stage_id for k in c.records}
+        c.classic_stages.update(s for s,_ in inv._claimed)
+        c.classic_stages.update(s for entries in c.progress._claimed.values() for s,_ in entries)
+        c.classic_stages.update(s for s,facts in journal.facts.items() if facts)
+        c.classic_stages.update(journal.accepted)
     if data["schema"]<5 and "forte_ponta" in c.records and c.focus=="forte_ponta":
         c.focus="partida"
     if data["schema"]<6 and "forte_nogard" in c.records and c.focus=="forte_nogard":

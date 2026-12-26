@@ -15,6 +15,9 @@ def install(level,theme):
     for r in level["lookouts"]:
         base=next(g for g in level["ground"] if g.left<=r.left and r.right<=g.right)
         air_corridors.append(pygame.Rect(r.left-230,base.top-460,r.width+430,460))
+    if not level.get("classic_layout") and "sky_route" in level:
+        a,b=level["sky_route"]
+        air_corridors.append(pygame.Rect(a.left-30,a.top-265,b.right-a.left+60,350))
     for base in level["ground"][1:-1]+level["ground"][:1]:
         if base.height<=36 or base.width<780:continue
         for x in range(base.left+150,base.right-150-480+1,40):

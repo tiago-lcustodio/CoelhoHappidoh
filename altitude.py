@@ -24,6 +24,14 @@ def install(level,theme):
     for r in level["lookouts"]:
         base=next(g for g in level["ground"] if g.left<=r.left and r.right<=g.right)
         air_corridors.append(pygame.Rect(r.left-230,base.top-460,r.width+430,460))
+    if not level.get("classic_layout"):
+        # A rota em patamares já possui cipó e área de salto; torres
+        # posteriores não podem invadir a trajetória até a plataforma distante.
+        if "sky_route" in level:
+            a,b=level["sky_route"]
+            air_corridors.append(pygame.Rect(a.left-30,a.top-265,b.right-a.left+60,350))
+        for a,b,c,lower,v in level.get("vertical_routes",()):
+            air_corridors.append(pygame.Rect(b.left-30,b.top-310,c.right-b.left+60,400))
     def options():
         result=[]
         for base in bases:
@@ -95,6 +103,7 @@ def install(level,theme):
             if far.left<base.left+RUNWAY or far.right>base.right-RUNWAY:continue
             gap=pygame.Rect(min(peak.left,far.left)-5,peak.top-245,max(peak.right,far.right)-min(peak.left,far.left)+10,245)
             if any(gap.colliderect(p) for p in platforms):continue
+            if not level.get("classic_layout") and any(gap.colliderect(r) for r in air_corridors):continue
             if any(far.colliderect(p) for p in (*platforms,*air_corridors,*ladder_corridors())):continue
             v=Vine((peak.right+far.left)//2 if sign==1 else (far.right+peak.left)//2,peak.top-210,165,peak.top,theme in ("deep_forest","meadow","wetland"))
             platforms.append(far);level["ledges"].append((far,base.top,"travessia elevada"))

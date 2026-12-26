@@ -1,5 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.70.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.80.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.80.0 — Identidade das fases, atmosfera e desafio
+- 30 assinaturas com começo, meio e fim distintos: larguras, módulos, distribuição preferencial das galerias e abertura variável. Trilhas marítimas mantêm conveses quase nivelados.
+- Curva de vida, dano, velocidade e preparação dos inimigos cresce até a cidadela; patrulhas nogardianas de vários portes (até cerca de 2x a estatura original), com colisões e arte proporcionais. Os primeiros setores mantêm combate mais acessível.
+- Baterias navais a partir dos Pequenos Cais e artilharia das fortalezas: sinal de impacto antes do disparo, tiro não perseguidor, possibilidade de esquiva/defesa. Alas internas com arquitetura de pedra e salões com tetos sólidos somente onde a rota permanece livre.
+- Combinação de desafios por fase e novos abismos opcionais no último arco; três novas trilhas procedurais originais e gradação visual e de tensão em três atos. A vitória mantém seu motivo próprio.
+- Livros, cartas e pergaminhos coletáveis com entradas distintas no Diário, sem spoilers; textos breves de gameplay. A expansão narrativa, leitura automática e diálogos com escolhas continuam na 0.90.
+- Saves anteriores mantêm a planta da 0.70 nas fases com progresso registrado; fases ainda inexploradas e novas campanhas usam as novas assinaturas. Os novos perigos e documentos são aditivos, sem apagar recompensas. Homologação jogada pendente.
 
 ## v0.70.0 — Oficina, progressão e combate
 - Mouse direito: secundário; E: esquiva/guarda; Q e Shift continuam disponíveis. Menu de pausa permite voltar aos controles clássicos; preferência salva.

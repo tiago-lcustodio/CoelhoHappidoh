@@ -1,7 +1,7 @@
 """Seleção de partitura e tensão em função do estado, sem efeitos colaterais."""
 
 BOSS_TRACKS={5:"battle",10:"battle_coast",15:"battle_south",20:"battle_tip",25:"battle_strait",28:"battle_strait",30:"battle_citadel"}
-STAGE_TRACKS={22:"strait",23:"blockade",26:"strait",28:"blockade",30:"citadel"}
+STAGE_TRACKS={2:"green_paths",6:"green_paths",9:"green_paths",11:"coast_watch",13:"coast_watch",16:"coast_watch",19:"coast_watch",21:"coast_watch",22:"strait",23:"blockade",24:"coast_watch",26:"island_march",27:"island_march",28:"blockade",29:"island_march",30:"citadel"}
 
 
 def context(game,dt):
@@ -23,7 +23,7 @@ def context(game,dt):
     if state=="CAMP":return theme,True,0.
     if state in ("CELEBRATE","STAGE_CLEAR","BONUS_CLEAR","GAME_OVER"):return theme,quiet,0.
     player=game.player
-    tension=0.
+    tension=(.0 if meta["id"]<=10 else .12 if meta["id"]<=20 else .24)
     boss=False
     for enemy in game.level["enemies"]:
         if enemy.hp<=0:continue

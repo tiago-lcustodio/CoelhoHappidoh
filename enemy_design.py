@@ -91,3 +91,31 @@ def forced_unit(stage, index, cavalry_index):
     if stage >= 4 and index == 4:
         return "nogard_heavy"
     return None
+
+def resize_patrols(level):
+    """Variantes de estatura em corredores com teto livre, sem mudar IDs."""
+    import random
+    import pygame
+    sid=level["stage_id"]
+    if sid<9:return
+    rng=random.Random(level["seed"]^0xF870)
+    candidates=[e for e in level["enemies"] if e.kind in ("nogard_guard","nogard_heavy","nogard_lancer")
+                and e.xp_key.startswith("enemy:") and e.rect.centerx>level["width"]*.18]
+    rng.shuffle(candidates)
+    count=1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
+    for e in candidates:
+        if count<=0:break
+        factor=rng.choice((1.40,1.60,1.85)) if sid<19 else rng.choice((1.5,1.85,2.05))
+        if sid>=26 and count==5:factor=2.05
+        w,h=round(e.rect.w*factor*.85),round(e.rect.h*factor)
+        corridor=pygame.Rect(e.patrol_left,e.rect.bottom-h,e.patrol_right-e.patrol_left,h)
+        if corridor.w<w+60 or any(corridor.colliderect(p) for p in level["platforms"]):continue
+        if corridor.colliderect(level["camp"].inflate(220,80)):continue
+        feet=e.rect.midbottom
+        e.rect.size=(w,h);e.rect.midbottom=feet
+        e.rect.x=max(e.patrol_left,min(e.patrol_right-w,e.rect.x));e.pos_x=float(e.rect.x)
+        e.stature=factor
+        e.max_hp=e.hp=round(e.hp*(1+.30*(factor-1)))
+        e.dmg=round(e.dmg*(1+.18*(factor-1)))
+        e.speed*=.94
+        count-=1

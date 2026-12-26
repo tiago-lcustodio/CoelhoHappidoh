@@ -63,6 +63,9 @@ TRACKS={
     "citadel":Score(96,((43,"m"),(46,"M"),(41,"m"),(50,"M"),(43,"m"),(48,"m"),(40,"M"),(43,"m")),(4,8,6,11,13,7,4,9),"horn","strings","cello","march"),
     "battle_citadel":Score(146,((43,"m"),(44,"M"),(46,"M"),(50,"M"),(43,"m"),(48,"m"),(40,"M"),(43,"m")),(9,13,6,8,11,4,13,7),"horn","strings","cello","battle"),
     "battle_strait":Score(140,((43,"m"),(48,"m"),(46,"M"),(50,"M"),(43,"m"),(41,"m"),(50,"M"),(43,"m")),(9,6,8,13,4,9,13,7),"horn","strings","cello","battle"),
+    "green_paths":Score(110,((53,"M"),(50,"m"),(48,"M"),(55,"M"),(53,"M"),(46,"M"),(50,"m"),(53,"M")),(2,1,4,3,6,5,0,7),"flute","harp","cello","dance"),
+    "coast_watch":Score(106,((48,"m"),(46,"M"),(43,"m"),(55,"M"),(48,"m"),(41,"m"),(55,"M"),(48,"m")),(10,8,2,3,11,5,9,7),"reed","lute","cello","march"),
+    "island_march":Score(118,((43,"m"),(44,"M"),(46,"M"),(38,"m"),(43,"m"),(41,"m"),(50,"M"),(43,"m")),(8,10,9,11,13,8,4,7),"horn","strings","cello","march"),
     "ending":Score(88,((48,"M"),(45,"m"),(53,"M"),(55,"M"),(48,"M"),(53,"M"),(55,"M"),(48,"M")),(2,10,4,3,0,6,13,7),"flute","strings","cello","gentle"),
 }
 # Motivos curtos reutilizados em recrutamento, início de fase e descobertas.

@@ -636,6 +636,13 @@ são propostas pendentes; não são alterações já implementadas.
 - 0.80.0: distribuição de livros, cartas, pergaminhos e documentos nas fases e rotas; sem spoilers.
 - 0.90.0: leitura automática na primeira descoberta de documento relevante (pausar, fechar com ENTER/ESC, consultar J), ampliar lore apoiada no Registro Geral/Wikia, falas de todos os NPCs com 2–3 escolhas contextuais, conversas do grupo em vilas/entrepostos/acampamentos, jornadas pessoais encadeadas para os cinco protagonistas. Separar conteúdo canônico de adaptação e preservar a fluidez de combate.
 
+## 0.80.0 — Identidade estrutural das 30 fases
+- Assinaturas por terço, variação de largura e módulo, acessos e galerias distribuídos; preservação de sementes e layout clássico para progresso anterior.
+- Progressão mais exigente em 30 fases, variantes de estatura dos Nogards, baterias navais e de fortaleza com aviso, alas cobertas e tetos transitáveis.
+- Desafios distribuídos por fase, gradação gráfica e musical por ato e três partituras originais novas; itens de documento no Diário, sem leitura automática ainda.
+- 0.90: desenvolver livros/cartas/pergaminhos com lore verificada, escolhas, diálogos do grupo, jornadas individuais, interiores de vilas e heroínas secretas. Rever acompanhamento de missões e HUD.
+- 1.0: homologação jogada integral; medir dificuldade, desempenho e frequência dos elementos. Autoscroll de fase inteira permanece experimental, não imposto às rotas existentes.
+
 ### Proposta consolidada pós-homologação — v0.52.2 até 1.0
 Quatro entregas de desenvolvimento, seguidas de publicação da 1.0
 após homologação integral. Versões-alvo propostas, ainda sujeitas à

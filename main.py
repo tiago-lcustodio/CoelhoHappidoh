@@ -208,7 +208,7 @@ class Game:
             self.attempt_xp = 0
             self.attempt_coins = 0
             self.checkpoint_snapshot = None
-            self.level = expeditions.build(expeditions.BY_ID[bonus],self.campaign.seed_for_stage(stage_meta["id"])) if bonus else build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages)
+            self.level = expeditions.build(expeditions.BY_ID[bonus],self.campaign.seed_for_stage(stage_meta["id"])) if bonus else build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages, classic=stage_meta["id"] in self.campaign.classic_stages)
             self.respawn_pos = self.level["spawn"]
             if getattr(self,"revisit_middle",False) and not bonus and self.campaign.node_for_stage(stage_meta["id"]) in self.campaign.completed:
                 cp=self.level["checkpoint"]
@@ -677,6 +677,10 @@ class Game:
             if kind == "coin":
                 self.attempt_coins += gained
             name = RESOURCE_NAMES[kind]
+            if event.startswith("document:"):
+                from field_documents import documents
+                doc=documents(self.level["stage_id"]).get(event)
+                if doc:name=doc.kind+" • J";self.quest_notice=doc.title+" • J: ler documento";self.quest_notice_timer=4
             if kind=="key":
                 from journal_entries import key_name
                 name=key_name(event)
@@ -1516,6 +1520,8 @@ class Game:
         local_wind=challenges.prepare(self.level,self.player,dt)+expeditions.prepare(self.level,self.player,dt)
         import island
         island.prepare(self.level,self.player)
+        import siege
+        siege.update(self.level,self.player,dt,self.projectiles,self.sounds)
         for mp in self.level["moving_plats"]:
             mp.update(dt)
         for cp in self.level["crumble_plats"]:
@@ -1870,7 +1876,10 @@ class Game:
             poroes={id(t["deck"]) for t in self.level["tunnels"]}
             for deck in self.level["ground"]:
                 draw_ship(self.screen,deck,shake_cam,cam_y,self.time_s,st["id"],id(deck) in poroes)
+        import siege
+        siege.draw_background(self.screen,self.level,shake_cam,cam_y)
         sheltered = draw_tunnel_backdrops(self.screen,self.level,st["theme"],shake_cam,self.time_s,cam_y)
+        sheltered.extend(r.move(-round(shake_cam),-round(cam_y)) for r in self.level.get("interior_zones",()) if r.move(-round(shake_cam),-round(cam_y)).colliderect(self.screen.get_rect()))
         draw_structures(self.screen,self.level,st["theme"],shake_cam,cam_y)
         tints = tunnel_platform_tints(self.level)
         for p in self.level["platforms"]:
@@ -1937,6 +1946,7 @@ class Game:
                     and rect.bottom>=cam_y-margin and rect.top<=cam_y+HEIGHT+margin)
         from challenges import draw as draw_challenges
         draw_challenges(self.screen,self.level,shake_cam,cam_y)
+        siege.draw(self.screen,self.level,shake_cam,cam_y)
         expeditions.draw(self.screen,self.level,shake_cam,cam_y)
         import island
         island.draw(self.screen,self.level,shake_cam,cam_y)

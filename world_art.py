@@ -163,6 +163,12 @@ def sun_glow(theme):
     pygame.draw.circle(s,(*c,245),(85,85),34)
     return s
 
+@lru_cache(maxsize=6)
+def atmosphere_grade(w,h,band):
+    s=pygame.Surface((w,h),pygame.SRCALPHA)
+    s.fill(((242,218,165,12),(109,101,110,26),(36,43,68,50))[band])
+    return s
+
 def draw_background(surf,theme,cam,t,stage=1):
     if theme not in COLORS:return False
     w,h=surf.get_size()
@@ -185,6 +191,7 @@ def draw_background(surf,theme,cam,t,stage=1):
         for i in range(15):
             x=int((i*111-cam*.13+t*9)%(w+100))-50;y=h-340+i%4*12
             pygame.draw.line(surf,tone(COLORS[theme][2],18),(x,y),(x+26+i%4*8,y))
+    surf.blit(atmosphere_grade(w,h,min(2,(stage-1)//10)),(0,0))
     return True
 
 @lru_cache(maxsize=24)
