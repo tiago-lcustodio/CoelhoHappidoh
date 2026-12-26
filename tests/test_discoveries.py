@@ -108,10 +108,14 @@ class DiscoveryTests(unittest.TestCase):
                 p.facing=1;p.on_ground=True
                 self.assertFalse(s.ready(g.campaign,s.hero))
                 self.assertTrue(p.try_attack(g.projectiles,g.sounds))
-                for _ in range(35):g.update(1/60)
+                for _ in range(35):
+                    g.update(1/60)
+                    while g.state=="DOCUMENT":g.close_document()
                 self.assertFalse(s.ready(g.campaign,s.hero))
                 self.assertTrue(p.try_secondary(g.projectiles,g.sounds))
-                for _ in range(30):g.update(1/60)
+                for _ in range(30):
+                    g.update(1/60)
+                    while g.state=="DOCUMENT":g.close_document()
                 self.assertTrue(s.ready(g.campaign,s.hero),s.id)
                 position(p,d.x,d.feet)
             self.assertTrue(g.interact_exploration(),(s.id,g.campaign.seed,p.hp,p.attachment,p.rect,d))

@@ -16,6 +16,8 @@ PALETTES={
     "form":((196,191,180),(236,230,215),(149,144,136),(198,192,181),(61,76,102),(101,116,141),(54,73,94),14,14,24),
     "forty":((189,113,73),(220,157,111),(148,75,43),(198,116,65),(82,92,69),(120,129,102),(56,68,93),16,16,23),
 }
+PALETTES.update(neria=((142,125,108),(228,209,181),(69,51,40),(108,78,50),(103,55,76),(143,86,110),(190,151,78),12,13,23),
+    liana=((174,113,77),(224,160,118),(64,45,34),(218,213,198),(61,89,56),(107,130,77),(76,68,43),13,12,0))
 INK=(52,41,34)
 BOOT=(61,49,39)
 BOOT_LIGHT=(133,109,77)
@@ -120,7 +122,7 @@ def render(hero,phase,size=(144,122),ground=102,top_clearance=None):
         line([(1,torso_y+1),(8,torso_y-3)],METAL,2)
     # Cabeça e orelhas posteriores; sem olhos ou focinho voltados à câmera.
     hy=-65+bob; hx=sway*.7; ear_sway=.8*math.sin(phase*math.tau-.6)
-    for s in (-1,1):
+    for s in (() if hero=="liana" else (-1,1)):
         ex=hx+s*7
         poly([(ex-4,hy-5),(ex-6+s*2+ear_sway,hy-earlen+5),
               (ex-4+s*2+ear_sway,hy-earlen),(ex+3+s*2+ear_sway,hy-earlen-1),

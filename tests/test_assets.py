@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pygame
 
 from assets import AssetManager, SurfaceCache, configure_assets
-from constants import CHAR_ORDER, STAGE_INFO
+from constants import CHAR_ORDER, HERO_ORDER, STAGE_INFO
 from main import Game
 from test_regressions import SilentSounds, unlock_test_party
 
@@ -40,7 +40,7 @@ class AssetTests(unittest.TestCase):
         self.assertIsNotNone(a.atlas)
         self.assertEqual(a.region("torso").get_size(),(36,40))
         self.assertIs(a.region("torso"),a.region("torso"))
-        self.assertEqual(set(a.actors), {"hero:"+cid for cid in CHAR_ORDER} |
+        self.assertEqual(set(a.actors), {"hero:"+cid for cid in HERO_ORDER} |
                          {"enemy:"+kind for kind in ("wolf","scorpion","nogard_scout",
                                                     "nogard_archer","nogard_guard","nogard_boss",
                                                     "nogard_lancer","nogard_heavy","nogard_cavalry")})

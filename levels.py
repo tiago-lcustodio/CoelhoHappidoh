@@ -370,8 +370,8 @@ def build_level(stage_id, seed=None, legacy=False, classic=False):
         install_siege(level,theme,diff)
         from enemy_design import resize_patrols
         resize_patrols(level)
-        from field_documents import install as install_documents
-        install_documents(level)
+    from field_documents import install as install_documents
+    install_documents(level)
     return level
 
 

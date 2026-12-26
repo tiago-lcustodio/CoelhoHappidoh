@@ -18,12 +18,24 @@ REGIONS={
  "dark_castle":("Livro de vigília","O registro de guarda distingue os pátios externos dos corredores internos. Observe avisos de mecanismos e procure caminhos protegidos."),
 }
 def documents(stage):
-    title,body=REGIONS[STAGE_BY_ID[stage].theme]
+    from lore_texts import TEXTS
+    title,body,hint=TEXTS[stage-1]
+    place=STAGE_BY_ID[stage].name
     return {
-      "document:book":Document("Livro",title,body),
-      "document:letter":Document("Carta","Carta de passagem","A mensagem pede que as provisões sejam encaminhadas por uma rota protegida. Não confunda uma ordem de patrulha com um acordo das comunidades."),
-      "document:scroll":Document("Pergaminho","Anotação de reconhecimento","Há marcas em caminhos secundários que podem conduzir a um abrigo. Examine as alturas e galerias antes de deixar a região."),
+      "document:book":Document("Livro",title,body+"\n\n"+hint+"\n\nNota de viagem — "+place+", 786 da III Era."),
+      "document:letter":Document("Carta",title,body+"\n\n"+hint+"\n\nPara quem prosseguir: leve a notícia, não uma acusação sem prova."),
+      "document:scroll":Document("Pergaminho",title,body+"\n\n"+hint),
     }
+
+def regional(stage):
+    from lore_texts import TEXTS
+    title,body,hint=TEXTS[stage-1]
+    return Document("Pergaminho",title,body+"\n\n"+hint)
+
+def dispatch(stage):
+    from stage_catalog import STAGE_BY_ID
+    return Document("Ordem militar","Registro de fiscalização • "+STAGE_BY_ID[stage].name,
+       "Ao responsável pela passagem: anote as cargas retidas, condições de ancoragem e cobranças contestadas. Encaminhe as divergências ao posto competente.\n\nAnotação do grupo: esta ordem descreve a fiscalização, não as intenções dos moradores. Preserve-a para confrontar com os depoimentos civis.")
 
 def install(level):
     import pygame

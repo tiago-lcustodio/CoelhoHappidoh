@@ -9,3 +9,5 @@ Fonte: https://github.com/tiago-lcustodio/virtude-wikia/tree/7ba6a12b6d7e4760d55
 
 Imagens copiadas sem edição. A interface dimensiona ou enquadra a imagem
 conforme o painel, sem substituir os sprites articulados de gameplay.
+
+- liana.webp = v44-liana-retrato.webp (ficha da ranger, incorporada na 0.90.0).

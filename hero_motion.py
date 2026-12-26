@@ -274,3 +274,5 @@ def project_three_quarter(rig, hero):
         frames = rig.clips["idle_gear"]["frames"]
         frames[0]["pose"] = deepcopy(neutral)
         frames[-1]["pose"] = deepcopy(neutral)
+
+LANDING_TIME.update(neria=LANDING_TIME["happidoh"],liana=LANDING_TIME["form"])

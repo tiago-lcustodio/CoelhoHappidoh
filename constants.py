@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.80.0"
+VERSION = "0.90.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -108,7 +108,22 @@ CHARACTERS = {
     },
 }
 
+# O trio histórico continua visível; convidados só aparecem após recrutamento.
 CHAR_ORDER = ["happidoh", "forty", "form"]
+HERO_ORDER = CHAR_ORDER + ["neria", "liana"]
+CHARACTERS["neria"] = dict(CHARACTERS["happidoh"], name="Néria", role="Guardatrilhas",
+    desc="Oleake das rotas de abrigo. Golpes de bastão, vigor e proteção de viajantes.",
+    fur=(142,125,108), fur_dark=(81,65,57), fur_light=(228,209,181), hair=(69,51,40),
+    coat=(103,55,76), scarf=(190,151,78), hp=106, speed=5.95, attack_dmg=26,
+    attack_cd=.30, attack_range=96, primary_style="staff_melee", special_name="Passo de trilha",
+    secondary_name="Varredura do bastão", secondary_range=135, secondary_mult=1.55,
+    secondary_cost=24, regen=29, stamina=112)
+CHARACTERS["liana"] = dict(CHARACTERS["happidoh"], name="Liana Meywood", role="Ranger de Thaelorien",
+    desc="Elfa das florestas; arqueira de precisão, rastreamento e tiros múltiplos.",
+    hp=90, speed=5.65, attack_dmg=35, attack_cd=.22, attack_range=440,
+    attack_type="ranged", primary_style="bow", arrow_speed=19.0,
+    secondary_name="Leque de flechas", secondary_style="volley", secondary_cost=32,
+    secondary_range=0, secondary_cd=1.2, secondary_mult=1.0, defense=.12, stamina=118)
 
 from stage_catalog import STAGES, difficulty
 

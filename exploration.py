@@ -278,7 +278,7 @@ def follow(p,dt,keys,platforms,sounds=None):
     if state=="climb":
         # Um ciclo completo acompanha quatro a seis degraus reais; pausa
         # imóvel e descida percorre a animação no sentido inverso.
-        stride={"happidoh":90.0,"form":86.0,"forty":82.0}[p.char_id]
+        stride={"happidoh":90.0,"form":86.0,"forty":82.0,"neria":91.0,"liana":86.0}[p.char_id]
         p.climb_phase=(getattr(p,"climb_phase",0.)+(old_feet-p.rect.bottom)/stride)%1
     else:p.state_t+=dt
     p.vx=p.vy=0

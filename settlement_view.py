@@ -22,10 +22,30 @@ class Street:
     time: float=0
     state: str="idle"
     state_t: float=0
+    inside: bool=False
+    outside_x: float=125
+    house_x: int=0
+
+    def door(self):
+        return next((x+100 for x in (210,740,1390) if abs(self.x-(x+124))<95),None)
+
+    def toggle_house(self):
+        if self.inside:
+            self.inside=False;self.x=self.outside_x;return True
+        x=self.door()
+        if x is None:return False
+        self.outside_x=self.x;self.house_x=x;self.x=200;self.inside=True;return True
+
+    def house_resident(self):
+        from settlements import Resident
+        key={"deep_forest":"healer","meadow":"farmer","wetland":"fisher","ships":"carpenter","desert":"tracker","dark_castle":"lookout"}[self.site.theme]
+        if self.house_x>1000:key="carrier"
+        elif self.house_x>600:key="healer" if key!="healer" else "farmer"
+        return Resident(key,"Bem-vindo ao abrigo.","A casa está aberta.","A casa está aberta.")
 
     @property
     def camera(self):
-        return max(0,min(STREET_WIDTH-WIDTH,self.x-WIDTH*.42))
+        return 0 if self.inside else max(0,min(STREET_WIDTH-WIDTH,self.x-WIDTH*.42))
 
     def update(self,dt,keys):
         direction=int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT]))-int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
@@ -35,9 +55,10 @@ class Street:
         self.state=state
         if direction:
             self.facing=direction
-            self.x=max(42,min(STREET_WIDTH-42,self.x+direction*265*dt))
+            self.x=max(42,min((WIDTH if self.inside else STREET_WIDTH)-42,self.x+direction*265*dt))
 
     def nearby(self):
+        if self.inside:return self.house_resident() if abs(self.x-795)<=105 else None
         for x,resident in zip(ACTOR_X,self.site.residents):
             if abs(self.x-x)<=80:return resident
         return None
@@ -123,6 +144,8 @@ class SettlementView:
 
     def draw(self,screen,street,hero,campaign,time_s):
         site=street.site;cam=street.camera
+        if street.inside:
+            self.draw_house(screen,street,hero,campaign,time_s);return
         draw_background(screen,site.theme,cam,WIDTH,HEIGHT,STREET_WIDTH,time_s,site.anchor)
         # Casas e posto no fundo, não obstruem a rua.
         for i,x in enumerate((210,740,1390)):
@@ -171,7 +194,7 @@ class SettlementView:
             d.ellipse(screen,(52,44,35),(vx-28,FLOOR-7,56,12))
             screen.blit(img,img.get_rect(midbottom=(vx,FLOOR+4)))
             from personal_quests import contact
-            mission=contact(campaign,site,res,hero)
+            mission=next((q for h in campaign.story.party if (q:=contact(campaign,site,res,h))),None)
             from field_quests import contact as community_contact
             side=community_contact(campaign,site,res)
             from expeditions import contact as expedition_contact
@@ -193,14 +216,16 @@ class SettlementView:
         d.rect(screen,UI_BG,(20,17,690,84),border_radius=10)
         d.rect(screen,UI_BORDER,(20,17,690,84),1,border_radius=10)
         self.label(screen,site.name,(37,28),self.title,GOLD)
-        self.label(screen,"Local seguro • A/D caminhar • TAB trocar herói",(38,70),self.small)
+        self.label(screen,"A/D caminhar • TAB herói • G conversar com grupo",(38,70),self.small)
         d.rect(screen,UI_BG,self.exit_rect,border_radius=7)
         d.rect(screen,UI_BORDER,self.exit_rect,1,border_radius=7)
         self.label(screen,"ESC • Mapa",(1094,33),self.body,GOLD)
         self.label(screen,f"Bolsa: {campaign.inventory.coins} moedas",(1030,78),self.small,WHITE)
+        if street.door() is not None:
+            self.label(screen,"H • Entrar na casa",(WIDTH//2-90,HEIGHT-110),self.body,GOLD)
         if nearby or street.x<145:
             hint=("R • Voltar ao mapa" if not nearby else
-                  "R • Negociar com "+NPC_NAMES[nearby.key] if nearby.key==site.merchant else
+                  "R • Negociar  |  V • Conversar com "+NPC_NAMES[nearby.key] if nearby.key==site.merchant else
                   "R • Conversar com "+NPC_NAMES[nearby.key])
             if nearby:
                 from expeditions import contact as expedition_contact
@@ -210,3 +235,26 @@ class SettlementView:
             d.rect(screen,UI_BG,box,border_radius=8)
             d.rect(screen,UI_BORDER,box,1,border_radius=8)
             screen.blit(text,text.get_rect(center=box.center))
+
+    def draw_house(self,screen,street,hero,campaign,t):
+        d=pygame.draw;screen.fill((55,43,37))
+        for x in range(0,WIDTH,145):d.rect(screen,(76,59,46),(x+3,115,137,440),border_radius=5)
+        d.rect(screen,(48,36,29),(0,530,WIDTH,190))
+        for x in range(0,WIDTH,160):d.line(screen,(100,74,49),(x,530),(x-110,720),3)
+        d.rect(screen,(35,35,31),(70,290,125,240),border_radius=45);d.rect(screen,(145,109,66),(70,290,125,240),7,border_radius=45)
+        for x in (300,600,1050):
+            d.rect(screen,(105,75,46),(x,465,135,65),border_radius=4)
+            for j in range(4):d.rect(screen,(161,119,66),(x+12+j*28,438,20,28),border_radius=2)
+        d.rect(screen,(39,58,62),(500,160,260,150),border_radius=40)
+        d.rect(screen,(164,128,75),(500,160,260,150),9,border_radius=40)
+        d.line(screen,(164,128,75),(630,163),(630,306),8)
+        d.line(screen,(164,128,75),(503,235),(757,235),8)
+        resident=street.house_resident()
+        img=npc_sprite(resident.key,(92,120),t,street.nearby() is not None)
+        screen.blit(img,img.get_rect(midbottom=(795,533)))
+        self.label(screen,NPC_NAMES[resident.key],(740,382),self.body,GOLD)
+        sprite=get_assets().hero(hero,street.facing,street.state,t,street.state_t)
+        screen.blit(sprite,(round(street.x)-sprite.get_width()//2,530-get_assets().hero_ground_y(hero)))
+        self.label(screen,street.site.name+" • Casa comunitária",(35,32),self.title,GOLD)
+        self.label(screen,"A/D caminhar • H/ESC sair • G grupo • R conversar",(35,75),self.body)
+        if street.nearby():self.label(screen,"R • Conversar",(WIDTH//2-70,650),self.body,GOLD)

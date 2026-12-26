@@ -39,6 +39,12 @@ ARMOR_NAMES={
 }
 TECHNIQUE_NAMES={"happidoh":"Corte de Aurenval","forty":"Investida precisa","form":"Dardo de precisão"}
 
+WEAPON_NAMES.update(neria=("Bastão de viagem","Bastão reforçado","Bastão dos abrigos","Bastão costeiro","Bastão magistral"),
+    liana=("Arco de Thaelorien","Arco calibrado","Arco de confiança","Arco dos ventos","Arco magistral"))
+ARMOR_NAMES.update(neria=("Manto das trilhas","Manto reforçado","Manto costeiro"),
+    liana=("Traje de ranger","Gibão de ranger","Gibão das travessias"))
+TECHNIQUE_NAMES.update(neria="Varredura das raízes",liana="Leque perfeito")
+
 def article_for(hero,kind):
     item=CATALOG[kind]
     wkeys=("weapon","weapon_personal","weapon_fine","weapon_master")
@@ -56,7 +62,7 @@ def base_article(hero,basic):
 
 def equipment_icon(hero,kind):
     if kind.startswith("weapon"):
-        return {"happidoh":"weapon","forty":"shield","form":"dart"}[hero]
+        return {"happidoh":"weapon","forty":"shield","form":"dart","liana":"weapon","neria":"weapon"}[hero]
     return kind
 
 CONSUMABLES = {"bandage": ("hp", 45), "tonic": ("stamina", 50)}

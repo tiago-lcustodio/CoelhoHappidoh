@@ -1,7 +1,7 @@
 """Grupo durante uma tentativa: sem IA, sem alterar a bolsa ou as sementes."""
 from dataclasses import dataclass, field
 import pygame
-from constants import CHAR_ORDER, CHARACTERS
+from constants import HERO_ORDER as CHAR_ORDER, CHARACTERS
 from progression import hero_stats
 
 @dataclass(frozen=True)
@@ -17,6 +17,8 @@ SUPPORT={
     "forty":Support("Cobertura de escudo",18,12.,(230,193,104),"Reduz o próximo golpe bloqueável por 4 s"),
     "form":Support("Dardo de apoio",17,10.,(140,195,244),"Disparo à distância; para em paredes"),
 }
+SUPPORT.update(neria=Support("Cobertura de bastão",15,9.,(191,132,164),"Golpe de cobertura"),
+    liana=Support("Flecha certeira",17,10.,(169,205,116),"Disparo de longa distância"))
 SHARED_COOLDOWN=3.
 SUPPORT_XP=15
 PARTICIPATION_XP=35
@@ -141,5 +143,7 @@ def camp_conversation(active,other,stage):
         "happidoh":"Posso reconhecer um caminho alto. Se necessário, chame meu corte de apoio.",
         "forty":"Não precisam avançar sozinhos. Meu escudo pode cobrir um golpe perigoso.",
         "form":"Vou observar os sinais e as distâncias. Posso lançar um dardo quando precisar.",
+        "neria":"Um caminho de volta seguro vale mais que um atalho sem saída.",
+        "liana":"Observe o terreno antes de atirar. O vento e os rastros também contam uma história.",
     }[other]
     return f"{CHARACTERS[active]['name']}: {setting}",f"{CHARACTERS[other]['name']}: {answer}"

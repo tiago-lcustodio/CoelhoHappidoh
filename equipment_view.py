@@ -161,7 +161,7 @@ def draw(screen,c,hero,index,head,small,chest=False,notice=""):
     portrait=make_portrait(hero,58);screen.blit(portrait,(80,101))
     t(CHARACTERS[hero]["name"],148,105,head,GOLD,260);t(f"Nível {c.progress.level(hero)} • {CHARACTERS[hero]['role']}",148,136,width=260)
     t("Equipado",34,180,head,GOLD)
-    style=inv.loadout(hero).get("primary_style")
+    style=inv.loadout(hero).get("primary_style",CHARACTERS[hero].get("primary_style"))
     sprite=doll(hero,style)
     pygame.draw.ellipse(screen,(39,44,48),(171,434,141,26))
     screen.blit(sprite,sprite.get_rect(midbottom=(242,446)))

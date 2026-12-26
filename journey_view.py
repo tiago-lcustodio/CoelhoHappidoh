@@ -55,10 +55,10 @@ class JourneyView:
         self.text(screen, "O grupo", 698, 236, self.heading, GOLD)
         from discoveries import clear_count
         for i, hero in enumerate(c.story.party):
-            x = 700+i*177
-            sprite = get_assets().profile(hero,(125,108),closeup=True)
+            w=min(177,520//len(c.story.party)); x = 700+i*w
+            sprite = get_assets().profile(hero,(min(125,w-12),108),closeup=True)
             screen.blit(sprite,(x+15,270))
-            self.text(screen, CHARACTERS[hero]["name"], x+10, 380)
+            self.text(screen, CHARACTERS[hero]["name"].split()[0], x+10, 380)
             self.text(screen, f"Nível {c.progress.level(hero)}", x+10, 406, self.small, GOLD)
             self.text(screen, f"{clear_count(c,hero)} fases distintas", x+10, 426, self.small)
         pygame.draw.line(screen,(86,96,96),(698,445),(1222,445))

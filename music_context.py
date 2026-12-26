@@ -6,6 +6,8 @@ STAGE_TRACKS={2:"green_paths",6:"green_paths",9:"green_paths",11:"coast_watch",1
 
 def context(game,dt):
     state=game.state
+    if state=="DOCUMENT":state="PAUSE"
+    if state=="DIALOGUE" and getattr(game,"dialogue_return",None)=="CAMP":state="CAMP"
     quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE","CAMP")
     if state=="DIALOGUE" and game.dialogue and game.dialogue.id in ("ending","finale"):
         return "ending",True,0.

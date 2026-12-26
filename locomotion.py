@@ -20,7 +20,7 @@ GAITS = {
     "scorpion": (22., .60, 3.),
     "nogard_cavalry": (74., .36, 9.),
 }
-ALIASES = {"nogard_boarder":"nogard_lancer", "nogard_mariner":"nogard_archer"}
+ALIASES = {"neria":"happidoh","liana":"form","nogard_boarder":"nogard_lancer", "nogard_mariner":"nogard_archer"}
 GAIT_STATES = frozenset(("walk","patrol","chase","retreat","guard_walk","crouch_walk"))
 
 

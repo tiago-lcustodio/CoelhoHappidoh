@@ -40,6 +40,9 @@ class CampaignIntegration(unittest.TestCase):
                 g.handle_events()
             else:
                 self.press(pygame.K_RETURN)
+        # Última fala oferece escolhas da v0.90; concluir a resposta escolhida.
+        while g.state=="DIALOGUE":
+            self.press(pygame.K_RETURN)
         self.assertIn(scene.id, g.campaign.story.seen)
         self.assertIsNone(g.dialogue)
         return scene.id

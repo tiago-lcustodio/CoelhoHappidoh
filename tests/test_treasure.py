@@ -102,6 +102,7 @@ class TreasureTests(unittest.TestCase):
                 chest=g.level["chests"][0]
                 position(g.player,chest.x,chest.feet)
                 def press_r():
+                    while g.state=="DOCUMENT":g.close_document()
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN,key=pygame.K_r,mod=0))
                     g.handle_events()
                 press_r()

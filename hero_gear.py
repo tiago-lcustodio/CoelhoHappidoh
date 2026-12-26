@@ -42,8 +42,14 @@ BONUS_GEAR=(
     Gear("h_wind","happidoh",14,"Manto das Correntes","Raro • velocidade e vigor.",(("speed",.18),("stamina",8))),
     Gear("h_lantern","happidoh",21,"Arco do Farol","Lendário • flechas velozes e potentes.",(("attack_dmg",8),),(("attack_type","ranged"),("primary_style","bow"),("primary_name","Arco do Farol"),("arrow_speed",16.5))),
 )
-BY_ID={g.id:g for g in (*GEAR,*BONUS_GEAR)}
-def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event))
+SECRET_GEAR=(
+ Gear("n_staff","neria",16,"Bastão dos abrigos","Alcance +10; vigor +8.",(("attack_range",10),("stamina",8))),
+ Gear("n_cloak","neria",8,"Faixa das águas","Regeneração +3.",(("regen",3),)),
+ Gear("l_bow","liana",24,"Arco das duas margens","Flechas mais rápidas, dano +4.",(("attack_dmg",4),),(("primary_style","bow"),("attack_type","ranged"),("arrow_speed",21.),("primary_name","Arco das duas margens"))),
+ Gear("l_quiver","liana",18,"Aljava de rastreamento","Alcance e cadência aprimorados.",(("attack_range",35),("attack_cd",-.015))),
+)
+BY_ID={g.id:g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR)}
+def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event))
 def choices(inv,hero,slot):
     from constants import CHARACTERS
     from inventory import base_article,article_for

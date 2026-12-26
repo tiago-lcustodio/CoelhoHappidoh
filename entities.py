@@ -607,7 +607,7 @@ class Player:
 
     def attack_ranged(self):
         if self.attack_kind=="secondary":
-            return self.char_id=="form"
+            return self.char_id in ("form","liana")
         return self.cfg["attack_type"]=="ranged"
 
     def _try_stand(self, platforms):
@@ -689,7 +689,7 @@ class Player:
 
         want_crouch = (keys[pygame.K_s] or keys[pygame.K_DOWN]) and self.on_ground and self.dash_timer <= 0
         crouch_height=self.CROUCH_H
-        if self.char_id=="happidoh" and self.cfg.get("primary_style")=="bow":
+        if self.cfg.get("primary_style")=="bow":
             from bow_motion import LOW_CROUCH_HEIGHT
             crouch_height=LOW_CROUCH_HEIGHT
         if want_crouch and (not self.crouching or self.rect.height>crouch_height):
@@ -1015,11 +1015,15 @@ class Player:
             return False
         self._reset_combo()
         self.secondary_cd = self.cfg["secondary_cd"]
-        ranged = self.char_id=="form"
+        ranged = self.char_id in ("form","liana")
         self._begin_attack(round(self.cfg["attack_dmg"] * self.cfg["secondary_mult"]),
                            self.cfg["secondary_range"], .20 if ranged else .26, .42, "secondary")
         if ranged:
-            if self.cfg.get("secondary_style")=="fireball":self._fire_gear_projectile(projectiles,self.attack_damage,"fireball")
+            if self.char_id=="liana":
+                for dy in (-2.7,0,2.7):
+                    pr=Projectile(self.rect.centerx+self.facing*24,self.rect.bottom-(20 if self.crouching else 42),self.facing*18,dy,self.attack_damage,True,(211,188,128),1.2,5)
+                    pr.visual_style="arrow";projectiles.append(pr)
+            elif self.cfg.get("secondary_style")=="fireball":self._fire_gear_projectile(projectiles,self.attack_damage,"fireball")
             else:self._fire_dart(projectiles, self.attack_damage, piercing=True)
         sounds.play("dart" if ranged else "heavy")
         self._notice(self.cfg["secondary_name"])
@@ -1039,6 +1043,16 @@ class Player:
             for dy in (-3,0,3):
                 pr=Projectile(x,y,self.facing*15,dy,round(damage*.9),True,(218,193,119),.9,5)
                 pr.visual_style="arrow";projectiles.append(pr)
+        elif self.char_id=="liana":
+            for dy in (-5,-2.5,0,2.5,5):
+                pr=Projectile(x,y,self.facing*21,dy,round(damage*1.2),True,(211,188,128),1.35,5)
+                pr.visual_style="arrow";pr.piercing=True;pr.hits_left=2;projectiles.append(pr)
+        elif self.char_id=="neria":
+            self.hp=min(self.max_hp,self.hp+round(self.max_hp*.24))
+            self.invuln=max(self.invuln,1.2)
+            for direction in (-1,1):
+                pr=Projectile(self.rect.centerx,self.rect.centery,direction*9,0,round(damage*1.7),True,(191,132,164),.5,15)
+                pr.hits_left=3;pr.piercing=True;projectiles.append(pr)
         elif self.char_id=="forty":
             self.invuln=max(self.invuln,1.5)
             for facing in (-1,1):
@@ -1135,6 +1149,8 @@ class Player:
             style=self.cfg.get("primary_style")
             if self.attack_active>0 and self.attack_kind=="secondary":
                 if self.char_id=="happidoh":style=None
+                elif self.char_id=="liana":style="bow"
+                elif self.char_id=="neria":style="staff_melee"
                 elif self.cfg.get("secondary_style")=="fireball":style="fireball"
                 else:style=None
             if style=="bow" and self.bow_elapsed is not None:

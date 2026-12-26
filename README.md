@@ -1,5 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.80.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.0 — Virtude: histórias, escolhas e caminhos ocultos
+- 30 documentos temáticos de 786, em livros, cartas e pergaminhos, com vozes de moradores, passagem, abastecimento, testemunhos e crise naval. A leitura abre automaticamente na primeira coleta de documentos relevantes; ENTER, Espaço ou ESC retoma a ação. J preserva o texto.
+- Conversas com escolhas 1/2/3 ou clique; respostas variam conforme o interlocutor e o protagonista. R conversa; V fala com o comerciante, R/O negocia. G conversa com o grupo nas localidades e nos acampamentos. H entra/sai das casas quando próximo às portas.
+- Seis jornadas pessoais anteriores, mais cinco linhas de investigação que cruzam regiões, visitas e provas reais. O membro a quem a missão pertence fala mesmo sem liderar o grupo. Diário apresenta objetivos por fase, situação de conclusão independente da campanha, e fixação de missões pessoais/secundárias com acompanhamento no HUD.
+- Dois recrutamentos opcionais por pistas e destinos secretos. Não aparecem no seletor antes de descobertos. Têm equipamentos, progressão, habilidades e Ultimates próprias; apoios 3–6 se disponíveis. A ranger tem arco especializado e flechas múltiplas. Os nomes, detalhes de recrutamento e recompensas são segredos de exploração.
+- Save esquema 7 migra formatos anteriores sem alterar os IDs de recompensas existentes. O roteiro principal e as plantas homologadas são preservados. Articulação narrativa e novas personagens ainda requerem homologação jogada; escolhas locais não alteram o desfecho canônico da crise. Ver LORE.md.
 
 ## v0.80.0 — Identidade das fases, atmosfera e desafio
 - 30 assinaturas com começo, meio e fim distintos: larguras, módulos, distribuição preferencial das galerias e abertura variável. Trilhas marítimas mantêm conveses quase nivelados.

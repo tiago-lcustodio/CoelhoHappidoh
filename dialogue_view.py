@@ -32,7 +32,7 @@ class DialogueView:
             lines.append(line)
         return lines
 
-    def draw(self, screen, scene, index, time_s):
+    def draw(self, screen, scene, index, time_s, choice=None):
         overlay = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
         overlay.fill((9, 15, 22, 197))
         screen.blit(overlay, (0, 0))
@@ -44,10 +44,10 @@ class DialogueView:
 
         # Only characters who participate in this conversation appear.
         actors = tuple(dict.fromkeys(item.speaker for item in scene.lines))
-        spacing = 320
+        spacing = min(320,1200//len(actors))
         left = (screen.get_width() - spacing * len(actors)) // 2
         for i, actor in enumerate(actors):
-            rect = pygame.Rect(left + i*spacing + 30, 120, 260, 290)
+            rect = pygame.Rect(left + i*spacing + 12, 110, spacing-24, 235 if choice else 290)
             active = actor == speaker
             pygame.draw.rect(screen, (40, 50, 54) if active else (26, 34, 39), rect, border_radius=12)
             pygame.draw.rect(screen, GOLD if active else (75, 80, 78), rect, 2, border_radius=12)
@@ -56,12 +56,28 @@ class DialogueView:
             elif actor in NPC_NAMES:
                 sprite = npc_sprite(actor,(174,232),time_s,active)
             else:
-                sprite = get_assets().profile(actor, (240, 250))
+                sprite = get_assets().profile(actor, (min(240,rect.w-12),rect.h-32))
             if not active:
                 sprite = sprite.copy()
                 sprite.set_alpha(112)
-            screen.blit(sprite, sprite.get_rect(midbottom=(rect.centerx, rect.bottom-20)))
+            if sprite.get_width()>rect.w-10 or sprite.get_height()>rect.h-20:
+                ratio=min((rect.w-10)/sprite.get_width(),(rect.h-20)/sprite.get_height())
+                sprite=pygame.transform.smoothscale(sprite,(int(sprite.get_width()*ratio),int(sprite.get_height()*ratio)))
+            screen.blit(sprite, sprite.get_rect(midbottom=(rect.centerx, rect.bottom-10)))
 
+        self.choice_rects=[]
+        if choice:
+            box=pygame.Rect(44,355,1192,346)
+            pygame.draw.rect(screen,(22,28,37),box,border_radius=12);pygame.draw.rect(screen,UI_BORDER,box,2,border_radius=12)
+            self._text(screen,self.name,name,GOLD,(68,365))
+            for row,value in enumerate(self.lines(line.text,1134)):self._text(screen,self.body,value,WHITE,(70,403+row*27))
+            _,options=choice
+            for i,opt in enumerate(options):
+                r=pygame.Rect(68,530+i*51,1144,45);self.choice_rects.append(r)
+                pygame.draw.rect(screen,(54,67,66),r,border_radius=6)
+                pygame.draw.rect(screen,UI_BORDER,r,1,border_radius=6)
+                self._text(screen,self.small,f"{i+1} • {opt.label}",WHITE,(82,r.y+12))
+            return
         box = pygame.Rect(44, 425, 1192, 265)
         pygame.draw.rect(screen, (22, 28, 37), box, border_radius=12)
         pygame.draw.rect(screen, UI_BORDER, box, 2, border_radius=12)

@@ -15,6 +15,12 @@ class Entry:
     status:str="known"
     hero:str=""
     kind:str=""
+    @property
+    def identity(self):
+        return [self.category,self.stage,self.title,self.hero]
+    @property
+    def pinnable(self):
+        return self.category in ("Secundárias","Pessoais") and self.status in ("active","ready")
 
 def key_name(event):
     if event=="cavern:exit:key":return "Chave da saída alternativa"
@@ -33,7 +39,12 @@ def entries(c):
     from caverns import TITLES
     inv=c.inventory;j=c.journal
     stage=c.nodes[c.focus].stage_id
-    out=[Entry("Principal",stage,"A Crise Naval de Nogard","Campanha concluída." if c.finished else main_objective(stage),"complete" if c.finished else "active")]
+    out=[Entry("Principal",stage,"A Crise Naval de Nogard","Campanha concluída." if c.finished else "Reconheça passagens e reúna testemunhos sobre a interdição, as cobranças e a circulação entre as margens.","complete" if c.finished else "active")]
+    for key,node in c.nodes.items():
+        if key in c.completed or (c.completed and c.available(key)):
+            out.append(Entry("Principal",node.stage_id,main_objective(node.stage_id),STAGE_BY_ID[node.stage_id].name,"complete" if key in c.completed else "active",kind="stage"))
+    from narrative import journal
+    out.extend(journal(c))
     for st in sorted(j.accepted):
         q=QUESTS[st]
         lines=[NPC_NAMES[q.npc]]+[("Concluído: " if event in j.facts[st] else "Pendente: ")+label for event,label in q.objectives]
@@ -56,16 +67,24 @@ def entries(c):
         claims={e for st,e in inv._claimed if st==sid}
         from field_documents import documents
         for event,doc in documents(sid).items():
-            if event in claims:out.append(Entry("Lore",sid,doc.kind+" • "+doc.title,doc.text))
+            if event in claims:out.append(Entry("Lore",sid,doc.kind+" • "+doc.title.removeprefix(doc.kind+" • "),doc.text))
         if inv.has_dispatch(sid) or any(e.endswith(":dispatch") for e in claims):
-            body=("As patrulhas vigiam trilhas e depósitos de Aurenval.","O comando prioriza caminhos de abastecimento pela costa.","As guarnições reforçam os acessos meridionais.","A movimentação segue rumo ao estreito.")[min(3,(sid-1)//5)]
+            from field_documents import dispatch
+            body=dispatch(sid).text
             out.append(Entry("Lore",sid,"Ordem militar de Nogard",body))
         if inv.has_chart(sid):out.append(Entry("Pistas",sid,"Croqui do abrigo","Abrigo já aberto." if inv.claimed(sid,"chest:surface") else "Procure a chave na galeria e o abrigo trancado."))
         if any(e.startswith("chest:") and e.endswith(":lore") for e in claims):
             body={"deep_forest":"Reservas ficam entre raízes e patamares; procure fendas.","meadow":"Os cultivos ligam abrigos comunitários.","wetland":"Galerias sob baixios protegem trabalhadores da chuva.","desert":"Marcas no arenito indicam refúgios e depósitos.","dark_castle":"Anotações de vigília registram rotas e câmaras.","ships":"Cargas circulam entre conveses e compartimentos inferiores."}.get(STAGE_BY_ID[sid].theme,"Explore caminhos e câmaras da região.")
-            out.append(Entry("Lore",sid,"Pergaminho regional",body))
+            from field_documents import regional
+            doc=regional(sid)
+            out.append(Entry("Lore",sid,doc.title,doc.text))
         if any(e.startswith("chest:") and e.endswith(":map") for e in claims):out.append(Entry("Mapas",sid,"Mapa da região","Traçado recuperado em um baú.",kind="map"))
         for event in sorted(claims):
+            if event.startswith("testimony:"):
+                from narrative import CONTEXT
+                _,npc,index=event.split(":")
+                if npc in CONTEXT and index in ("0","1"):
+                    out.append(Entry("Lore",sid,"Testemunho • "+NPC_NAMES.get(npc,npc)+(" — contexto" if index=="0" else " — detalhes"),CONTEXT[npc][int(index)]))
             if event.startswith("cavern:quest:") and event.endswith(":accept"):
                 kind=event.split(":")[2]
                 if kind in TITLES:

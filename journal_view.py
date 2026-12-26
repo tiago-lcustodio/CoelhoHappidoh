@@ -119,7 +119,7 @@ class JournalView:
 
     def reset(self,stage=1):
         self.category=0;self.stage_filter=0;self.status_filter=0;self.hero_filter=0;self.index=0
-        self.page="records";self.map_index=0;self.dropdown=None
+        self.page="records";self.map_index=0;self.dropdown=None;self.detail_scroll=0;self.detail_id=None;self.detail_max=0
         self.rows=[pygame.Rect(32,222+i*76,462,68) for i in range(5)]
         self.back=pygame.Rect(32,646,164,44)
         self.tabs={"records":pygame.Rect(875,24,173,42),"maps":pygame.Rect(1058,24,184,42)}
@@ -169,8 +169,10 @@ class JournalView:
         rows=self.filtered(c)
         if rows:
             r=rows[self.index%len(rows)]
-            if r.kind=="local" and r.status!="complete":
-                c.tracked_stage=None if getattr(c,"tracked_stage",None)==r.stage else r.stage
+            if r.pinnable:
+                selected=getattr(c,"tracked_entry",None)==r.identity or (r.kind=="local" and getattr(c,"tracked_stage",None)==r.stage and not getattr(c,"tracked_entry",None))
+                c.tracked_entry=None if selected else r.identity
+                c.tracked_stage=r.stage if not selected and r.kind=="local" else None
 
     def handle_key(self,key,c):
         self._ensure()
@@ -196,7 +198,11 @@ class JournalView:
         elif key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
             rows=self.filtered(c)
             if rows:self.index=(self.index+(-1 if key in (pygame.K_UP,pygame.K_w) else 1))%len(rows)
+        elif key in (pygame.K_PAGEUP,pygame.K_PAGEDOWN):self.scroll_detail(-120 if key==pygame.K_PAGEUP else 120)
         elif key==pygame.K_RETURN:self._pin(c)
+
+    def scroll_detail(self,delta):
+        self.detail_scroll=max(0,min(getattr(self,"detail_max",0),getattr(self,"detail_scroll",0)+delta))
 
     def dropdown_rects(self,c,name):
         values=self.filter_values(c,name)
@@ -297,11 +303,17 @@ class JournalView:
             y=self.wrap(screen,f"Fase {r.stage} | {STAGE_BY_ID[r.stage].name} | {r.category}",530,y+5,688,self.small)
             y=self.wrap(screen,STATUS[r.status],530,y+3,688,self.body,colors[r.status])
             if r.hero:y=self.wrap(screen,CHARACTERS[r.hero]["name"],530,y+4,688,self.small,GOLD)
-            oldclip=screen.get_clip();screen.set_clip(pygame.Rect(528,y,692,max(0,545-y)))
+            if self.detail_id!=r.identity:self.detail_id=r.identity;self.detail_scroll=0
+            top=y;bottom=545 if r.pinnable else 586
+            oldclip=screen.get_clip();screen.set_clip(pygame.Rect(528,top,692,max(0,bottom-top)))
+            y-=self.detail_scroll
             for line in r.body.splitlines():y=self.wrap(screen,line,530,y+7,688,self.body)+2
             screen.set_clip(oldclip)
-            if r.kind=="local" and r.status!="complete":
-                pinned=getattr(c,"tracked_stage",None)==r.stage
+            self.detail_max=max(0,y+self.detail_scroll-bottom)
+            if self.detail_max:
+                self.text(screen,"PgUp/PgDn ou roda para ler",900,590,self.small,GOLD)
+            if r.pinnable:
+                pinned=getattr(c,"tracked_entry",None)==r.identity or (r.kind=="local" and getattr(c,"tracked_stage",None)==r.stage and not getattr(c,"tracked_entry",None))
                 self._button(screen,self.pin,"Desafixar missão" if pinned else "Fixar missão [ENTER]",pinned)
         else:self.text(screen,"Nenhum registro corresponde aos filtros.",44,248,self.body)
         self._button(screen,self.back,"ESC/J • Voltar")

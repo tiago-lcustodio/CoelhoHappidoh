@@ -111,6 +111,15 @@ class AssetManager:
                 if name != "prototype_oleake":
                     configure_motion(rigs[name],actor.split(":")[1])
             self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
+            from copy import deepcopy
+            for secret,base in (("neria","happidoh"),("liana","happidoh")):
+                source=actors.get("hero:"+base)
+                if source:
+                    rig=deepcopy(rigs[source]);rig.secret_actor=secret
+                    if secret=="liana":
+                        rig.order=[n for n in rig.order if "ear" not in n and n!="tail"]
+                    rigs["secret_"+secret]=rig
+                    actors["hero:"+secret]="secret_"+secret
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
             self._warn(f"Atlas indisponível; arte procedural mantida: {exc}")
 
@@ -165,9 +174,9 @@ class AssetManager:
         if weapon_style=="bow":
             from bow_motion import pose
             world,*bow=pose(rig,state,sample,bow_frame)
-        elif weapon_style in ("sword","staff","fireball"):
+        elif weapon_style in ("sword","staff","staff_melee","fireball"):
             from weapon_motion import pose
-            world,grip,angle=pose(rig,state,sample,weapon_style)
+            world,grip,angle=pose(rig,state,sample,"sword" if weapon_style=="staff_melee" else weapon_style)
             weapon=(grip,angle)
         else:world = rig.world_pose(state, sample)
         hidden = rig.clip(state).get("hide", ())
@@ -176,11 +185,15 @@ class AssetManager:
             if name in hidden:
                 continue
             if name=="dagger" and bow is not None:continue
-            if name=="dagger" and weapon_style in ("staff","fireball"):continue
+            if name=="dagger" and weapon_style in ("staff","staff_melee","fireball"):continue
             bone = rig.bones[name]
             x,y,angle = world[name]
             region = rig.state_regions.get(state, {}).get(name, bone["region"])
             original = self.region(region)
+            secret=getattr(rig,"secret_actor",None)
+            if secret:
+                from secret_art import part
+                original=self.part_cache.get(("secret_part",secret,region,name),lambda:part(original,secret,name,region))
             if boss_stage is not None:
                 from boss_art import part
                 custom = part(boss_stage,region,original.get_size())
@@ -191,13 +204,13 @@ class AssetManager:
             if (sx,sy) != (1.,1.):
                 w,h = original.get_size()
                 size = (max(1, round(w*sx)), max(1, round(h*sy)))
-                original = self.part_cache.get(("body_part",region,size),
+                original = self.part_cache.get(("body_part",rig_name,region,size),
                     lambda: pygame.transform.smoothscale(original,size))
                 ox,oy = ox*size[0]/w, oy*size[1]/h
             # Rotação inteira em graus: diferença subpixel para as peças,
             # e muito mais reutilização entre quadros/atores.
             angle = round(angle/2)*2 if getattr(rig,"organic_actor",None) and getattr(rig,"organic_actor",None) not in ("happidoh","form","forty") else round(angle)
-            rotated = self.part_cache.get(("rot",boss_stage,region,original.get_size(),angle),
+            rotated = self.part_cache.get(("rot",secret,boss_stage,region,original.get_size(),angle),
                 lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
@@ -215,7 +228,7 @@ class AssetManager:
             if name=="far_fore" and weapon is not None:
                 from gear_art import draw
                 (gx,gy),wa=weapon
-                draw(surf,weapon_style,gx,gy,wa,scale)
+                draw(surf,"staff" if weapon_style=="staff_melee" else weapon_style,gx,gy,wa,scale)
                 extra=pygame.Rect(round((gx-45)*scale),round((gy-45)*scale),90*scale,90*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
         if scale != 1 and not native_resolution:

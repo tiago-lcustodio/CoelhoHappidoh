@@ -65,3 +65,26 @@ diálogos. A narrativa preserva a separação de moradores e guarnições e
 o conflito de acesso e circulação; a vitória prepara negociações, não
 define soberania ou a conquista da ilha. Nenhuma fonte canônica adicional
 foi consultada nesta versão.
+
+## 0.90.0 — adaptação narrativa e personagens opcionais
+
+Referência consultada nesta entrega: ficha de **Liana Meywood** no Registro
+Geral de Virtude v2.22 (W09/liana) e vínculos VL-016–019. Ranger elfa das
+florestas de Thaelorien, pele acobreada, mecha branca na têmpora, cicatriz no
+lábio inferior, rastreamento, reconhecimento e sobrevivência; investigação
+das Guias Partidas de 785 a 787. O vínculo com Rul Aven remonta a 778; a
+audiência de Valada documentada ocorre em 787. A passagem por Oleakia em
+786 é proposta autoral de gameplay, situada numa lacuna dessa investigação,
+sem antecipar a audiência nem presumir companhia permanente. O retrato
+local vem da Virtude Wikia (dist/imagens/v44-liana-retrato.webp); as peças
+do sprite são uma adaptação original sobre a animação existente.
+
+Néria, guardatrilhas oleake, é nome e personagem provisórios criados para
+o jogo: protege o retorno de viajantes e possui bastão, técnicas de vigor
+e vínculo com abrigos. Nenhuma genealogia ou instituição nova é afirmada.
+Suas missões, o auxílio discreto de Liana, os interiores comunitários e
+os 30 textos regionais constituem contribuições candidatas à auditoria
+de lore pós-1.0. Os diálogos, cartas e ordens são textos originais, inspirados
+no conflito de circulação de 786 e não citações de documentos históricos.
+As escolhas mudam respostas e informações locais, não o cânone da crise.
+Não foi realizada uma revisão integral da Wikia nesta entrega.

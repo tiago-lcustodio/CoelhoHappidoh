@@ -686,3 +686,18 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
   desfechos canônicos de opções de jogador e conteúdo não narrativo.
   Preservar o protagonismo de Happidoh, Forty e Form e não converter
   automaticamente todas as mecânicas ou segredos em fatos históricos.
+
+## 0.90.0 — RPG narrativo e segredos
+- Conteúdo diegético regional para as 30 fases, leitura contextual ao
+  descobrir documentos, registro de lore, alternativas de fala e
+  conversas de grupo em vilas, entrepostos e acampamentos.
+- Casas acessíveis e moradores, cinco jornadas de investigação encadeadas
+  além das seis anteriores, contato pessoal independente do líder,
+  recrutamentos opcionais e equipamentos/habilidades das duas convidadas.
+- Diário distingue conclusão da fase e conclusão da campanha; missões
+  pessoais/secundárias podem ser fixadas e identificadas no HUD.
+- A próxima entrega é 1.0.0: homologação jogada das 30 fases de ponta a
+  ponta, incluindo as rotas opcionais, NPCs, documentos, combate e
+  animações das convidadas, registros, economia, desempenho e saves.
+  Lapidar arte e balanceamento conforme a homologação; auditar
+  contribuições ao cânone de Virtude antes de incorporá-las à Wikia.

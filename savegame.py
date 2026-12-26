@@ -15,9 +15,9 @@ from progression import THRESHOLDS
 from quests import QUESTS
 from enemy_design import PROFILES
 
-SCHEMA = 6
+SCHEMA = 7
 MAX_BYTES = 2_000_000
-SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending","departure","landing","coastal_victory","island","towers","citadel","finale"}
+SCENES = {"intro","routes","forty","form","forte5","forte10","forte15","ending","departure","landing","coastal_victory","island","towers","citadel","finale","recruit_neria","recruit_liana"}
 
 
 def default_path():
@@ -37,7 +37,7 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
                       "active":i.active,"acquired":{h:sorted(i.owned_catalog(h)) for h in CHARACTERS},
                       "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"upgrades":i.upgrades,"supply_levels":i.supply_levels,"claimed":sorted(i._claimed)},
-        "journal": {"tracked":getattr(campaign,"tracked_stage",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
+        "journal": {"tracked":getattr(campaign,"tracked_stage",None),"tracked_entry":getattr(campaign,"tracked_entry",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
         "journey":asdict(campaign.journey),
         "settings":{"low_effects":bool(low_effects),"muted":bool(muted),"controls":getattr(campaign,"control_scheme","modern")},
@@ -79,7 +79,7 @@ def claims(values):
 
 def restore(data):
     """Valida tudo antes de devolver uma nova campanha, sem mutar a atual."""
-    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,5,SCHEMA):
+    if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,5,6,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
     records=data["records"]
@@ -96,25 +96,34 @@ def restore(data):
     if data["schema"]<6 and "finale" in seen:
         seen.remove("finale");seen.add("coastal_victory")
     party=["happidoh"]+["forty"]*("forty" in seen)+["form"]*("form" in seen)
-    if story["party"]!=party or ("form" in seen and "forty" not in seen):
+    expected=set(party)|{h for h in ("neria","liana") if "recruit_"+h in seen}
+    stored=story["party"]
+    if not isinstance(stored,list) or not stored or stored[0]!="happidoh" or len(stored)!=len(expected) or set(stored)!=expected or ("form" in seen and "forty" not in seen):
         raise ValueError("Grupo inconsistente.")
+    if [h for h in stored if h in ("happidoh","forty","form")]!=party:raise ValueError("Ordem do grupo inconsistente.")
+    party=stored
     if data["hero"] not in party:raise ValueError("Herói inválido.")
     c.story._seen=seen;c.story._party=party
+    def hero_keys(value,default):
+        from constants import CHAR_ORDER
+        if data["schema"]<7 and isinstance(value,dict) and set(value)==set(CHAR_ORDER):
+            return {**value,**{h:default() for h in CHARACTERS if h not in value}}
+        return exact_keys(value,CHARACTERS)
     p=data["progress"]
-    c.progress._xp={h:integer(v,THRESHOLDS[-1]) for h,v in exact_keys(p["xp"],CHARACTERS).items()}
-    c.progress._claimed={h:claims(v) for h,v in exact_keys(p["claimed"],CHARACTERS).items()}
+    c.progress._xp={h:integer(v,THRESHOLDS[-1]) for h,v in hero_keys(p["xp"],lambda:0).items()}
+    c.progress._claimed={h:claims(v) for h,v in hero_keys(p["claimed"],list).items()}
     i=data["inventory"]; inv=c.inventory
     inv.coins=integer(i["coins"]);inv.scrolls=integer(i["scrolls"])
     inv.supplies={k:integer(v) for k,v in exact_keys(i["supplies"],CONSUMABLES).items()}
-    inv.equipment={h:subset(v,EQUIPMENT) for h,v in exact_keys(i["equipment"],CHARACTERS).items()}
+    inv.equipment={h:subset(v,EQUIPMENT) for h,v in hero_keys(i["equipment"],list).items()}
     if any(len({CATALOG[k].stat for k in gear})!=len(gear) for gear in inv.equipment.values()):
         raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
     from hero_gear import select,owned
-    inv.acquired={h:subset(v,EQUIPMENT) for h,v in exact_keys(i.get("acquired",i["equipment"]),CHARACTERS).items()}
+    inv.acquired={h:subset(v,EQUIPMENT) for h,v in hero_keys(i.get("acquired",i["equipment"]),list).items()}
     if any(not inv.equipment[h]<=inv.acquired[h] for h in CHARACTERS):raise ValueError("Equipamento não adquirido.")
     disabled=i.get("disabled_gear",{h:[] for h in CHARACTERS})
-    inv.disabled_gear={h:subset(v,{g.id for g in owned(inv,h) if not g.profile}) for h,v in exact_keys(disabled,CHARACTERS).items()}
+    inv.disabled_gear={h:subset(v,{g.id for g in owned(inv,h) if not g.profile}) for h,v in hero_keys(disabled,list).items()}
     active=i.get("active",{})
     if not isinstance(active,dict):raise ValueError("Seleção inválida.")
     for hero,slots in active.items():
@@ -122,7 +131,7 @@ def restore(data):
         for slot,item in slots.items():
             if slot not in ("primary","secondary") or not select(inv,hero,slot,item):raise ValueError("Arma indisponível.")
     from crafting import owned_keys,MAX_RANK
-    upgrades=exact_keys(i.get("upgrades",{h:{} for h in CHARACTERS}),CHARACTERS)
+    upgrades=hero_keys(i.get("upgrades",{h:{} for h in CHARACTERS}),dict)
     for h,levels in upgrades.items():
         if not isinstance(levels,dict) or not set(levels)<=owned_keys(inv,h):raise ValueError("Aprimoramento inválido.")
         inv.upgrades[h]={k:integer(n,MAX_RANK) for k,n in levels.items()}
@@ -136,6 +145,8 @@ def restore(data):
     journal.accepted=subset(j["accepted"],QUESTS)
     journal.completed=subset(j["completed"],journal.accepted)
     c.tracked_stage=j.get("tracked") if j.get("tracked") in journal.accepted else None
+    pin=j.get("tracked_entry")
+    c.tracked_entry=pin if isinstance(pin,list) and len(pin)==4 and pin[0] in ("Secundárias","Pessoais") and type(pin[1]) is int and pin[1] in QUESTS and isinstance(pin[2],str) and len(pin[2])<150 and pin[3] in ("",*CHARACTERS) else None
     allowed={"gallery","record:0","record:1","action:activate","action:contact"}|{"defeat:"+kind for kind in PROFILES}
     if data["schema"] < 6:
         old_stages={str(s) for s in QUESTS if s<=(20 if data["schema"]<5 else 25)}

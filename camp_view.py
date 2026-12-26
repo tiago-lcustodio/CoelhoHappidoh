@@ -76,7 +76,7 @@ class CampView:
         self.print(surface,self.body,"Checkpoint ativo • os companheiros mantêm suas reservas de vida e vigor.",134,145)
         heroes=campaign.story.party
         self.cards={}
-        w=310; gap=20
+        w=min(310,(outer.w-50-20*(len(heroes)-1))//len(heroes)); gap=20
         start=outer.centerx-(len(heroes)*w+(len(heroes)-1)*gap)//2
         for i,hero in enumerate(heroes):
             x=start+i*(w+gap)
@@ -84,8 +84,8 @@ class CampView:
             pygame.draw.rect(surface,(34,41,50),r,border_radius=9)
             pygame.draw.rect(surface,GOLD if hero==focus else (98,107,111),r,3 if hero==focus else 1,border_radius=9)
             sprite=get_assets().profile(hero,(120,116),closeup=True)
-            surface.blit(sprite,(x+95,197))
-            self.print(surface,self.name,CHARACTERS[hero]["name"],x+15,319,GOLD)
+            surface.blit(sprite,(x+(w-120)//2,197))
+            self.print(surface,self.name if len(heroes)<=3 else self.small,CHARACTERS[hero]["name"],x+15,319,GOLD)
             self.print(surface,self.small,"EM CAMPO" if hero==player.char_id else "NA RESERVA",x+15,349,GREEN if hero==player.char_id else WHITE)
             hp,mhp,st,mst=session.resources(hero,campaign,player)
             for y,amount,total,color,label in ((378,hp,mhp,GREEN,"Vida"),(413,st,mst,TEAL,"Stamina")):
@@ -95,7 +95,7 @@ class CampView:
                 if fill.width:pygame.draw.rect(surface,color,fill,border_radius=4)
                 text=self.small.render(f"{label} {int(amount)}/{int(total)}",True,WHITE)
                 surface.blit(text,text.get_rect(center=bar.center))
-            self.print(surface,self.small,"Apoio: "+SUPPORT[hero].name,x+15,442,GOLD)
+            self.print(surface,self.small,("Apoio: " if w>=300 else "")+SUPPORT[hero].name,x+15,442,GOLD)
         y=481
         if lines:
             for line in lines:

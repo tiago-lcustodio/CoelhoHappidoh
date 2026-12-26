@@ -12,8 +12,10 @@ CLASS_SECRETS={
  "forty":((4,"shield_vault","Guarda treinada"),(14,"shield_gate","Bastião da vigília")),
  "form":((5,"dart_archive","Concentração arcana"),(15,"dart_lock","Tempestade arcana")),
 }
-ULTIMATE_COST={"happidoh":55,"forty":50,"form":60}
-ULTIMATE_CD={"happidoh":32.,"forty":34.,"form":38.}
+CLASS_SECRETS.update(neria=((8,"neria_skill","Vigor das tocas"),(16,"neria_ultimate","Círculo dos abrigos")),
+                     liana=((18,"liana_skill","Precisão da ranger"),(24,"liana_ultimate","Chuva de Thaelorien")))
+ULTIMATE_COST={"happidoh":55,"forty":50,"form":60,"neria":48,"liana":60}
+ULTIMATE_CD={"happidoh":32.,"forty":34.,"form":38.,"neria":30.,"liana":35.}
 
 def discovered(inv,hero,index):
     stage,secret,_=CLASS_SECRETS[hero][index]
@@ -21,7 +23,7 @@ def discovered(inv,hero,index):
 
 def unlocked_bonuses(inv,hero):
     if not discovered(inv,hero,0):return {}
-    return {"happidoh":{"max_jumps":1},"forty":{"guard_cost":-2},"form":{"secondary_cost":-3}}[hero]
+    return {"happidoh":{"max_jumps":1},"forty":{"guard_cost":-2},"form":{"secondary_cost":-3},"neria":{"regen":4},"liana":{"attack_cd":-.025}}[hero]
 
 def key_for(row):
     slot,item,_=row

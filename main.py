@@ -9,7 +9,7 @@ import forest_art
 import world_art
 from constants import (
     VERSION, WIDTH, HEIGHT, FPS, WHITE, GOLD, RED, GREEN, TEAL, UI_BG, UI_BORDER,
-    CHARACTERS, CHAR_ORDER, STAGE_INFO
+    CHARACTERS, HERO_ORDER as CHAR_ORDER, STAGE_INFO
 )
 from audio import SoundManager
 from music_context import STAGE_TRACKS, BOSS_TRACKS, context as music_context
@@ -190,6 +190,7 @@ class Game:
 
     def play_motif(self,key):
         play=getattr(self.sounds,"play_motif",None)
+        if key in ("liana","neria"):key="discovery"
         if play:play(key)
 
     def start_stage(self, from_checkpoint=False, bonus=None):
@@ -257,6 +258,7 @@ class Game:
         self.shake_mag = 0
         self.fade_alpha = 255.0
         self.celebration_t = 0.0
+        self.document_queue=[]
         self.quest_notice = ''
         self.quest_notice_timer = 0.0
         # O primeiro acesso a cada faixa era síncrono dentro de update(),
@@ -335,6 +337,47 @@ class Game:
             elif scene.recruit:self.play_motif(scene.recruit)
             elif scene.id=="intro":self.play_motif("happidoh")
 
+    def dialogue_choice(self):
+        if not self.dialogue or self.dialogue_index != len(self.dialogue.lines)-1 or getattr(self,"dialogue_answered",None) is self.dialogue:return None
+        import narrative
+        hero=CHAR_ORDER[self.selected_char_idx]
+        if self.dialogue.id.startswith("personal:"):
+            from personal_quests import BY_ID
+            q=BY_ID.get(self.dialogue.id.split(":")[1])
+            if q:hero=q.hero
+        stage=self.level["stage_id"] if self.state=="FIELD_DIALOGUE" else self.street.site.anchor if self.state=="SETTLEMENT_DIALOGUE" else self.campaign.nodes[self.campaign.focus].stage_id
+        result=narrative.choices(self.dialogue,hero,stage)
+        if self.state=="FIELD_DIALOGUE" and stage not in self.campaign.journal.accepted:
+            npc,opts=result
+            result=(npc,(*opts[:2],narrative.Choice("Ainda não posso assumir essa missão.","Entendo. Se mudar de ideia, estarei aqui.")))
+        return result
+
+    def select_dialogue_choice(self,index):
+        result=self.dialogue_choice()
+        if not result:return False
+        from dataclasses import replace
+        npc,options=result
+        if not 0<=index<len(options):return False
+        option=options[index];hero=CHAR_ORDER[self.selected_char_idx]
+        if self.dialogue.id.startswith("personal:"):
+            from personal_quests import BY_ID
+            q=BY_ID.get(self.dialogue.id.split(":")[1])
+            if q:hero=q.hero
+        scene=self.dialogue
+        self.dialogue=replace(scene,lines=(*scene.lines,Line(hero,option.label),Line(npc,option.reply)))
+        self.dialogue_index+=1
+        self.dialogue_answered=self.dialogue
+        self.dialogue_declined=option.label=="Ainda não posso assumir essa missão."
+        import narrative
+        if npc in narrative.CONTEXT and index<2:
+            stage=self.level["stage_id"] if self.state=="FIELD_DIALOGUE" else self.street.site.anchor if self.state=="SETTLEMENT_DIALOGUE" else self.campaign.nodes[self.campaign.focus].stage_id
+            self.campaign.inventory.mark(stage,f"testimony:{npc}:{index}")
+        return True
+
+    def next_dialogue(self):
+        if self.dialogue_choice():self.select_dialogue_choice(0)
+        else:self.advance_dialogue()
+
     def advance_dialogue(self):
         if self.state not in ("DIALOGUE", "FIELD_DIALOGUE", "SETTLEMENT_DIALOGUE") or self.dialogue is None:
             return
@@ -345,27 +388,36 @@ class Game:
         scene = self.dialogue
         if self.state == "FIELD_DIALOGUE":
             stage = self.level["stage_id"]
-            self.campaign.journal.accept(stage)
-            self.check_quest()
+            if not getattr(self,"dialogue_declined",False):
+                self.campaign.journal.accept(stage)
+                self.check_quest()
         elif self.state == "SETTLEMENT_DIALOGUE":
             site=self.street.site
-            self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
-            if scene.id.startswith("bonus:"):
+            if self.settlement_resident:self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
+            if scene.id.startswith(("arc:","recruit_","lead:","group:","house:")):
+                import narrative
+                notice=narrative.finish(self.campaign,site,scene)
+            elif scene.id.startswith("bonus:"):
                 e=expeditions.BY_ID[scene.id.split(":")[1]]
                 expeditions.reveal(self.campaign,e)
                 notice="Expedição assinalada no mapa • J"
             elif not scene.id.startswith("side:"):
                 learn(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx])
-                notice=finish_personal(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
+                from personal_quests import BY_ID
+                owner=BY_ID.get(scene.id.split(":")[1]) if scene.id.startswith("personal:") else None
+                notice=finish_personal(self.campaign,site,self.settlement_resident,owner.hero if owner else CHAR_ORDER[self.selected_char_idx],scene)
             else:
                 notice=field_quests.finish(self.campaign,site,self.settlement_resident,CHAR_ORDER[self.selected_char_idx],scene)
             if notice:self.save_notice=notice;self.save_notice_timer=5
             self.settlement_resident=None
         else:
-            self.campaign.story.finish(scene)
-            self.campaign.progress.catch_up(self.campaign.story.party)
+            if not scene.id.startswith("group:"):
+                self.campaign.story.finish(scene)
+                self.campaign.progress.catch_up(self.campaign.story.party)
         self.state = "SUMMARY" if scene.id == "finale" and self.campaign.finished else self.dialogue_return
         self.dialogue = None
+        self.dialogue_answered=None
+        self.dialogue_declined=False
         self.dialogue_return = None
         self.dialogue_index = 0
         self.save_campaign()
@@ -534,6 +586,15 @@ class Game:
             if chest.id=="chest:depth":
                 q=field_quests.discover_note(self.campaign,stage)
                 if q:message="Missão oculta descoberta: "+q.title+" • J"
+            if any(kind=="dispatch" for kind,_ in chest.loot):
+                from field_documents import dispatch
+                self.queue_document(dispatch(stage))
+            if any(kind=="lore" for kind,_ in chest.loot):
+                from field_documents import regional
+                self.queue_document(regional(stage))
+            elif any(kind=="chart" for kind,_ in chest.loot):
+                from field_documents import Document
+                self.queue_document(Document("Croqui","Croqui do abrigo","O caminho termina num abrigo selado. A chave está guardada em uma galeria da região. Consulte o Diário ao voltar."))
             self.save_campaign()
         self.quest_notice = message
         self.quest_notice_timer = 4.5
@@ -642,6 +703,7 @@ class Game:
             lines = (Line(q.npc,"Ainda há trabalho pela frente. Consulte os objetivos no diário (J)."),)
         else:
             lines = (Line(q.npc,q.briefing),Line(self.player.char_id,"Vou procurar. Registrarei o que encontrar no caminho."))
+        self.dialogue_declined=False
         self.dialogue = Scene(f"field:{stage}",q.title,STAGE_INFO[self.stage_idx]["name"],lines)
         self.dialogue_index = 0
         self.dialogue_return = "PLAY"
@@ -666,6 +728,17 @@ class Game:
         if self.campaign.journal.observe(self.level["stage_id"],event):
             self.check_quest()
 
+    def queue_document(self,doc):
+        if not hasattr(self,"document_queue"):self.document_queue=[]
+        self.document_queue.append(doc)
+        if self.state=="PLAY":
+            self.state="DOCUMENT";self.sounds.set_rain_volume(0.0)
+        self.save_campaign()
+
+    def close_document(self):
+        if self.document_queue:self.document_queue.pop(0)
+        if not self.document_queue:self.state="PLAY"
+
     def collect_resource(self, event, kind, amount, x, y):
         inv=self.campaign.inventory
         from crafting import SUPPLY_LIMIT,SUPPLY_SURPLUS
@@ -680,7 +753,15 @@ class Game:
             if event.startswith("document:"):
                 from field_documents import documents
                 doc=documents(self.level["stage_id"]).get(event)
-                if doc:name=doc.kind+" • J";self.quest_notice=doc.title+" • J: ler documento";self.quest_notice_timer=4
+                if doc:
+                    name=doc.kind+" • J";self.quest_notice=doc.title+" • J: ler documento";self.quest_notice_timer=4
+                    self.queue_document(doc)
+            elif kind=="dispatch":
+                from field_documents import dispatch
+                self.queue_document(dispatch(self.level["stage_id"]))
+            elif kind=="chart":
+                from field_documents import Document
+                self.queue_document(Document("Croqui","Caminho do abrigo","As marcas indicam uma chave guardada nas galerias. Procure o abrigo trancado nesta região. O desenho ficará disponível no Diário."))
             if kind=="key":
                 from journal_entries import key_name
                 name=key_name(event)
@@ -780,18 +861,50 @@ class Game:
             if self.street.x<145:self.leave_settlement();return True
             return False
         site=self.street.site
-        if resident.key==site.merchant:
+        if resident.key==site.merchant and not getattr(self.street,"inside",False):
             self.open_shop(site)
             self.campaign.inventory.mark(site.anchor,site.talk_event(resident))
             self.save_campaign()
         else:
             self.settlement_resident=resident
             hero=CHAR_ORDER[self.selected_char_idx]
-            self.dialogue=personal_dialogue(self.campaign,site,resident,hero,site.scene(self.campaign,resident,hero))
+            from personal_quests import contact
+            owner=next((h for h in self.campaign.story.party if contact(self.campaign,site,resident,h)),hero)
+            if getattr(self.street,"inside",False):
+                import narrative
+                self.dialogue=narrative.recruit_scene(self.campaign,site,hero) or narrative.arc_scene(self.campaign,site,hero,resident.key)
+                if self.dialogue is None:
+                    from narrative import CONTEXT
+                    detail=CONTEXT.get(resident.key,("As casas guardam o que não cabe na estrada: memórias, reservas e decisões das famílias.", "As passagens são importantes para todos que precisam delas."))
+                    self.dialogue=Scene("house:"+site.id,site.name,"Interior • conversa", (Line(resident.key,detail[0]),Line(hero,detail[1])))
+            else:
+                self.dialogue=personal_dialogue(self.campaign,site,resident,owner,site.scene(self.campaign,resident,owner))
             self.dialogue_index=0
             self.dialogue_return="SETTLEMENT"
             self.state="SETTLEMENT_DIALOGUE"
         self.sounds.play("select")
+        return True
+
+    def talk_merchant(self):
+        if self.state!="SETTLEMENT":return False
+        resident=self.street.nearby()
+        if not resident or resident.key!=self.street.site.merchant:return False
+        self.settlement_resident=resident
+        self.dialogue=self.street.site.scene(self.campaign,resident,CHAR_ORDER[self.selected_char_idx])
+        self.dialogue_index=0;self.dialogue_return="SETTLEMENT";self.state="SETTLEMENT_DIALOGUE"
+        return True
+
+    def group_dialogue(self):
+        import narrative
+        if self.state=="SETTLEMENT":
+            hero=CHAR_ORDER[self.selected_char_idx];stage=self.street.site.anchor
+            self.dialogue=narrative.group_scene(self.campaign,hero,stage)
+            self.dialogue_index=0;self.settlement_resident=None
+            self.dialogue_return="SETTLEMENT";self.state="SETTLEMENT_DIALOGUE"
+        elif self.state=="CAMP":
+            self.dialogue=narrative.group_scene(self.campaign,self.player.char_id,self.level["stage_id"])
+            self.dialogue_index=0;self.dialogue_return="CAMP";self.state="DIALOGUE"
+        else:return False
         return True
 
     def interact_expedition(self):
@@ -1087,6 +1200,8 @@ class Game:
                 elif self.state == "SUMMARY":
                     if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
                         self.close_summary()
+                elif self.state=="DOCUMENT":
+                    if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_SPACE):self.close_document()
                 elif self.state == "JOURNAL":
                     if ev.key==pygame.K_ESCAPE and self.journal_view.dropdown:self.journal_view.dropdown=None
                     elif ev.key in (pygame.K_ESCAPE,pygame.K_j):self.state=self.journal_return
@@ -1119,6 +1234,10 @@ class Game:
                 elif self.state == "SETTLEMENT":
                     if ev.key==pygame.K_r:self.interact_settlement()
                     elif ev.key==pygame.K_t:self.interact_community()
+                    elif ev.key==pygame.K_g:self.group_dialogue()
+                    elif ev.key==pygame.K_v:self.talk_merchant()
+                    elif ev.key==pygame.K_h:self.street.toggle_house()
+                    elif ev.key==pygame.K_ESCAPE and getattr(self.street,"inside",False):self.street.toggle_house()
                     elif ev.key==pygame.K_b:self.interact_expedition()
                     elif ev.key==pygame.K_TAB:self.cycle_hero(1);self.save_campaign()
                     elif ev.key==pygame.K_j:self.open_journal()
@@ -1127,7 +1246,9 @@ class Game:
                     elif ev.key==pygame.K_ESCAPE:self.leave_settlement()
                 elif self.state in ("DIALOGUE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE"):
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
-                        self.advance_dialogue()
+                        self.next_dialogue()
+                    elif ev.key in (pygame.K_1,pygame.K_2,pygame.K_3):
+                        self.select_dialogue_choice(ev.key-pygame.K_1)
                     elif self.state=="SETTLEMENT_DIALOGUE" and ev.key==pygame.K_ESCAPE:
                         self.state="SETTLEMENT"
                         self.dialogue=None
@@ -1160,6 +1281,7 @@ class Game:
                     elif ev.key in (pygame.K_RIGHT,pygame.K_d):self.cycle_camp(1)
                     elif ev.key in (pygame.K_RETURN,pygame.K_SPACE):self.swap_camp(self.camp_focus)
                     elif ev.key==pygame.K_t:self.talk_camp()
+                    elif ev.key==pygame.K_g:self.group_dialogue()
                     elif ev.key==pygame.K_i:self.open_loadout()
                     elif ev.key==pygame.K_j:self.open_journal()
                 elif self.state == "PLAY":
@@ -1184,8 +1306,8 @@ class Game:
                         self.use_supply("bandage")
                     elif ev.key == pygame.K_2:
                         self.use_supply("tonic")
-                    elif ev.key in (pygame.K_3,pygame.K_4,pygame.K_KP3,pygame.K_KP4):
-                        self.call_support(0 if ev.key in (pygame.K_3,pygame.K_KP3) else 1)
+                    elif ev.key in (pygame.K_3,pygame.K_4,pygame.K_5,pygame.K_6,pygame.K_KP3,pygame.K_KP4):
+                        self.call_support({pygame.K_3:0,pygame.K_4:1,pygame.K_5:2,pygame.K_6:3,pygame.K_KP3:0,pygame.K_KP4:1}[ev.key])
                     elif ev.key == pygame.K_f:
                         self.player.try_attack(self.projectiles, self.sounds)
                     elif ev.key == pygame.K_e:
@@ -1276,10 +1398,17 @@ class Game:
                             self.start_stage(True)
                         else:
                             self.state = "SELECT"
+            if ev.type==pygame.MOUSEWHEEL and self.state=="JOURNAL":
+                self.journal_view.scroll_detail(-ev.y*55);continue
             if ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("DIALOGUE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE") and ev.button == 1:
-                if self.dialogue_view.next_rect.collidepoint(ev.pos):
-                    self.advance_dialogue()
+                result=self.dialogue_choice()
+                if result:
+                    for i,r in enumerate(self.dialogue_view.choice_rects):
+                        if r.collidepoint(ev.pos):self.select_dialogue_choice(i);break
+                elif self.dialogue_view.next_rect.collidepoint(ev.pos):self.advance_dialogue()
                 continue
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state=="DOCUMENT" and ev.button==1:
+                self.close_document();continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SUMMARY" and ev.button==1:
                 if self.journey_view.back.collidepoint(ev.pos):
                     self.close_summary()
@@ -1287,9 +1416,9 @@ class Game:
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "JOURNAL" and ev.button==1:
                 if self.journal_view.back.collidepoint(ev.pos):self.state=self.journal_return
                 else:
-                    before=getattr(self.campaign,"tracked_stage",None)
+                    before=(getattr(self.campaign,"tracked_stage",None),getattr(self.campaign,"tracked_entry",None))
                     self.journal_view.handle_click(ev.pos,self.campaign)
-                    if before!=getattr(self.campaign,"tracked_stage",None):self.save_campaign()
+                    if before!=(getattr(self.campaign,"tracked_stage",None),getattr(self.campaign,"tracked_entry",None)):self.save_campaign()
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "LOADOUT" and ev.button==1:
                 self.click_loadout(ev.pos)
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state=="FORGE" and ev.button==1:
@@ -1316,8 +1445,8 @@ class Game:
                             else:self.camp_focus=hero;self.camp_lines=()
                             break
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state in ("SELECT","PARTY") and ev.button == 1:
-                for i in self.available_hero_indices():
-                    if pygame.Rect(95 + i * 372, 155, 345, 465).collidepoint(ev.pos):
+                for i,card in self.hero_cards():
+                    if i in self.available_hero_indices() and card.collidepoint(ev.pos):
                         self.selected_char_idx = i
                         self.sounds.play("select")
                         break
@@ -1631,6 +1760,8 @@ class Game:
                             self.quest_notice_timer=3.5
                             self.spawn_burst(pk.rect.centerx,pk.rect.centery,TEAL,12)
                             self.check_quest()
+                            from field_documents import Document
+                            self.queue_document(Document("Registro",title,QUESTS[self.level["stage_id"]].records[pk.record_index][1]))
                     elif pk.kind == "key":
                         if self.collect_resource(pk.xp_key,"key",1,pk.rect.centerx,pk.rect.top-12):
                             self.quest_notice = ("Chave subterrânea recuperada • procure o selo correspondente." if pk.xp_key.startswith("cavern:") else "Chave de passagem recuperada! Consulte J → Descobertas." if pk.xp_key.startswith("route:key:") else "Chave recuperada! Abre o baú do abrigo desta fase.")
@@ -1650,6 +1781,7 @@ class Game:
                         self.spawn_burst(pk.rect.centerx, pk.rect.centery, GREEN, 8)
                         self.floating_texts.append(FloatingText(pk.rect.centerx, pk.rect.top - 6, f"Maçã +{healed} HP", GREEN))
 
+        if self.state=="DOCUMENT":return
         collision_platforms = self.collision_platforms()
         for pr in list(self.projectiles):
             pr.update(dt, collision_platforms)
@@ -1789,6 +1921,14 @@ class Game:
             spr = get_assets().scaled_hero(cid, 1, "idle_front", self.time_s + i * 0.7, (140, 122))
             self.screen.blit(spr, (WIDTH // 2 - (len(party)-1)*175//2 - 70 + i*175, 495))
 
+    def hero_cards(self):
+        ids=[i for i,cid in enumerate(CHAR_ORDER) if i<3 or cid in self.campaign.story.party]
+        # Janela de três cartas, sempre centrada em um líder disponível.
+        if len(ids)>3:
+            start=max(0,min(ids.index(self.selected_char_idx)-1,len(ids)-3))
+            ids=ids[start:start+3]
+        return [(i,pygame.Rect(95+j*372,155,345,465)) for j,i in enumerate(ids)]
+
     def draw_select(self, party_only=False):
         st = STAGE_INFO[self.stage_idx]
         self.screen.fill((20, 24, 32))
@@ -1797,9 +1937,9 @@ class Game:
         self.ensure_selected_hero()
         sub = self.f_ui.render("← / → escolher líder • I: inventário • O: comércio • ESC ou P voltar" if party_only else "Escolha um herói (← / → ou clique) • I: inventário • O: comércio • ENTER jogar • ESC mapa", True, WHITE)
         self.screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 92))
-        for i, cid in enumerate(CHAR_ORDER):
+        for i, card in self.hero_cards():
+            cid=CHAR_ORDER[i]
             c = self.campaign.inventory.stats(cid,self.campaign.progress.stats(cid))
-            card = pygame.Rect(95 + i * 372, 155, 345, 465)
             unlocked = cid in self.campaign.story.party
             selected = unlocked and (i == self.selected_char_idx)
             pygame.draw.rect(self.screen, (34, 40, 52) if selected else UI_BG, card, border_radius=12)
@@ -2100,18 +2240,36 @@ class Game:
         journal=self.campaign.journal
         tracked=getattr(self.campaign,"tracked_stage",None)
         tracked=tracked if tracked in journal.accepted and tracked not in journal.completed else stage
-        if not self.level.get("bonus_id") and tracked in journal.accepted and tracked not in journal.completed:
+        pin=getattr(self.campaign,"tracked_entry",None)
+        pinned=None
+        if pin and self.state=="PLAY":
+            from journal_entries import entries
+            # Resolva o registro somente quando o inventário ou diário mudar.
+            signature=(tuple(pin),len(self.campaign.inventory._claimed),sum(len(v) for v in journal.facts.values()),len(journal.completed),len(self.campaign.completed))
+            cached=getattr(self,"_pin_cache",None)
+            if not cached or cached[0]!=signature:
+                cached=(signature,next((r for r in entries(self.campaign) if r.identity==pin and r.pinnable),None))
+                self._pin_cache=cached
+            pinned=cached[1]
+            if pinned and pinned.kind!="local":
+                box=pygame.Rect(WIDTH-358,106,340,106)
+                pygame.draw.rect(self.screen,UI_BG,box,border_radius=7);pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=7)
+                self.screen.blit(self.f_sm.render(f"Fixada • Fase {pinned.stage} • J",True,GOLD),(box.x+10,box.y+8))
+                for i,line in enumerate((pinned.title,"Retorne ao contato" if pinned.status=="ready" else "Consulte os objetivos no Diário")):
+                    while self.f_sm.size(line)[0]>box.w-20:line=line[:-4]+"..."
+                    self.screen.blit(self.f_sm.render(line,True,WHITE),(box.x+10,box.y+34+i*24))
+        if not (pinned and pinned.kind!="local") and not self.level.get("bonus_id") and tracked in journal.accepted and tracked not in journal.completed:
             q=QUESTS[tracked]
             box=pygame.Rect(WIDTH-318,106,300,88)
             pygame.draw.rect(self.screen,UI_BG,box,border_radius=7)
             pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=7)
-            self.screen.blit(self.f_sm.render(f"Secundária • Fase {tracked} • J",True,GOLD),(box.x+10,box.y+8))
+            self.screen.blit(self.f_sm.render(f"{'Fixada' if getattr(self.campaign,'tracked_stage',None)==tracked else 'Secundária'} • Fase {tracked} • J",True,GOLD),(box.x+10,box.y+8))
             for i,(event,label) in enumerate(q.objectives):
                 done=event in journal.facts[tracked]
                 self.screen.blit(self.f_sm.render(("OK • " if done else "— ")+label,True,GREEN if done else WHITE),(box.x+10,box.y+32+i*22))
         if self.room_return is None:
             from quests import main_objective
-            main_label="PRINCIPAL • "+main_objective(stage)
+            main_label=("CONCLUÍDA • " if self.campaign.node_for_stage(stage) in self.campaign.completed else "PRINCIPAL • ")+main_objective(stage)
             if self.level.get("bonus_id"):
                 e=expeditions.BY_ID[self.level["bonus_id"]]
                 main_label="EXPEDIÇÃO • "+e.name
@@ -2138,13 +2296,13 @@ class Game:
         if self.state == "PLAY":
             slots=self.support_slots()
             if slots:
-                box=pygame.Rect(16,HEIGHT-132,330,28+len(slots)*28)
+                box=pygame.Rect(16,HEIGHT-20-(28+len(slots)*28),355,28+len(slots)*28)
                 pygame.draw.rect(self.screen,UI_BG,box,border_radius=8)
                 pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=8)
                 self.screen.blit(self.f_sm.render("Apoio do grupo",True,GOLD),(box.x+10,box.y+5))
                 for i,hero in enumerate(slots):
                     spec=SUPPORT[hero]; remaining=self.party_session.remaining(hero)
-                    label=f"{i+3} {CHARACTERS[hero]['name']} • {spec.name} ({math.ceil(remaining)}s)" if remaining>0 else f"{i+3} {CHARACTERS[hero]['name']} • {spec.name} ({spec.cost})"
+                    label=f"{i+3} {CHARACTERS[hero]['name'].split()[0]} • {spec.name} ({math.ceil(remaining)}s)" if remaining>0 else f"{i+3} {CHARACTERS[hero]['name'].split()[0]} • {spec.name} ({spec.cost})"
                     ability(label,remaining<=0 and p.stamina>=spec.cost,box.x+10,box.y+28+i*28)
             obj = self.nearby_exploration()
             hint = None
@@ -2323,17 +2481,21 @@ class Game:
                 self.journey_view.draw(self.screen,self.campaign,self.time_s)
             elif self.state == "DIALOGUE":
                 self.map_view.draw(self.screen, self.campaign,self.site_focus)
-                self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s)
+                self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s,self.dialogue_choice())
             elif self.state in ("SETTLEMENT","SETTLEMENT_DIALOGUE"):
                 self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
                 if self.state=="SETTLEMENT" and getattr(self,"settlement_reward_notice",""):
                     label=self.f_sm.render(self.settlement_reward_notice,True,GOLD)
                     self.screen.blit(label,(WIDTH//2-label.get_width()//2,105))
                 if self.state=="SETTLEMENT_DIALOGUE":
-                    self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
+                    self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s,self.dialogue_choice())
             elif self.state == "FIELD_DIALOGUE":
                 self.draw_play()
-                self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s)
+                self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s,self.dialogue_choice())
+            elif self.state=="DOCUMENT":
+                self.draw_play()
+                from document_view import draw
+                draw(self.screen,self.document_queue[0])
             elif self.state == "JOURNAL":
                 self.journal_view.draw(self.screen,self.campaign,self.journal_focus,self.journal_discoveries)
             elif self.state == "SELECT":

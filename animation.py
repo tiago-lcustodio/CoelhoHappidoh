@@ -117,7 +117,7 @@ class Rig:
 def resting_pose(hero, elapsed, facing):
     """Sequência cosmética; nunca altera a direção física nem o ataque."""
     # Intervalos diferentes por herói; a pose frontal é passagem, não destino.
-    period = {"happidoh": 14.0, "forty": 16.0, "form": 15.0}[hero]
+    period = {"happidoh": 14.0, "forty": 16.0, "form": 15.0,"neria":14.5,"liana":16.0}[hero]
     t = max(0, elapsed) % period
     if t < 3.0:
         return facing, "idle", t

@@ -6,6 +6,7 @@ MAX_LEVEL = 20
 # Curva cumulativa crescente: 0, 160, 380, 660, ...
 THRESHOLDS = tuple(160 * n + 30 * n * (n - 1) for n in range(MAX_LEVEL))
 GROWTH = {"happidoh": (5, 1, 4), "form": (6, 2, 3), "forty": (8, 2, 3)}
+GROWTH.update(neria=(5,1,4),liana=(4,2,3))
 SCROLL_XP = 15
 TUNNEL_XP = 25
 CLEAR_XP = 100
