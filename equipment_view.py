@@ -59,6 +59,7 @@ def row_state(inv,hero,row):
     slot,item,_=row
     if equipped(inv,hero,row):return "Equipado"
     if item and slot in ("attack_dmg","secondary_mult") and inv.equipped_for(hero,slot)==item:return "Reforço ativo"
+    if item and inv.gear_sale_status(hero,item)=="Guardado":return "Guardado • vendável"
     return "Guardado"
 
 def slot_row(inv,hero,slot):
@@ -69,6 +70,19 @@ def slot_row(inv,hero,slot):
     else:stat,basic=slot,("armor" if slot=="hp" else "charm")
     item=inv.equipped_for(hero,stat)
     return stat,item,article_for(hero,item).name if item else ("Vazio" if stat=="stamina" else base_article(hero,basic))
+
+def row_category(row):
+    slot,item,_=row
+    if slot in ("primary","attack_dmg"):return "Arma"
+    if slot in ("secondary","secondary_mult"):return "Técnica"
+    if slot=="hp":return "Armadura"
+    if slot=="stamina":return "Amuleto"
+    if item in hero_gear.BY_ID:
+        g=hero_gear.BY_ID[item]
+        if item in ("h_cloak","t_armor","f_robe","h_wind","n_cloak"):return "Armadura extra"
+        if item in ("t_shield","t_aegis"):return "Escudo extra"
+        if item=="n_staff":return "Arma extra"
+    return "Acessório"
 
 def row_icon(hero,row,size=32):
     slot,item,_=row
@@ -189,7 +203,8 @@ def draw(screen,c,hero,index,head,small,chest=False,notice=""):
             x=482+(i%2)*211;y=160+(i//2)*83
             rect=pygame.Rect(x,y,205,75);panel(rect)
             screen.blit(item_symbol(kind,32),(x+8,y+10));wrap(name,x+48,y+6,150);t(f"x {n}",x+48,y+48,head,GOLD)
-        t("Materiais e provisões de todo o grupo.",484,610,color=MUTED)
+        count=sum(1 for h in c.story.party for row in options(inv,h) if row[1] and inv.gear_sale_status(h,row[1])=="Guardado")
+        t(f"{count} peças guardadas à venda nos entrepostos.",484,610,color=MUTED,width=415)
     else:
         start=index//PAGE_SIZE*PAGE_SIZE
         for j,row in enumerate(rows[start:start+PAGE_SIZE]):
@@ -197,7 +212,7 @@ def draw(screen,c,hero,index,head,small,chest=False,notice=""):
             if start+j==index:pygame.draw.rect(screen,(48,65,70),rect,border_radius=6);pygame.draw.rect(screen,GOLD,rect,1,border_radius=6)
             screen.blit(row_icon(hero,row,32),(rect.x+8,rect.y+9))
             t(display_name(inv,hero,row),rect.x+49,rect.y+6,color=GOLD if start+j==index else WHITE,width=rect.w-58)
-            t(state,rect.x+49,rect.y+28,color=GREEN if state!="Guardado" else MUTED)
+            t(row_category(row)+" • "+state,rect.x+49,rect.y+28,color=MUTED if state.startswith("Guardado") else GREEN,width=rect.w-58)
         button(PREV_PAGE,"<");button(NEXT_PAGE,">")
         t(f"{index+1} de {len(rows)}",645,610,color=GOLD)
 

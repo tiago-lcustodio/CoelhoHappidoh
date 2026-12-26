@@ -701,3 +701,7 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
   animações das convidadas, registros, economia, desempenho e saves.
   Lapidar arte e balanceamento conforme a homologação; auditar
   contribuições ao cânone de Virtude antes de incorporá-las à Wikia.
+
+### 0.90.1 — primeiro fix de homologação
+- Conversas com memória de assuntos, múltiplas escolhas e encerramento explícito; sem diálogo do herói consigo mesmo.
+- Comércio em duas colunas, venda segura de peças guardadas e recompra de achados únicos; persistência compatível com 0.90.0.

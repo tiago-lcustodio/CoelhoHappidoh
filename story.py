@@ -27,8 +27,7 @@ INTRO = Scene("intro", "O chamado da costa", "Bosque de Aurenval", (
     Line("vigia", "As tocas têm suas próprias assembleias. Defenda os acessos, mas não ataque pescadores nem moradores."),
 ))
 ROUTES = Scene("routes", "Uma decisão no caminho", "Saída de Aurenval", (
-    Line("happidoh", "O bosque ficou para trás. Posso seguir pelas clareiras a leste ou seguir pelas margens das tocas."),
-    Line("happidoh", "Ambas as trilhas levam à costa. Vou escolher pelo mapa e voltar se precisar explorar a outra."),
+    Line("happidoh", "O bosque ficou para trás. Tanto as clareiras a leste quanto as margens das tocas levam à costa. Vou escolher pelo mapa e voltar se precisar explorar a outra trilha."),
 ))
 
 

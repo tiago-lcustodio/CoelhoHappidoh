@@ -1,5 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.1)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.1 — Homologação: conversas e comércio
+- Assuntos contextualizados, memória persistente de perguntas e respostas, múltiplas perguntas por encontro e opção explícita de encerramento. Reencontros sem novidades não repetem a conversa; reflexões solitárias não geram autoentrevista.
+- Comércio com compra e venda simultâneas, filtro por herói, navegação por coluna e paginação. A/D troca herói, setas selecionam artigos, Enter negocia. Venda de peças guardadas exige confirmação; achados únicos físicos podem ser recomprados com seu nível de forja.
+- Equipamentos em uso, habilidades aprendidas e equipamento base não são vendáveis.
 
 ## v0.90.0 — Virtude: histórias, escolhas e caminhos ocultos
 - 30 documentos temáticos de 786, em livros, cartas e pergaminhos, com vozes de moradores, passagem, abastecimento, testemunhos e crise naval. A leitura abre automaticamente na primeira coleta de documentos relevantes; ENTER, Espaço ou ESC retoma a ação. J preserva o texto.

@@ -73,10 +73,10 @@ class DialogueView:
             for row,value in enumerate(self.lines(line.text,1134)):self._text(screen,self.body,value,WHITE,(70,403+row*27))
             _,options=choice
             for i,opt in enumerate(options):
-                r=pygame.Rect(68,530+i*51,1144,45);self.choice_rects.append(r)
+                r=pygame.Rect(68,510+i*45,1144,40);self.choice_rects.append(r)
                 pygame.draw.rect(screen,(54,67,66),r,border_radius=6)
                 pygame.draw.rect(screen,UI_BORDER,r,1,border_radius=6)
-                self._text(screen,self.small,f"{i+1} • {opt.label}",WHITE,(82,r.y+12))
+                self._text(screen,self.small,f"{i+1} • {opt.label}",WHITE,(82,r.y+9))
             return
         box = pygame.Rect(44, 425, 1192, 265)
         pygame.draw.rect(screen, (22, 28, 37), box, border_radius=12)

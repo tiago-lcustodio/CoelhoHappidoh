@@ -49,7 +49,11 @@ SECRET_GEAR=(
  Gear("l_quiver","liana",18,"Aljava de rastreamento","Alcance e cadência aprimorados.",(("attack_range",35),("attack_cd",-.015))),
 )
 BY_ID={g.id:g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR)}
-def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event))
+def physical(g):
+    # Técnicas e magia aprendida não são mercadoria. Demais achados são peças físicas.
+    return not any(k=="secondary_style" for k,_ in g.profile)
+
+def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event) and g.id not in inv.sold_gear[hero])
 def choices(inv,hero,slot):
     from constants import CHARACTERS
     from inventory import base_article,article_for

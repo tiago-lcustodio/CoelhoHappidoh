@@ -36,7 +36,7 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
                       "active":i.active,"acquired":{h:sorted(i.owned_catalog(h)) for h in CHARACTERS},
-                      "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"upgrades":i.upgrades,"supply_levels":i.supply_levels,"claimed":sorted(i._claimed)},
+                      "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"sold_gear":i.sold_gear,"upgrades":i.upgrades,"supply_levels":i.supply_levels,"claimed":sorted(i._claimed)},
         "journal": {"tracked":getattr(campaign,"tracked_stage",None),"tracked_entry":getattr(campaign,"tracked_entry",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
         "journey":asdict(campaign.journey),
@@ -119,9 +119,15 @@ def restore(data):
     if any(len({CATALOG[k].stat for k in gear})!=len(gear) for gear in inv.equipment.values()):
         raise ValueError("Equipamentos conflitantes.")
     inv._claimed=claims(i["claimed"])
-    from hero_gear import select,owned
+    from hero_gear import select,owned,BY_ID,physical
+    from crafting import MAX_RANK
+    sold=hero_keys(i.get("sold_gear",{h:{} for h in CHARACTERS}),dict)
+    for h,items in sold.items():
+        if not isinstance(items,dict) or any(k!="weapon_personal" and (k not in BY_ID or BY_ID[k].hero!=h or not physical(BY_ID[k]) or not inv.claimed(BY_ID[k].stage,BY_ID[k].event)) for k in items):
+            raise ValueError("Equipamento vendido inválido.")
+        inv.sold_gear[h]={k:integer(n,MAX_RANK) for k,n in items.items()}
     inv.acquired={h:subset(v,EQUIPMENT) for h,v in hero_keys(i.get("acquired",i["equipment"]),list).items()}
-    if any(not inv.equipment[h]<=inv.acquired[h] for h in CHARACTERS):raise ValueError("Equipamento não adquirido.")
+    if any(not inv.equipment[h]<=inv.acquired[h] or set(inv.sold_gear[h]) & inv.acquired[h] for h in CHARACTERS):raise ValueError("Equipamento não adquirido ou vendido.")
     disabled=i.get("disabled_gear",{h:[] for h in CHARACTERS})
     inv.disabled_gear={h:subset(v,{g.id for g in owned(inv,h) if not g.profile}) for h,v in hero_keys(disabled,list).items()}
     active=i.get("active",{})

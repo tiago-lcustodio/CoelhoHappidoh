@@ -80,7 +80,7 @@ def entries(c):
             out.append(Entry("Lore",sid,doc.title,doc.text))
         if any(e.startswith("chest:") and e.endswith(":map") for e in claims):out.append(Entry("Mapas",sid,"Mapa da região","Traçado recuperado em um baú.",kind="map"))
         for event in sorted(claims):
-            if event.startswith("testimony:"):
+            if event.startswith("testimony:") and event.count(":")==2:
                 from narrative import CONTEXT
                 _,npc,index=event.split(":")
                 if npc in CONTEXT and index in ("0","1"):

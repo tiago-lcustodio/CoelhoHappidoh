@@ -46,31 +46,122 @@ CONTEXT={
 class Choice:
     label:str
     reply:str
+    key:str=""
+    action:str="talk"
+    testimony:int=-1
 
-def choices(scene,hero,stage):
-    # Último interlocutor não-herói, ou companheiro em discussão interna.
+def memory_key(npc,text):
+    from hashlib import sha256
+    return "conversation:"+npc+":"+sha256(text.encode("utf-8")).hexdigest()[:24]
+
+def heard(c,npc,text):
+    key=memory_key(npc,text)
+    return any(c.inventory.claimed(stage,key) for stage in range(1,31))
+
+def remember(c,stage,npc,text):
+    c.inventory.mark(stage,memory_key(npc,text))
+
+# Perguntas específicas, não as mesmas frases do herói para todos os NPCs.
+TOPICS={
+ "rima":("Como Maelis conheceu estas trilhas?","Como reconhecer o caminho de volta?"),
+ "ima":("Quem decide pelas comunidades?","Por que as reservas ficam separadas?"),
+ "tima":("Como são conferidos os estoques?","Como distinguir um erro de uma fraude?"),
+ "fisher":("Como vivem os pescadores da outra margem?","Como interpretar as esperas no canal?"),
+ "carrier":("Quem responde por uma carga perdida?","Por que existem tantos abrigos pequenos?"),
+ "healer":("Como cuidar das famílias em fuga?","Que provisões são mais úteis longe das vilas?"),
+ "tracker":("Como reconhecer uma trilha de coleta?","Como evitar ficar preso numa galeria?"),
+ "lookout":("O que deve constar numa vigília?","Que marcas precisamos conservar?"),
+ "refuge":("O que sua família espera desta viagem?","Por que alguns abrigos não estão nos mapas?"),
+ "farmer":("Como as hortas dependem das trilhas?","O que acontece quando uma rota fecha?"),
+ "carpenter":("Quem trabalha nos estaleiros?","O que observar nos passadiços?"),
+ "dockworker":("Quem acompanha as cargas retidas?","Como organizar as listas de bordo?"),
+}
+COMPANION_TOPICS={
+ "happidoh":(("O que mais importa ao reconhecer uma rota?","Prefiro uma rota que possamos percorrer de volta. Um atalho sem saída não serve a ninguém."),("Como decidir entre explorar e avançar?","Se o grupo estiver ferido, guardamos a descoberta para outra viagem.")),
+ "forty":(("Como proteger os outros sem atrasar a viagem?","Escolho onde firmar a guarda. Não precisamos travar todas as lutas."),("O que espera das assembleias?","Que decidam livremente. Meu escudo não substitui uma decisão coletiva.")),
+ "form":(("Como examinar relatos contraditórios?","Primeiro separo o que a testemunha viu daquilo que lhe contaram."),("Quando vale usar magia?","Uma passagem estreita exige precisão. Força demais pode prejudicar quem está por perto.")),
+ "neria":(("Como orientar famílias pelos abrigos?","Marco água, descanso e saída. A rota precisa funcionar para quem não pode correr."),("Qual é seu papel no grupo?","Abrir espaço e ajudar na retirada. Uma vitória não vale um companheiro abandonado.")),
+ "liana":(("Como você interpreta rastros?","Observo profundidade, direção e o terreno. Um sinal isolado não basta."),("O que lhe trouxe até estas margens?","Investigo indícios de rotas interrompidas; ajudar vocês não encerra a busca das Guias Partidas.")),
+}
+MERCHANT_TOPICS={
+ "merchant_forest":(("De onde vêm as provisões do bosque?","As tocas trazem ervas, âmbar e peças recuperadas. O estoque depende da coleta e das passagens abertas."),("Quem repara o equipamento usado?","Os artesãos do entorno reparam as peças que ainda servem a outros viajantes.")),
+ "merchant_east":(("Por que as ordens militares têm tanto valor aqui?","Quem teve carga retida precisa conferir as ordens das patrulhas. Uma ordem pode ajudar a reconstituir o percurso."),("Que peças são procuradas nos ancoradouros?","Proteções reforçadas resistem melhor ao trabalho dos cais; o sal e a umidade exigem cuidado.")),
+ "merchant_south":(("Por que os coletores trazem relíquias?","As ruínas e abrigos preservam objetos antigos. Nem todos têm o mesmo significado para quem os encontra."),("O que vale levar às trilhas meridionais?","Amuletos de vigor e ervas ajudam nos trechos longos entre um abrigo e outro.")),
+ "merchant_tip":(("O que os estaleiros conseguem reparar?","Armas, armaduras e ferramentas passam por mãos de artesãos que também cuidam dos barcos."),("Como a interdição afeta o comércio?","Uma travessia adiada atrasa madeira, cordame e provisões. As famílias acabam negociando com o que têm à mão.")),
+}
+EXTRA_TOPICS={
+ "rima":("Quem pode utilizar os abrigos?","Os abrigos não são postos de cobrança. Servem aos moradores que precisam se proteger ou descansar."),
+ "ima":("O que significa defender a autonomia das tocas?","Uma decisão em comum não apaga as necessidades de cada comunidade. A coordenação deve preservar essa distinção."),
+ "tima":("Como lidar com provisões de origem incerta?","Registre a procedência antes de misturar a carga com as reservas. Quem recebe precisa poder conferir a conta."),
+ "fisher":("O que muda quando uma patrulha fecha a passagem?","Os pequenos barcos ficam sem espaço de espera e as famílias perdem tempo de pesca. A carga não pode simplesmente esperar para sempre."),
+ "carrier":("O que você leva numa travessia longa?","Separo o necessário para regressar antes de carregar mercadoria. Uma rota segura não depende da sorte."),
+ "healer":("O que uma comunidade precisa depois de uma retirada?","Um lugar seco, água, descanso e alguém que saiba quais famílias ainda não chegaram."),
+ "tracker":("Como dividir conhecimento sobre as trilhas?","Ensino a reconhecer pontos de referência, não apenas coordenadas. O terreno muda com a chuva e com o vento."),
+ "lookout":("O que faz quando recebe ordens contraditórias?","Guardo cópias e anoto quem as entregou. A divergência precisa ser esclarecida, não escondida."),
+ "refuge":("O que se perde quando uma família deixa sua toca?","Além das reservas, perde os vizinhos, a rotina e o lugar onde sabe buscar ajuda."),
+ "farmer":("O que precisa ser protegido para a próxima colheita?","As sementes, as águas e a passagem de quem trabalha. Uma patrulha não distingue uma horta de um ponto estratégico."),
+ "carpenter":("Como a madeira chega aos estaleiros?","Passa por coletores, carregadores e oficinas. Uma única passagem interrompida atrasa todo o reparo."),
+ "dockworker":("Como preservar a autonomia de quem trabalha no cais?","Quem descarrega deve saber a quem pertence a carga e poder confirmar o que entregou."),
+}
+def choices(scene,hero,stage,c=None):
     npc=next((l.speaker for l in reversed(scene.lines) if l.speaker not in CHARACTERS),None)
-    if npc is None:
-        npc=next((l.speaker for l in reversed(scene.lines) if l.speaker!=hero),hero)
-    a,b,hint=VOICES[hero]
+    if npc is None:npc=next((l.speaker for l in reversed(scene.lines) if l.speaker!=hero),None)
+    if npc is None:return None
+    opts=[]
+    def add(label,reply,idx=-1):
+        if reply and (c is None or not heard(c,npc,reply)):
+            opts.append(Choice(label,reply,memory_key(npc,reply),"talk",idx))
     if npc in CHARACTERS:
-        context=VOICES[npc]
-        return npc,(Choice(a,context[1]+" Não precisamos concordar em tudo para continuar juntos."),
-                    Choice(hint,context[0]+" Vamos comparar o que cada um encontrou."))
-    default=("A crise não começou com uma batalha. São as condições de circulação, as taxas e o acesso aos ancoradouros que precisamos esclarecer.",
-             "Um registro vale pelo que permite conferir. Observe as passagens e escute quem depende delas.")
-    first,second=CONTEXT.get(npc,default)
-    if scene.id.startswith(("field:","personal:","side:","arc:")):
-        second=scene.lines[0].text+" Registre somente o que conseguir verificar."
-    return npc,(Choice(a,first),Choice(hint,second),Choice(b,"Concordo. Preserve os testemunhos e não confunda a defesa de uma passagem com o direito de governar quem nela vive."))
+        for q,a in COMPANION_TOPICS[npc]:add(q,a)
+    elif npc in CONTEXT:
+        for idx,(q,a) in enumerate(zip(TOPICS[npc],CONTEXT[npc])):add(q,a,idx)
+        add(*EXTRA_TOPICS[npc])
+    elif npc.startswith("merchant"):
+        for q,a in MERCHANT_TOPICS.get(npc,(("O que procura neste entreposto?","Compro os materiais úteis a esta região e ofereço as peças disponíveis."),)):add(q,a)
+    elif npc=="vigia":
+        add("Qual é o objetivo da patrulha?","Reconhecer os caminhos e registrar a presença das tropas, sem hostilizar moradores.")
+        add("A quem comunicamos as descobertas?","Às comunidades de Aurenval. Os registros devem servir à deliberação das famílias.")
+    if scene.id.startswith("field:"):
+        from quests import QUESTS
+        q=QUESTS[stage]
+        add("Quais são os objetivos da missão?","Prioridades: "+"; ".join(label for _,label in q.objectives)+".")
+        for title,body in q.records:add("O que sabe sobre "+title.lower()+"?",body)
+    elif scene.id.startswith(("personal:","side:","arc:","lead:")):
+        add("Como posso acompanhar essa tarefa?","Anote os objetivos no Diário e volte ao contato quando os passos estiverem concluídos.")
+    # O contexto regional é uma fonte finita, com informações diferentes por fase.
+    if npc in CHARACTERS and scene.id.startswith("group:"):
+        from quests import QUESTS
+        title,body=QUESTS[stage].records[0]
+        add("O que sabemos sobre "+title.lower()+"?",body)
+    if scene.recruit:
+        add("O que espera da nossa viagem?","Posso contribuir com minhas habilidades, mas vamos respeitar as decisões das comunidades.")
+    return npc,tuple(opts)
 
-def group_scene(c,hero,stage):
-    others=[h for h in c.story.party if h!=hero]
-    lines=[Line(hero,"Antes de seguirmos por "+STAGE_BY_ID[stage].name+", quero ouvir o que vocês perceberam.")]
+NO_NEWS="Por ora, não tenho novas notícias."
+
+def finished_event(scene):
+    return memory_key("scene",scene.id+":completed")
+
+def prepare_scene(c,scene,stage):
+    """Remove falas já lidas apenas em reencontros opcionais; roteiro principal intacto."""
+    from dataclasses import replace
+    if not scene or not scene.id.startswith(("site:","house:","group:","field:","personal:","side:","arc:","lead:")):return scene
+    routine=scene.id.startswith(("site:","house:","group:"))
+    lines=tuple(l for l in scene.lines if not heard(c,l.speaker,scene.id+":"+l.text) and (not routine or not heard(c,l.speaker,l.text)))
+    if lines:return replace(scene,lines=lines)
+    if not c.inventory.claimed(stage,finished_event(scene)):return replace(scene,lines=(scene.lines[-1],))
+    npc=next((l.speaker for l in scene.lines if l.speaker not in CHARACTERS),scene.lines[-1].speaker)
+    return replace(scene,lines=(Line(npc,NO_NEWS),))
+
+def group_scene(c,hero,stage,other=None):
+    others=[h for h in c.story.party if h!=hero and (other is None or h==other)]
+    if not others:return None
+    from quests import QUESTS
+    title,body=QUESTS[stage].records[0]
+    lines=[Line(hero,"Sobre "+STAGE_BY_ID[stage].name+": o que já conseguimos confirmar?")]
     for h in others:
-        lines.append(Line(h,VOICES[h][1]))
-    if not others:lines.append(Line(hero,"Por enquanto sigo sozinho, mas cada interlocutor pode mudar o que sei sobre esta viagem."))
-    return Scene("group:"+str(stage),"À volta da mesa","Conversa do grupo",tuple(lines))
+        lines.append(Line(h,body if h==others[0] else COMPANION_TOPICS[h][0][1]))
+    return Scene("group:"+str(stage)+":"+str(other or "all"),"À volta da mesa","Conversa do grupo",tuple(lines))
 
 # Encontros opcionais: pistas documentais + local realmente descoberto.
 # Nenhuma heroína aparece no elenco antes do recrutamento.
@@ -136,7 +227,7 @@ def arc_scene(c,site,hero,npc):
         status=arc.status(c)
         if status=="ready":
             return Scene(arc.event+":complete",arc.title,site.name,(Line(arc.hero,arc.reflection),Line(npc,"Conhecimento partilhado vale mais que uma promessa. Aceite este reconhecimento.")))
-        return Scene(arc.event+":accept",arc.title,site.name,(Line(npc,arc.brief),Line(arc.hero,"Vamos registrar os passos e voltar aqui com o que descobrirmos.")))
+        return Scene(arc.event+(":reminder" if status=="active" else ":accept"),arc.title,site.name,(Line(npc,arc.brief),Line(arc.hero,"Vamos registrar os passos e voltar aqui com o que descobrirmos.")))
     return None
 
 def finish(c,site,scene):

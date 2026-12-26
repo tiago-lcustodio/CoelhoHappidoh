@@ -98,6 +98,8 @@ class Inventory:
         self.disabled_gear = {hero: set() for hero in CHARACTERS}
         self.upgrades = {hero: {} for hero in CHARACTERS}
         self.supply_levels = {k:0 for k in CONSUMABLES}
+        # Achados únicos revendidos mantêm o evento de descoberta e o nível de forja.
+        self.sold_gear = {hero: {} for hero in CHARACTERS}
 
     def claimed(self, stage, event):
         return (stage, event) in self._claimed
@@ -166,6 +168,69 @@ class Inventory:
         self.goods[kind] -= 1
         self.coins += price
         return True, f"Mercadoria entregue • +{price} moedas."
+
+    def gear_sale_price(self,hero,kind):
+        from hero_gear import BY_ID, physical
+        if kind in CATALOG:
+            item=CATALOG[kind]
+            if item.stat not in ("attack_dmg","hp","stamina"):return None
+            price=item.price or 110
+        elif kind in BY_ID and BY_ID[kind].hero==hero and physical(BY_ID[kind]):
+            price=85+BY_ID[kind].stage*7
+        else:return None
+        return max(1,price*45//100 + self.upgrades[hero].get(kind,self.sold_gear[hero].get(kind,0))*25)
+
+    def gear_sale_status(self,hero,kind):
+        from hero_gear import owned,enabled
+        if self.gear_sale_price(hero,kind) is None:return "Não negociável"
+        if kind in self.owned_catalog(hero):
+            return "Equipado" if kind in self.equipment[hero] else "Guardado"
+        gear=next((g for g in owned(self,hero) if g.id==kind),None)
+        if gear:return "Equipado" if enabled(self,hero,gear) else "Guardado"
+        return "Indisponível"
+
+    def sell_equipment(self,hero,kind,party):
+        if hero not in party or self.gear_sale_status(hero,kind)!="Guardado":
+            return False,"Retire o equipamento antes de vender."
+        price=self.gear_sale_price(hero,kind)
+        rank=self.upgrades[hero].pop(kind,0)
+        if kind in CATALOG:
+            self.acquired[hero].discard(kind)
+            if not CATALOG[kind].price:self.sold_gear[hero][kind]=rank
+        else:
+            self.sold_gear[hero][kind]=rank
+            self.disabled_gear[hero].discard(kind)
+            # Uma arma guardada pode estar no slot explícito porém desativada.
+            for slot,active in tuple(self.active.get(hero,{}).items()):
+                if active==kind:self.active[hero][slot]="base"
+        self.coins+=price
+        return True,f"Equipamento vendido • +{price} moedas."
+
+    def buyback_price(self,hero,kind):
+        if kind not in self.sold_gear[hero]:return None
+        return self.gear_sale_price(hero,kind)*2
+
+    def buyback(self,hero,kind,party):
+        if hero not in party:return False,"Herói indisponível."
+        price=self.buyback_price(hero,kind)
+        if price is None:return False,"Equipamento indisponível."
+        if self.coins<price:return False,"Moedas insuficientes."
+        if kind in CATALOG:
+            rank=self.sold_gear[hero].pop(kind)
+            self.coins-=price
+            self.acquired[hero].add(kind)
+            if rank:self.upgrades[hero][kind]=rank
+            return True,"Equipamento recuperado • guardado."
+        from hero_gear import BY_ID,choices
+        # Preserve inclusive a seleção automática anterior à recompra.
+        for slot in ("primary","secondary"):
+            if any(k==slot+"_style" for k,_ in BY_ID[kind].profile):
+                self.active.setdefault(hero,{}).setdefault(slot,choices(self,hero,slot)[-1][0])
+        rank=self.sold_gear[hero].pop(kind)
+        self.coins-=price
+        if rank:self.upgrades[hero][kind]=rank
+        if not BY_ID[kind].profile:self.disabled_gear[hero].add(kind)
+        return True,"Equipamento recuperado • guardado."
 
     def has_key(self, stage):
         return self.claimed(stage,"treasure:key") and not self.claimed(stage,"chest:surface")
