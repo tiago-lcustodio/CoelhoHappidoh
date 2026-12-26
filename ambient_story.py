@@ -91,10 +91,19 @@ def board(theme,kind):
     d.rect(img,base,(2,3,42,24),border_radius=3)
     d.rect(img,(166,131,79),(2,3,42,24),1,border_radius=3)
     ink=(220,185,112)
-    # Marca esculpida de orientação, sem revelar a inscrição.
-    d.line(img,ink,(10,15),(36,15),2)
-    d.lines(img,ink,False,((15,10),(10,15),(15,20)),2)
-    d.lines(img,ink,False,((31,10),(36,15),(31,20)),2)
+    if kind=="trail":
+        # Só as placas direcionais exibem setas.
+        d.line(img,ink,(10,15),(36,15),2)
+        d.lines(img,ink,False,((15,10),(10,15),(15,20)),2)
+        d.lines(img,ink,False,((31,10),(36,15),(31,20)),2)
+    else:
+        # Inscrição estilizada: pequenos traços lembram palavras,
+        # sem revelar o nome da região ou a dica antes de apertar R.
+        for y,words in ((9,((9,19),(23,36))),
+                        (15,((9,14),(18,29),(33,36))),
+                        (21,((9,22),(26,32)))):
+            for left,right in words:
+                d.line(img,ink,(left,y),(right,y),2)
     return img
 
 def draw(screen,level,cam_x,cam_y):

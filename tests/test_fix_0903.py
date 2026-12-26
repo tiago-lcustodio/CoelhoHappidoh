@@ -6,7 +6,7 @@ from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import pygame
-from ambient_story import Landmark,nearby_sign,draw
+from ambient_story import Landmark,nearby_sign,draw,board
 from main import Game
 from test_regressions import SilentSounds
 
@@ -18,6 +18,13 @@ class SignTests(unittest.TestCase):
             draw(surface,{"landmarks":(Landmark(80,120,"sign",label,"deep_forest"),)},0,0)
         self.assertEqual(pygame.image.tostring(a,"RGB"),pygame.image.tostring(b,"RGB"))
         pygame.quit()
+
+    def test_information_and_direction_have_distinct_icons(self):
+        for theme in ("deep_forest","dark_castle"):
+            info=board(theme,"sign")
+            trail=board(theme,"trail")
+            self.assertEqual(info.get_size(),trail.get_size())
+            self.assertNotEqual(pygame.image.tostring(info,"RGBA"),pygame.image.tostring(trail,"RGBA"))
 
     def test_nearby_r_and_priority(self):
         with tempfile.TemporaryDirectory() as tmp:
