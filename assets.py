@@ -165,7 +165,7 @@ class AssetManager:
     def _facing(facing):
         return -1 if facing < 0 else 1
 
-    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0, native_resolution=False):
+    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0, native_resolution=False, phenotype=None):
         rig = self.rigs[rig_name]
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
@@ -199,18 +199,22 @@ class AssetManager:
                 custom = part(boss_stage,region,original.get_size())
                 if custom is not None:
                     original = custom
+            face_variant=phenotype if name in ("head","rider_head") and region!="mount_head" else None
+            if face_variant is not None:
+                from nogard_art import head
+                original=head(original.get_size(),face_variant,boss_stage)
             ox,oy = (v*scale for v in bone["pivot"])
             sx,sy = getattr(rig, "part_scales", {}).get(name, (1.,1.))
             if (sx,sy) != (1.,1.):
                 w,h = original.get_size()
                 size = (max(1, round(w*sx)), max(1, round(h*sy)))
-                original = self.part_cache.get(("body_part",rig_name,region,size),
+                original = self.part_cache.get(("body_part",rig_name,region,face_variant,boss_stage,size),
                     lambda: pygame.transform.smoothscale(original,size))
                 ox,oy = ox*size[0]/w, oy*size[1]/h
             # Rotação inteira em graus: diferença subpixel para as peças,
             # e muito mais reutilização entre quadros/atores.
             angle = round(angle/2)*2 if getattr(rig,"organic_actor",None) and getattr(rig,"organic_actor",None) not in ("happidoh","form","forty") else round(angle)
-            rotated = self.part_cache.get(("rot",secret,boss_stage,region,original.get_size(),angle),
+            rotated = self.part_cache.get(("rot",secret,boss_stage,face_variant,region,original.get_size(),angle),
                 lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
@@ -245,10 +249,10 @@ class AssetManager:
             surf = result
         return pygame.transform.flip(surf, True, False) if facing < 0 else surf
 
-    def _cached_rig(self,cache,rig_name,facing,state,frame,rate,boss_stage=None):
-        key=("frame",rig_name,boss_stage,state,frame,rate)
+    def _cached_rig(self,cache,rig_name,facing,state,frame,rate,boss_stage=None,phenotype=None):
+        key=("frame",rig_name,boss_stage,phenotype,state,frame,rate)
         def canonical():
-            return cache.get(key,lambda:self._rig_sprite(rig_name,1,state,frame/rate,boss_stage))
+            return cache.get(key,lambda:self._rig_sprite(rig_name,1,state,frame/rate,boss_stage,phenotype=phenotype))
         if facing < 0:
             return cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False))
         return canonical()
@@ -412,22 +416,22 @@ class AssetManager:
             return state,round(rig.sample_time(state,time_s)*rate)%14,rate
         return state,round(rig.sample_time(state,time_s)*ENEMY_FRAME_RATE),ENEMY_FRAME_RATE
 
-    def boss(self,stage,facing,state,time_s):
+    def boss(self,stage,facing,state,time_s,phenotype=None):
         rig_name=self.actors.get("enemy:nogard_boss")
         if rig_name is None:
             return self.enemy("nogard_boss",facing,0,state,time_s)
         rig=self.rigs[rig_name]
         state = state if state in rig.clips else "idle"
         state,frame,rate=self._enemy_frame(rig,state,time_s)
-        return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate,stage)
+        return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate,stage,phenotype)
 
-    def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
+    def enemy(self, kind, facing=-1, frame=0, ai_state="patrol", state_t=None, phenotype=None):
         rig_name = self.actors.get("enemy:"+kind)
         if rig_name is not None:
             rig = self.rigs[rig_name]
             state = ai_state if ai_state in rig.clips else "idle"
             state,frame,rate=self._enemy_frame(rig,state,state_t if state_t is not None else frame/6)
-            return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate)
+            return self._cached_rig(self.enemy_cache,rig_name,self._facing(facing),state,frame,rate,phenotype=phenotype)
         key = ("enemy", kind, self._facing(facing), int(frame)%2, ai_state)
         return self.cache.get(key, lambda: legacy.make_enemy_sprite(*key[1:]))
 
@@ -453,8 +457,8 @@ def make_oleake_sprite(char_id, facing=1, state="idle", anim_t=0.0, state_t=None
     return get_assets().hero(char_id, facing, state, anim_t, state_t)
 
 
-def make_enemy_sprite(kind, facing=-1, frame=0, ai_state="patrol", state_t=None):
-    return get_assets().enemy(kind, facing, frame, ai_state, state_t)
+def make_enemy_sprite(kind, facing=-1, frame=0, ai_state="patrol", state_t=None, phenotype=None):
+    return get_assets().enemy(kind, facing, frame, ai_state, state_t, phenotype)
 
 
 def make_portrait(char_id, size=52):

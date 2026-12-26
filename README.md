@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.4** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.5** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -106,7 +106,7 @@ No menu de pausa, o esquema **Clássico** permite trocar o ataque secundário pa
 
 ## A campanha e o mapa
 
-A jornada é dividida em seis setores de dificuldade crescente. O atlas revela novos destinos conforme o jogador conclui as fases ou encontra acessos secretos. As fases terrestres, marítimas e fortificadas têm estruturas e ambientes distintos.
+A jornada é dividida em seis setores de dificuldade crescente. O atlas revela novos destinos conforme o jogador conclui as fases ou encontra acessos secretos. As fases terrestres, marítimas e fortificadas têm estruturas e ambientes distintos. Bandeiras e torres identificam fases e fortalezas, sem numeração nos marcadores. Símbolos cartográficos representam bosque, vegetação baixa, dunas, áreas úmidas, costa e construções conforme os destinos são revelados.
 
 | Setor | Fases | Ambiente predominante |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ Itens guardados não são perdidos quando outro equipamento é utilizado. As arm
 
 ## Vilas, comércio e oficina
 
-Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis podem guardar contatos e descobertas adicionais.
+Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis (H junto à porta) têm interiores de memória, oficinas, despensas e casas de pesca ou vigília, conforme o lugar. Use R junto ao morador para conversar ou junto ao caderno para ler e registrar o acervo no Diário.
 
 ### Comércio (O)
 
@@ -220,7 +220,7 @@ O Diário (J) mede o progresso narrativo e as descobertas, sem revelar missões 
 
 | Conteúdo | Finalidade |
 | --- | --- |
-| Principal | Objetivos ligados à crise naval e situação da campanha/fase |
+| Principal | Missão global da campanha e objetivos individuais de cada fase; filtro Campanha mostra apenas o registro global |
 | Secundárias | Pedidos locais ou comunitários, resgates, investigações, entregas, mecanismos e expedições descobertas |
 | Pessoais | Jornadas ligadas aos protagonistas e suas histórias individuais |
 | Pistas | Indícios de caminhos, chaves, localidades ou outras descobertas |
@@ -240,7 +240,7 @@ As conversas oferecem assuntos contextualizados e permitem escolher mais de uma 
 
 Ao encontrar documentos narrativos relevantes, a leitura abre automaticamente e pausa a ação. Enter, Espaço ou Esc devolve o controle ao jogo. O texto recuperado permanece no Diário para consulta posterior.
 
-A narrativa distingue a crise militar das relações entre moradores e comunidades. As escolhas locais podem mudar testemunhos e descobertas, mas não reescrevem o desfecho histórico central.
+Livros, cartas, pergaminhos, registros e placas exploram as origens, ofícios e tradições oleakes e nogards ao longo das 30 fases. Pescadores, artesãos e outros moradores nogards neutros aparecem em contextos pertinentes, com fisionomias humanoides ou reptilianas, cristas e diferentes estaturas. Redes, estacas de maré, marcos e objetos domésticos reforçam o contexto sem acrescentar colisão. A narrativa distingue a crise militar das relações entre moradores e comunidades. As escolhas locais podem mudar testemunhos e descobertas, mas não reescrevem o desfecho histórico central.
 
 ## Segredos e revisitas
 

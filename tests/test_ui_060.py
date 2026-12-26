@@ -30,7 +30,7 @@ class Ui060(unittest.TestCase):
         self.assertFalse(inv.buy("armor","happidoh",c.story.party)[0])
 
     def test_journal_no_spoilers_and_keys(self):
-        c=Campaign();self.assertEqual([r.category for r in entries(c)],["Principal"])
+        c=Campaign();self.assertEqual([(r.category,r.stage,r.kind) for r in entries(c)],[("Principal",0,"campaign"),("Principal",1,"stage")])
         c.journal.accept(1);c.inventory.mark(1,"cavern:exit:key")
         self.assertTrue(any(r.title=="Chave da saída alternativa" for r in entries(c)))
         self.assertTrue(any(r.category=="Secundárias" and r.stage==1 for r in entries(c)))

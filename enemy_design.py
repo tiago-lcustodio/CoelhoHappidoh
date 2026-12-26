@@ -97,12 +97,12 @@ def resize_patrols(level):
     import random
     import pygame
     sid=level["stage_id"]
-    if sid<9:return
+    if sid<2:return
     rng=random.Random(level["seed"]^0xF870)
     candidates=[e for e in level["enemies"] if e.kind in ("nogard_guard","nogard_heavy","nogard_lancer")
                 and e.xp_key.startswith("enemy:") and e.rect.centerx>level["width"]*.18]
     rng.shuffle(candidates)
-    count=1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
+    count=0 if sid<9 else 1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
     for e in candidates:
         if count<=0:break
         factor=rng.choice((1.40,1.60,1.85)) if sid<19 else rng.choice((1.5,1.85,2.05))
@@ -119,3 +119,14 @@ def resize_patrols(level):
         e.dmg=round(e.dmg*(1+.18*(factor-1)))
         e.speed*=.94
         count-=1
+    # Pequenas variantes civis/étnicas entre soldados, sem alterar atributos de combate.
+    for e in level["enemies"]:
+        if e.stature!=1 or e.kind not in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_mariner","nogard_boarder","nogard_heavy"):continue
+        factor=(.92,1.,1.10,1.23)[e.phenotype]
+        if factor==1:continue
+        w,h=round(e.rect.w*factor),round(e.rect.h*factor)
+        corridor=pygame.Rect(e.patrol_left,e.rect.bottom-h,e.patrol_right-e.patrol_left,h)
+        if corridor.w<w+55 or any(corridor.colliderect(p) for p in level["platforms"]):continue
+        if corridor.colliderect(level["camp"].inflate(220,80)):continue
+        feet=e.rect.midbottom;e.rect.size=(w,h);e.rect.midbottom=feet
+        e.rect.x=max(e.patrol_left,min(e.patrol_right-w,e.rect.x));e.pos_x=float(e.rect.x);e.stature=factor

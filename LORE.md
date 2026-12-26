@@ -93,3 +93,17 @@ Na v0.90.2, as 30 aberturas de campo, falas ampliadas e placas/abrigos
 ambientes dão contexto material às referências já documentadas. Os objetos
 e os diálogos são ficção de gameplay; não acrescentam fatos canônicos
 confirmados. As placas usam os nomes existentes do atlas.
+
+
+## 0.90.5 — expansão do mundo durante a homologação
+Referência: Virtude Wikia 0.62, dados dist/dados/virtude.json (blob
+13d9aad7e9fc6372d9f8f41ef501609036d74044), verbetes Oleakes, Oleakia,
+Nogards, Nogard, Nogards na Terceira Era, economia, Costumes da Vigília,
+Casas de Embarcação e Acordo dos Ancoradouros de 786; arte v36-nogards.
+A origem material oleake em Eomundus, Nancy e Mira, a autonomia das
+assembleias, a Vigília das Escamas e diversidade de traços dracônicos
+foram mantidas como referências. As cartas, costumes familiares, cadernos
+de ofício, sinais e relatos locais de culture.py e house_culture.py são
+novas contribuições originais propostas pelo jogo; não são citações da
+Wikia nem substituem o cânone. Revisar e catalogar na 1.0, antes de
+incorporá-las à documentação de Virtude.

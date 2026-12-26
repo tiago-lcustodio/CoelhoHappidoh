@@ -50,9 +50,10 @@ def install(level):
         # Uma pequena placa elevada cabe onde não há espaço para o painel completo.
         for floor in grounds:
             if place(floor,floor.centerx,"sign",stage.name,130,83):break
-    for fraction,label in ((.38,"← Retorno   Travessia →"),(.72,"← Retorno   Caminho →")):
+    from culture import culture
+    for fraction,label in ((.38,"← Retorno   "+stage.subtitle+" →"),(.72,culture(stage.id)[4])):
         for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*fraction))[:4]:
-            if place(floor,floor.centerx,"trail",label,195,70):break
+            if place(floor,floor.centerx,"trail" if fraction==.38 else "sign",label,195,70):break
     if stage.id==1:
         for floor in grounds[:4]:
             if place(floor,floor.left+210,"sign","S • Olhar abaixo",180,75):break
@@ -71,7 +72,21 @@ def install(level):
     for fraction in (.24,.61):
         for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*fraction))[:4]:
             if place(floor,floor.centerx,"shelter","",105,48):break
+    for fraction in (.18,.49,.83):
+        for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*fraction))[:5]:
+            if place(floor,floor.centerx,"culture",culture(stage.id)[5],110,65):break
+    roles={7:"nogard_fisher",13:"nogard_fisher",17:"nogard_carpenter",19:"nogard_sailor",21:"nogard_fisher",22:"nogard_sailor",24:"nogard_keeper",26:"nogard_carpenter",27:"nogard_keeper",29:"nogard_fisher"}
+    if stage.id in roles:
+        # Moradores não integram a lista de inimigos; mantêm-se longe de patrulhas.
+        for e in level.get("enemies",()):
+            obstacles.append(pygame.Rect(e.patrol_left-35,e.rect.bottom-155,e.patrol_right-e.patrol_left+70,155))
+        for fraction in (.23,.57,.78,.12):
+            if any(place(floor,floor.centerx,"civil",roles[stage.id],74,125) for floor in sorted(solids,key=lambda r:abs(r.centerx-level["width"]*fraction))[:20]):break
     level["landmarks"]=tuple(marks)
+
+def nearby_civil(level,player):
+    if player.hp<=0 or player.attachment is not None:return None
+    return next((m for m in level.get("landmarks",()) if m.kind=="civil" and abs(m.x-player.rect.centerx)<=65 and abs(m.feet-player.rect.bottom)<=40),None)
 
 def nearby_sign(level,player):
     """Apenas placas ao alcance, no mesmo nível; nunca reservas decorativas."""
@@ -106,7 +121,7 @@ def board(theme,kind):
                 d.line(img,ink,(left,y),(right,y),2)
     return img
 
-def draw(screen,level,cam_x,cam_y):
+def draw(screen,level,cam_x,cam_y,time_s=0):
     ox,oy=round(cam_x),round(cam_y)
     visible=screen.get_rect().inflate(250,150)
     for mark in level.get("landmarks",()):
@@ -118,6 +133,30 @@ def draw(screen,level,cam_x,cam_y):
             d.line(screen,(130,96,57),(x-2,y-42),(x-2,y),2)
             b=board(mark.theme,mark.kind)
             screen.blit(b,b.get_rect(midbottom=(x,y-24)))
+        elif mark.kind=="civil":
+            from npc_art import npc_sprite
+            size=(82,115) if mark.label=="nogard_fisher" else (96,138) if mark.label=="nogard_keeper" else (88,126)
+            img=npc_sprite(mark.label,size,time_s)
+            screen.blit(img,img.get_rect(midbottom=(x,y)))
+        elif mark.kind=="culture":
+            wood=(100,76,46);ink=(51,43,35);gold=(184,151,91)
+            if mark.theme in ("ships","wetland"):
+                # Estaca de maré e rede de pesca secando.
+                d.rect(screen,wood,(x-45,y-62,10,62));d.rect(screen,wood,(x+38,y-54,9,54))
+                for yy in range(y-57,y-10,10):d.line(screen,gold,(x-45,yy),(x-37,yy),2)
+                d.line(screen,ink,(x-36,y-46),(x+38,y-39),3)
+                for i in range(0,70,9):d.line(screen,(151,133,95),(x-34+i,y-45),(x-15+i//2,y-13),1)
+                for yy in range(y-39,y-12,7):d.line(screen,(151,133,95),(x-30,yy),(x+30,yy),1)
+            elif mark.theme=="desert":
+                for i,(w,h) in enumerate(((56,16),(40,13),(25,12),(13,10))):
+                    d.ellipse(screen,(130+i*13,103+i*9,73+i*6),(x-w//2,y-16-i*11,w,h))
+            elif mark.theme=="dark_castle":
+                d.rect(screen,wood,(x-30,y-63,6,63));d.polygon(screen,(116,79,66),[(x-24,y-62),(x+30,y-62),(x+18,y-42),(x+30,y-25),(x-24,y-25)])
+                d.circle(screen,gold,(x-3,y-45),7,2);d.rect(screen,ink,(x+16,y-16,34,16))
+            else:
+                d.rect(screen,wood,(x-46,y-42,92,8));d.rect(screen,wood,(x-40,y-40,7,40));d.rect(screen,wood,(x+33,y-40,7,40))
+                for i in (-27,3,27):
+                    d.ellipse(screen,gold,(x+i-12,y-56,24,15));d.rect(screen,ink,(x+i-10,y-53,20,4))
         else:
             # Caixotes, manta dobrada e lanterna: abrigo/depósito, não itens coletáveis.
             d.rect(screen,(48,37,28),(x-49,y-28,37,28),border_radius=2)
