@@ -1,5 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.60.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.60.1)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.60.1 — Diário e inventário RPG
+- Diário: filtros clicáveis independentes de tipo, fase, situação e herói; mapas em página própria (G, A/D ou setas); estados destacados e seleção direta.
+- Inventário: ficha corporal com arma e habilidade efetivas, armadura, amuleto e acessórios; baú geral separado por TAB ou clique. Equipar/retirar itens opcionais e comparar atributos com cores. Reforços de catálogo mantêm seus bônus quando se usa uma arma especial.
 
 ## v0.60.0 — Interfaces e exploração
 - I abre o inventário unificado, O abre comércio; J abre o diário filtrável e C mantém Jornada. Equipamentos adquiridos permanecem guardados ao trocar; compare atributos antes de equipar. Saves anteriores migram os equipamentos atualmente existentes.

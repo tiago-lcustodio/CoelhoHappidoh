@@ -1065,7 +1065,8 @@ class Game:
                     if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
                         self.close_summary()
                 elif self.state == "JOURNAL":
-                    if ev.key in (pygame.K_ESCAPE,pygame.K_j):self.state=self.journal_return
+                    if ev.key==pygame.K_ESCAPE and self.journal_view.dropdown:self.journal_view.dropdown=None
+                    elif ev.key in (pygame.K_ESCAPE,pygame.K_j):self.state=self.journal_return
                     else:
                         self.journal_view.handle_key(ev.key,self.campaign)
                         if ev.key==pygame.K_RETURN:self.save_campaign()
@@ -1189,13 +1190,14 @@ class Game:
                     if ev.key in (pygame.K_ESCAPE,pygame.K_i):self.state=self.loadout_return
                     elif ev.key==pygame.K_j:
                         self.open_journal();self.journal_view.category=5
-                    elif ev.key in (pygame.K_UP,pygame.K_w):self.loadout_idx=(self.loadout_idx-1)%len(options)
-                    elif ev.key in (pygame.K_DOWN,pygame.K_s):self.loadout_idx=(self.loadout_idx+1)%len(options)
+                    elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest
+                    elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx-1)%len(options)
+                    elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx+1)%len(options)
                     elif ev.key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
                         party=self.campaign.story.party
                         self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if ev.key in (pygame.K_LEFT,pygame.K_a) else 1))%len(party)]
                         self.loadout_idx=0
-                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE):self.equip_loadout()
+                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE) and not self.loadout_chest:self.equip_loadout()
                 elif self.state == "EXIT_CONFIRM":
                     if ev.key==pygame.K_ESCAPE:self.state="PLAY"
                     elif ev.key==pygame.K_RETURN:
@@ -1243,7 +1245,12 @@ class Game:
                 continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "JOURNAL" and ev.button==1:
                 if self.journal_view.back.collidepoint(ev.pos):self.state=self.journal_return
-                else:self.journal_view.handle_click(ev.pos,self.campaign)
+                else:
+                    before=getattr(self.campaign,"tracked_stage",None)
+                    self.journal_view.handle_click(ev.pos,self.campaign)
+                    if before!=getattr(self.campaign,"tracked_stage",None):self.save_campaign()
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "LOADOUT" and ev.button==1:
+                self.click_loadout(ev.pos)
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SHOP" and ev.button == 1:
                 if self.inventory_view.back_rect.collidepoint(ev.pos):
                     self.state = self.shop_return
@@ -2132,6 +2139,7 @@ class Game:
         self.loadout_return=self.state
         self.loadout_hero=self.player.char_id if self.state in ("PLAY","CAMP") else CHAR_ORDER[self.selected_char_idx]
         self.loadout_idx=0
+        self.loadout_chest=False
         if self.state in ("PLAY","CAMP"):self.player.attack_buffered=False
         self.state="LOADOUT"
         self.sounds.set_rain_volume(0.)
@@ -2148,9 +2156,30 @@ class Game:
             self.player.refresh_equipment(inv.stat_bonuses(self.loadout_hero),inv.loadout(self.loadout_hero))
         self.save_campaign()
 
+    def click_loadout(self,pos):
+        from equipment_view import click_target,slot_row,PAGE_SIZE
+        rows=self.loadout_options()
+        action,value=click_target(pos,self.loadout_idx,len(rows))
+        if action=="back":self.state=self.loadout_return
+        elif action in ("prev_hero","next_hero"):
+            party=self.campaign.story.party
+            self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if action=="prev_hero" else 1))%len(party)]
+            self.loadout_idx=0
+        elif action in ("equipment","chest"):self.loadout_chest=action=="chest"
+        elif action=="slot":
+            row=slot_row(self.campaign.inventory,self.loadout_hero,value)
+            slot=row[0]
+            self.loadout_idx=next((i for i,r in enumerate(rows) if r[:2]==row[:2]),next((i for i,r in enumerate(rows) if r[0]==slot),0))
+            self.loadout_chest=False
+        elif not self.loadout_chest:
+            if action=="row":self.loadout_idx=value
+            elif action=="prev_page":self.loadout_idx=max(0,self.loadout_idx-PAGE_SIZE)
+            elif action=="next_page":self.loadout_idx=min(len(rows)-1,self.loadout_idx+PAGE_SIZE)
+            elif action=="equip":self.equip_loadout()
+
     def draw_loadout(self):
         from equipment_view import draw
-        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm)
+        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest)
 
     def draw_pause(self):
         ov = self.overlay_surface

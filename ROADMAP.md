@@ -623,6 +623,11 @@ são propostas pendentes; não são alterações já implementadas.
 - Mapa com revelação progressiva e saídas alternativas destacadas, revisitação por início/acampamento, controle de escadas/cipós e escala de NPCs. Homologação jogada pendente.
 - As entregas 0.70–1.0 permanecem no backlog.
 
+## 0.60.1 — Refinamento de interfaces
+- Filtros diretos no Diário, mapas independentes, ficha corporal RPG, baú compartilhado e nome real do equipamento; retirada de acessórios opcionais e comparação colorida.
+- 0.90.0: manter no backlog integração de missões fixadas/HUD e separar missão global dos objetivos principais de cada fase (histórico e conclusão).
+- 0.70.0: manter economia, crafting e progressão; não alterar a curva de atributos neste refinamento.
+
 ### Proposta consolidada pós-homologação — v0.52.2 até 1.0
 Quatro entregas de desenvolvimento, seguidas de publicação da 1.0
 após homologação integral. Versões-alvo propostas, ainda sujeitas à

@@ -156,7 +156,7 @@ class AssetManager:
     def _facing(facing):
         return -1 if facing < 0 else 1
 
-    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0):
+    def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0, native_resolution=False):
         rig = self.rigs[rig_name]
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
@@ -218,7 +218,7 @@ class AssetManager:
                 draw(surf,weapon_style,gx,gy,wa,scale)
                 extra=pygame.Rect(round((gx-45)*scale),round((gy-45)*scale),90*scale,90*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
-        if scale != 1:
+        if scale != 1 and not native_resolution:
             # Reduz apenas a região ocupada (alinhada a pixels lógicos).
             # A superfície final conserva dimensões e âncora do rig.
             result = pygame.Surface(rig.size,pygame.SRCALPHA)
