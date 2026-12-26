@@ -6,6 +6,7 @@ from constants import WIDTH, HEIGHT, GOLD, WHITE, UI_BG, UI_BORDER
 from assets import make_oleake_sprite, get_assets
 from levels import draw_background, draw_platform
 from npc_art import npc_sprite,world_size
+import npc_cast
 from quests import NPC_NAMES
 from animation import resting_pose
 
@@ -190,7 +191,8 @@ class SettlementView:
         for x,res in zip(ACTOR_X,site.residents):
             vx=round(x-cam)
             if not -110<vx<WIDTH+110:continue
-            img=npc_sprite(res.key,world_size(res.key),time_s,res==nearby)
+            identity=npc_cast.street(site.id,res.key)
+            img=npc_sprite(identity,world_size(identity),time_s,res==nearby)
             d.ellipse(screen,(52,44,35),(vx-28,FLOOR-7,56,12))
             screen.blit(img,img.get_rect(midbottom=(vx,FLOOR+4)))
             from personal_quests import contact
@@ -202,9 +204,9 @@ class SettlementView:
             if expedition or side or mission and mission.status(campaign) in ("open","ready"):
                 d.circle(screen,GOLD,(vx,FLOOR-142),9)
                 self.label(screen,"!",(vx-3,FLOOR-152),self.small,(43,43,40))
-            name=NPC_NAMES[res.key]
+            name=npc_cast.name(identity)
             label=self.small.render(name,True,WHITE)
-            box=label.get_rect(midbottom=(vx,FLOOR-106)).inflate(16,8)
+            box=label.get_rect(midbottom=(vx,FLOOR-img.get_height()-12)).inflate(16,8)
             d.rect(screen,UI_BG,box,border_radius=5)
             screen.blit(label,label.get_rect(center=box.center))
         px=round(street.x-cam)
@@ -225,8 +227,8 @@ class SettlementView:
             self.label(screen,"H • Entrar na casa",(WIDTH//2-90,HEIGHT-110),self.body,GOLD)
         if nearby or street.x<145:
             hint=("R • Voltar ao mapa" if not nearby else
-                  "R • Negociar  |  V • Conversar com "+NPC_NAMES[nearby.key] if nearby.key==site.merchant else
-                  "R • Conversar com "+NPC_NAMES[nearby.key])
+                  "R • Negociar  |  V • Conversar com "+npc_cast.name(npc_cast.street(site.id,nearby.key)) if nearby.key==site.merchant else
+                  "R • Conversar com "+npc_cast.name(npc_cast.street(site.id,nearby.key)))
             if nearby:
                 from expeditions import contact as expedition_contact
                 if expedition_contact(campaign,site,nearby):hint+=" • B: Expedição"
@@ -250,9 +252,18 @@ class SettlementView:
         d.line(screen,(164,128,75),(630,163),(630,306),8)
         d.line(screen,(164,128,75),(503,235),(757,235),8)
         resident=street.house_resident()
-        img=npc_sprite(resident.key,world_size(resident.key),t,street.nearby() is not None)
-        screen.blit(img,img.get_rect(midbottom=(795,533)))
-        self.label(screen,NPC_NAMES[resident.key],(740,382),self.body,GOLD)
+        recruit=npc_cast.recruit_at(campaign,street.site.id,street.house_x)
+        identity=recruit or npc_cast.house(street.site.id,street.house_x) or resident.key
+        if recruit:
+            img=get_assets().hero(recruit,-1,"idle",t)
+            screen.blit(img,(795-img.get_width()//2,530-get_assets().hero_ground_y(recruit)))
+        else:
+            img=npc_sprite(identity,world_size(identity),t,street.nearby() is not None)
+            screen.blit(img,img.get_rect(midbottom=(795,533)))
+        self.label(screen,npc_cast.name(identity),(740,365),self.body,GOLD)
+        from constants import CHARACTERS
+        role=CHARACTERS[recruit]["role"] if recruit else npc_cast.ROLE_LABELS.get(resident.key,"Morador")
+        self.label(screen,role,(740,388),self.small)
         sprite=get_assets().hero(hero,street.facing,street.state,t,street.state_t)
         screen.blit(sprite,(round(street.x)-sprite.get_width()//2,530-get_assets().hero_ground_y(hero)))
         from house_culture import details
@@ -270,4 +281,4 @@ class SettlementView:
         if street.x<=225:self.label(screen,"R • Sair pela porta",(WIDTH//2-95,650),self.body,GOLD)
         elif street.near_book():self.label(screen,"R • Ler "+book,(WIDTH//2-110,650),self.body,GOLD)
         self.label(screen,"A/D caminhar • R na porta / H / ESC sair • G grupo",(35,75),self.body)
-        if street.nearby():self.label(screen,"R • Conversar",(WIDTH//2-70,650),self.body,GOLD)
+        if street.nearby():self.label(screen,"R • Conversar com "+npc_cast.name(identity),(WIDTH//2-70,650),self.body,GOLD)

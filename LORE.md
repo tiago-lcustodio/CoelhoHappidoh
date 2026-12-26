@@ -119,3 +119,12 @@ Os três pedidos de guardiãs (pão de regresso, lâmpada dos caminhos, registro
 dos refúgios), os santuários locais e as inscrições domésticas são
 expansões originais para gameplay, não novos fatos canônicos confirmados.
 A bênção não cria reservas do nada. Auditar na reconciliação com a Wikia.
+
+### 0.90.12 — moradores individualizados
+O cadastro local `npc_cast.py` distingue nomes, lugares, ofícios e biotipos
+de moradores e viajantes. Os novos nomes são criação de gameplay, candidatos
+à auditoria para futura integração à Wikia. Néria é guardatrilhas, não
+curandeira. Liana Meywood conserva a condição de ranger elfa de Thaelorien
+e a investigação das Guias Partidas, conforme a referência de 0.90.0.
+Os reencontros de Rima Vel e outros contatos nas imediações de suas
+comunidades são intencionais; as chaves de ofício continuam internas.

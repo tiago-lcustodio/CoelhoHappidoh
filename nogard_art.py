@@ -25,8 +25,14 @@ def head(size,variant,boss_stage=None):
 
 ROLES={"nogard_fisher":(1,(66,104,116)), "nogard_carpenter":(0,(126,87,57)), "nogard_keeper":(2,(91,104,82)), "nogard_sailor":(3,(77,85,113))}
 @lru_cache(maxsize=64)
-def civil_sprite(key,size):
-    variant,coat=ROLES[key];s=pygame.Surface((80,116),pygame.SRCALPHA);d=pygame.draw;ink=(47,41,35)
+def civil_sprite(key,size,identity=""):
+    variant,coat=ROLES[key]
+    if identity:
+        from hashlib import sha256
+        digest=sha256(identity.encode()).digest()
+        variant=digest[0]%4
+        coat=tuple(max(30,min(180,v+digest[i+1]%41-20)) for i,v in enumerate(coat))
+    s=pygame.Surface((80,116),pygame.SRCALPHA);d=pygame.draw;ink=(47,41,35)
     d.polygon(s,ink,[(23,58),(55,58),(61,89),(52,110),(42,110),(39,90),(35,110),(22,110),(17,89)])
     d.rect(s,(83,69,53),(23,77,14,34),border_radius=3);d.rect(s,(83,69,53),(43,77,14,34),border_radius=3)
     d.rect(s,ink,(20,105,19,8),border_radius=3);d.rect(s,ink,(42,105,19,8),border_radius=3)

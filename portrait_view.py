@@ -2,23 +2,42 @@
 from pathlib import Path
 from functools import lru_cache
 import pygame
+import json
 from constants import CHARACTERS
 from assets import get_assets
 from npc_art import npc_sprite,PALETTES
 
-@lru_cache(maxsize=80)
+CAST_ROOT=Path(__file__).parent/"art"/"portraits"/"cast"
+
+@lru_cache(maxsize=1)
+def cast_manifest():
+    try:return json.loads((CAST_ROOT/"manifest.json").read_text(encoding="utf-8"))
+    except (OSError,ValueError):return {}
+
+@lru_cache(maxsize=6)
+def cast_sheet(filename):
+    return pygame.image.load(str(CAST_ROOT/filename)).convert()
+
+def cast_photo(key):
+    entry=cast_manifest().get(key)
+    if not entry:return None
+    filename,*rect=entry
+    try:return cast_sheet(filename).subsurface(pygame.Rect(rect))
+    except (OSError,ValueError,pygame.error):return None
+
+@lru_cache(maxsize=160)
 def bust(key,size):
     w,h=size
     path=Path(__file__).parent/"art"/"portraits"/(key+".webp")
-    if path.exists():
-        photo=pygame.image.load(str(path)).convert()
+    photo=pygame.image.load(str(path)).convert() if path.exists() else cast_photo(key)
+    if photo is not None:
         pw,ph=photo.get_size()
         crop_h=min(ph,round(pw*h/w));crop_w=min(pw,round(crop_h*w/h))
         return pygame.transform.smoothscale(photo.subsurface(((pw-crop_w)//2,0,crop_w,crop_h)),size)
     if key in CHARACTERS:return get_assets().profile(key,size,closeup=True)
     if key=="vigia":
         source=pygame.image.load(str(path.parent.parent/"vigia.png")).convert_alpha()
-    elif key in PALETTES or key.startswith("nogard_"):
+    elif key in PALETTES or key.startswith("nogard_") or __import__("npc_cast").person(key):
         source=npc_sprite(key,(216,288),0,True)
     else:return None
     # Generic inhabitants retain their own likeness; crop their bust and

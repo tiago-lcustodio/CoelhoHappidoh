@@ -4,6 +4,7 @@ from constants import CHARACTERS
 from stage_catalog import STAGE_BY_ID
 from lore_questions import TOPICS
 import re
+import npc_cast
 
 CATEGORIES=("Todos","Personagens","Bestiário","Geografia","Povos e culturas","Religiões","História")
 @dataclass(frozen=True)
@@ -47,7 +48,7 @@ def mark(c,sid,key):
 
 def observe_text(c,sid,text,speaker=None):
     from quests import NPC_NAMES
-    if speaker in NPC_NAMES or speaker=="vigia":mark(c,sid,"person:"+speaker)
+    if speaker in NPC_NAMES or speaker in CHARACTERS or speaker=="vigia" or npc_cast.person(speaker):mark(c,sid,"person:"+speaker)
     for key,pattern,_,_ in TOPICS:
         if re.search(pattern,text,re.I):mark(c,sid,"topic:"+key)
     for key,label in (("oleakes","oleakes"),("nogards","nogards")):
@@ -72,12 +73,17 @@ def articles(c):
         add("person:"+h,"Personagens",CHARACTERS[h]["name"],"Integrante do grupo. Consulte a ficha (I) para conhecer suas técnicas e equipamentos.",h)
     # Compatibilidade com campanhas anteriores: contatos e localidades já registrados.
     for sid in c.journal.accepted:
-        seen.add("person:"+QUESTS[sid].npc)
+        seen.add("person:"+npc_cast.field(sid))
     for sid,e in claims:
         if e.startswith("lore:topic:"):seen.add("topic:"+e.removeprefix("lore:topic:"))
         if e.startswith("site:") and e.endswith(":visit"):seen.add("site:"+e.split(":")[1])
-        if e.startswith("testimony:"):seen.add("person:"+e.split(":")[1])
-        if ":talk:" in e and e.startswith("site:"):seen.add("person:"+e.rsplit(":",1)[1])
+        if e.startswith("testimony:"):
+            role=e.split(":")[1]
+            if npc_cast.person(role):seen.add("person:"+role)
+            elif sid in QUESTS and QUESTS[sid].npc==role:seen.add("person:"+npc_cast.field(sid))
+        if ":talk:" in e and e.startswith("site:"):
+            _,site,_,role=e.split(":",3)
+            seen.add("person:"+npc_cast.street(site,role))
     for key in c.completed:seen.add("stage:"+str(c.nodes[key].stage_id))
     from journal_entries import entries as journal_entries
     known_lore=[r for r in journal_entries(c) if r.category=="Lore"]
@@ -99,10 +105,12 @@ def articles(c):
                 if len(fragments)>=2:break
             if fragments:body+="\n\nRegistros encontrados: "+" ".join(fragments)
             add("person:"+key if cat=="Personagens" else v,cat,title,body,key if cat=="Personagens" else "")
+        elif kind=="person" and key in ("neria","liana") and key not in c.story.party:
+            add(v,"Personagens",CHARACTERS[key]["name"],CHARACTERS[key]["role"]+" • "+CHARACTERS[key]["desc"],key)
         elif kind=="person" and key not in CHARACTERS:
             if "topic:"+key in seen:continue
-            title=NPC_NAMES.get(key,"Vigia de Aurenval" if key=="vigia" else key)
-            add(v,"Personagens",title,"Contato conhecido durante a jornada. Seus testemunhos e pedidos ficam registrados no Diário.",key)
+            title=npc_cast.name(key)
+            add(v,"Personagens",title,npc_cast.description(key),key)
         elif kind=="stage" and key.isdigit() and int(key) in STAGE_BY_ID:
             st=STAGE_BY_ID[int(key)];add(v,"Geografia",st.name,st.region+" — "+st.subtitle+".")
         elif kind=="site" and key in SITE_BY_ID:

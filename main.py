@@ -35,6 +35,7 @@ import hero_gear
 from journey_view import JourneyView
 from performance import Performance
 from npc_art import npc_sprite,world_size
+import npc_cast
 from story import Scene, Line
 from item_art import item_symbol
 from campaign_view import CampaignView
@@ -332,6 +333,21 @@ class Game:
         import narrative
         self.dialogue_stage=stage
         scene=narrative.with_companions(self.campaign,scene,stage)
+        if scene:
+            from dataclasses import replace
+            cast={}
+            for line in scene.lines:
+                role=line.speaker
+                if role in CHARACTERS:continue
+                if scene.id.startswith("field:") and role==QUESTS[stage].npc:
+                    cast[role]=npc_cast.field(stage)
+                elif scene.id.startswith("civil:"):
+                    cast[role]=npc_cast.civil(stage,role)
+                elif state=="SETTLEMENT_DIALOGUE" and self.street:
+                    site=self.street.site.id
+                    person=npc_cast.house(site,self.street.house_x) if self.street.inside else npc_cast.street(site,role)
+                    if person and npc_cast.role_of(person)==role:cast[role]=person
+            scene=replace(scene,cast=tuple(cast.items()))
         self.dialogue=self.dialogue_view.paginate(narrative.prepare_scene(self.campaign,scene,stage))
         self.dialogue_index=0
         self.dialogue_return=continuation if scene else None
@@ -342,7 +358,7 @@ class Game:
         if self.dialogue:
             from compendium import observe_text
             first=self.dialogue.lines[0]
-            observe_text(self.campaign,stage,first.text,first.speaker)
+            observe_text(self.campaign,stage,first.text,dict(self.dialogue.cast).get(first.speaker,first.speaker))
         if self.dialogue and scene.id.startswith(("site:","house:","civil:","group:")) and self.dialogue.lines[0].text==narrative.NO_NEWS:
             if not self.dialogue_choice():
                 self.save_notice="Não há novos assuntos por enquanto.";self.save_notice_timer=3
@@ -406,10 +422,10 @@ class Game:
         scene=self.dialogue
         self.dialogue=replace(scene,lines=(*scene.lines,*self.dialogue_view.pages(Line(hero,option.label)),*self.dialogue_view.pages(Line(npc,option.reply))))
         self.dialogue_index+=1
-        narrative.remember(self.campaign,self.dialogue_stage,npc,option.reply)
+        narrative.remember(self.campaign,self.dialogue_stage,dict(scene.cast).get(npc,npc),option.reply)
         if option.key:self.campaign.inventory.mark(self.dialogue_stage,option.key)
         if option.testimony>=0:
-            self.campaign.inventory.mark(self.dialogue_stage,f"testimony:{npc}:{option.testimony}")
+            self.campaign.inventory.mark(self.dialogue_stage,f"testimony:{dict(scene.cast).get(npc,npc)}:{option.testimony}")
         self.save_campaign()
         return True
 
@@ -424,10 +440,10 @@ class Game:
         import narrative
         line=self.dialogue.lines[self.dialogue_index]
         from compendium import observe_text
-        observe_text(self.campaign,self.dialogue_stage,line.text,line.speaker)
+        observe_text(self.campaign,self.dialogue_stage,line.text,dict(self.dialogue.cast).get(line.speaker,line.speaker))
         original=getattr(self,"dialogue_original",self.dialogue)
-        narrative.remember(self.campaign,self.dialogue_stage,line.speaker,original.id+":"+line.text)
-        narrative.remember(self.campaign,self.dialogue_stage,line.speaker,line.text)
+        narrative.remember(self.campaign,self.dialogue_stage,dict(original.cast).get(line.speaker,line.speaker),original.id+":"+line.text)
+        narrative.remember(self.campaign,self.dialogue_stage,dict(original.cast).get(line.speaker,line.speaker),line.text)
         if self.dialogue_index + 1 < len(self.dialogue.lines):
             self.dialogue_index += 1
             return
@@ -436,8 +452,8 @@ class Game:
         original=getattr(self,"dialogue_original",scene)
         self.campaign.inventory.mark(self.dialogue_stage,narrative.finished_event(original))
         for line in original.lines:
-            narrative.remember(self.campaign,self.dialogue_stage,line.speaker,original.id+":"+line.text)
-            narrative.remember(self.campaign,self.dialogue_stage,line.speaker,line.text)
+            narrative.remember(self.campaign,self.dialogue_stage,dict(original.cast).get(line.speaker,line.speaker),original.id+":"+line.text)
+            narrative.remember(self.campaign,self.dialogue_stage,dict(original.cast).get(line.speaker,line.speaker),line.text)
         if self.state == "FIELD_DIALOGUE":
             stage = self.level["stage_id"]
             if scene.id.startswith("field:") and not getattr(self,"dialogue_declined",False):
@@ -445,7 +461,7 @@ class Game:
                 self.check_quest()
         elif self.state == "SETTLEMENT_DIALOGUE":
             site=self.street.site
-            if self.settlement_resident:self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
+            if self.settlement_resident and not self.street.inside:self.campaign.inventory.mark(site.anchor,site.talk_event(self.settlement_resident))
             if scene.id.startswith(("arc:","recruit_","lead:","group:","house:")):
                 import narrative
                 notice=narrative.finish(self.campaign,site,scene)
@@ -794,7 +810,7 @@ class Game:
         if not mark:return False
         stage=self.level["stage_id"];hero=self.player.char_id
         lines=(Line(mark.label,culture(stage)[2]),Line(hero,"Obrigado por compartilhar isso comigo. Vou recordar o que ouvi."))
-        self.init_dialogue(Scene(f"civil:{stage}:{mark.label}",NPC_NAMES[mark.label],STAGE_INFO[self.stage_idx]["name"],lines),"PLAY","FIELD_DIALOGUE",stage)
+        self.init_dialogue(Scene(f"civil:{stage}:{mark.label}",npc_cast.name(npc_cast.civil(stage,mark.label)),STAGE_INFO[self.stage_idx]["name"],lines),"PLAY","FIELD_DIALOGUE",stage)
         return True
 
     def talk_to_npc(self):
@@ -988,7 +1004,10 @@ class Game:
             owner=next((h for h in self.campaign.story.party if contact(self.campaign,site,resident,h)),hero)
             if getattr(self.street,"inside",False):
                 import narrative
-                self.dialogue=narrative.recruit_scene(self.campaign,site,hero) or narrative.arc_scene(self.campaign,site,hero,resident.key)
+                recruit=npc_cast.recruit_at(self.campaign,site.id,self.street.house_x)
+                self.dialogue=narrative.recruit_scene(self.campaign,site,hero) if recruit else None
+                if self.dialogue:self.settlement_resident=None
+                else:self.dialogue=narrative.arc_scene(self.campaign,site,hero,resident.key)
                 if self.dialogue is None:
                     from house_culture import scene
                     self.dialogue=scene(site,self.street.house_x,hero)
@@ -2292,13 +2311,14 @@ class Game:
             if -100<r.centerx<WIDTH+100:
                 # Pequena lanterna de acampamento e personagem sem colisão.
                 pygame.draw.ellipse(self.screen,(43,39,33),(r.x-20,r.bottom-6,r.width+40,12))
-                image=npc_sprite(npc["key"],world_size(npc["key"]),self.time_s,self.nearby_npc())
+                identity=npc_cast.field(self.level["stage_id"])
+                image=npc_sprite(identity,world_size(identity),self.time_s,self.nearby_npc())
                 self.screen.blit(image,image.get_rect(midbottom=(r.centerx,r.bottom)))
                 state=self.campaign.journal.status(self.level["stage_id"])
                 marker=self.f_ui.render("!" if state=="open" else "✓" if state=="complete" else "…",True,GOLD)
                 self.screen.blit(marker,(r.centerx-marker.get_width()//2,r.top-28))
                 if self.nearby_npc() and self.state=="PLAY":
-                    label=self.f_sm.render("R • "+NPC_NAMES[npc["key"]],True,WHITE)
+                    label=self.f_sm.render("R • "+npc_cast.name(identity),True,WHITE)
                     box=label.get_rect(midbottom=(r.centerx,r.top-30)).inflate(14,8)
                     pygame.draw.rect(self.screen,UI_BG,box,border_radius=5)
                     self.screen.blit(label,label.get_rect(center=box.center))
@@ -2547,7 +2567,7 @@ class Game:
             if not hint and not self.nearby_npc():
                 from ambient_story import nearby_sign,nearby_civil,nearby_devotion,nearby_inspection
                 if nearby_devotion(self.level,p):hint="R • Visitar "+nearby_devotion(self.level,p).label
-                elif nearby_civil(self.level,p):hint="R • Conversar com morador"
+                elif (civil:=nearby_civil(self.level,p)):hint="R • Conversar com "+npc_cast.name(npc_cast.civil(stage,civil.label))
                 elif nearby_inspection(self.level,p):
                     mark=nearby_inspection(self.level,p);hint="R • Inspecionar "+(mark.label[:55] or "reserva")
                 elif nearby_sign(self.level,p):hint="R • Ler placa"

@@ -3,6 +3,7 @@ import pygame
 from functools import lru_cache
 from constants import GOLD, WHITE, UI_BG, UI_BORDER
 from quests import QUESTS, NPC_NAMES
+import npc_cast
 from npc_art import npc_sprite
 
 
@@ -93,7 +94,7 @@ class JournalView:
             status=q.status(c)
             self.text(screen,f"{CHARACTERS[q.hero]['name']} • {q.title}",x+12,y+9,self.head,GOLD)
             self.text(screen,status_names[status],x+12,y+38,self.small,(145,207,165) if status in ("ready","complete") else WHITE)
-            self.text(screen,f"{NPC_NAMES[q.npc]} • {SITE_BY_ID[q.site].name}",x+12,y+62,self.small)
+            self.text(screen,f"{npc_cast.name(npc_cast.street(q.site,q.npc))} • {SITE_BY_ID[q.site].name}",x+12,y+62,self.small)
             self.text(screen,f"Fase {q.stage} • {q.token}",x+12,y+85,self.small)
             reward=article_for(q.hero,q.gear)
             self.text(screen,f"{reward.name} • {q.coins} moedas • {q.xp} XP",x+12,y+110,self.small,GOLD)
@@ -450,9 +451,9 @@ class JournalView:
         if not available:
             self.text(screen,"Esta região ainda está bloqueada.",x,142,self.head,GOLD)
         else:
-            screen.blit(npc_sprite(q.npc,(77,103)),(x,136))
+            screen.blit(npc_sprite(npc_cast.field(selected),(77,103)),(x,136))
             self.text(screen,q.title,620,142,self.head,GOLD)
-            self.text(screen,NPC_NAMES[q.npc],620,174,self.small)
+            self.text(screen,npc_cast.name(npc_cast.field(selected)),620,174,self.small)
             self.text(screen,f"Recompensa: {q.coins} moedas • {q.xp} XP",620,201,self.small)
             y=250
             if selected not in j.accepted:
@@ -501,7 +502,7 @@ class JournalView:
             pygame.draw.rect(screen,UI_BG,r,border_radius=7)
             status=q.status(c)
             self.text(screen,q.title+" • "+status_names[status],x+10,y+6,self.body,GOLD)
-            self.text(screen,SITE_BY_ID[q.site].name+" • "+NPC_NAMES[q.npc],x+10,y+29,self.small)
+            self.text(screen,SITE_BY_ID[q.site].name+" • "+npc_cast.name(npc_cast.street(q.site,q.npc)),x+10,y+29,self.small)
             line="Volte ao contato para receber a recompensa." if status=="ready" else objective_text(q)
             if status=="locked":line="Visite a comunidade quando a região abrir."
             self.text(screen,line,x+10,y+50,self.small,(145,207,165) if status in ("ready","complete") else WHITE)

@@ -16,3 +16,10 @@ Ilustrações digitais geradas para o jogo, derivadas das descrições e paletas
 - Oleakes: tima, fisher, lookout, refuge, merchant_forest, merchant_east, merchant_south, merchant_tip, carrier, healer, dockworker, tracker, farmer, carpenter, vigia.
 - Nogards: nogard_fisher, nogard_carpenter, nogard_keeper, nogard_sailor.
 - Néria: a primeira versão da guardatrilhas foi criada na 0.90.9 e reinterpretada na 0.90.10.
+
+## Arte original 0.90.12
+Os atlas WebP em `cast/` são retratos pictóricos originais para o elenco regional;
+`manifest.json` fixa a identidade e o retângulo de cada rosto, permitindo
+carregar cada atlas uma vez e reutilizar seu recorte no diálogo e no Compêndio.
+Os retratos anteriores (inclusive os canônicos e os cinco protagonistas)
+permanecem intactos. Não há alteração editorial na Wikia.

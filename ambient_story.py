@@ -203,9 +203,10 @@ def draw(screen,level,cam_x,cam_y,time_s=0):
                 for dx in (-10,0,10):d.circle(screen,(168,115,56),(x+dx,y-51),3)
                 d.rect(screen,ink,(x+23,y-43,9,21));d.circle(screen,gold,(x+27,y-44),5)
         elif mark.kind=="civil":
-            from npc_art import npc_sprite
-            size=(82,115) if mark.label=="nogard_fisher" else (96,138) if mark.label=="nogard_keeper" else (88,126)
-            img=npc_sprite(mark.label,size,time_s)
+            from npc_art import npc_sprite,world_size
+            from npc_cast import civil
+            identity=civil(level["stage_id"],mark.label)
+            img=npc_sprite(identity,world_size(identity),time_s)
             screen.blit(img,img.get_rect(midbottom=(x,y)))
         elif mark.kind=="culture":
             wood=(100,76,46);ink=(51,43,35);gold=(184,151,91)
