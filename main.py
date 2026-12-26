@@ -232,6 +232,7 @@ class Game:
         inv = self.campaign.inventory
         self.player = Player(char_id, sx, sy, self.campaign.progress.level(char_id),
                              inv.stat_bonuses(char_id),inv.loadout(char_id))
+        self.player.control_scheme=getattr(self.campaign,"control_scheme","modern")
         self.camp_focus=None
         self.camp_lines=()
         self.player.safe_camp=in_camp(self.level,self.player)
@@ -371,7 +372,9 @@ class Game:
 
     def new_campaign(self):
         self.bonus_id=None
+        controls=getattr(self.campaign,"control_scheme","modern")
         self.campaign = Campaign()
+        self.campaign.control_scheme=controls
         self.total_score = 0
         self.stage_idx = self.selected_char_idx = 0
         self.checkpoint_snapshot = None
@@ -513,15 +516,21 @@ class Game:
         inv = self.campaign.inventory
         if self.state != "PLAY" or self.player.hp<=0 or not chest.nearby(self.player):
             return False
+        from crafting import SUPPLY_LIMIT,SUPPLY_SURPLUS
+        actual_loot=[(SUPPLY_SURPLUS[k] if k in SUPPLY_LIMIT and inv.supplies[k]>=SUPPLY_LIMIT[k] else k,n) for k,n in chest.loot]
         ok, message = inv.open_chest(stage, chest)
         if ok:
             self.attempt_coins += sum(n for kind,n in chest.loot if kind=="coin")
+            from crafting import CLASS_SECRETS
+            unlocked=next((name for hero,skills in CLASS_SECRETS.items() for sid,secret,name in skills if sid==stage and chest.id=="chest:"+secret),None)
+            if unlocked:self.player.refresh_equipment(inv.stat_bonuses(self.player.char_id),inv.loadout(self.player.char_id))
             self.award_xp(chest.id, 20)
             self.spawn_burst(chest.x, chest.feet-30, GOLD, 12)
             self.sounds.play("checkpoint")
-            message = "Baú: " + " • ".join(f"{n} {RESOURCE_NAMES[kind]}" for kind,n in chest.loot)
+            message = "Baú: " + " • ".join(f"{n} {RESOURCE_NAMES[kind]}" for kind,n in actual_loot)
             if any(kind in ("chart","lore","map") for kind,_ in chest.loot):
                 message += " (J: pistas/mapas)"
+            if unlocked:message="Técnica descoberta: "+unlocked+" • I: ficha do herói"
             if chest.id=="chest:depth":
                 q=field_quests.discover_note(self.campaign,stage)
                 if q:message="Missão oculta descoberta: "+q.title+" • J"
@@ -658,7 +667,12 @@ class Game:
             self.check_quest()
 
     def collect_resource(self, event, kind, amount, x, y):
-        gained = self.campaign.inventory.collect(self.level["stage_id"], event, kind, amount)
+        inv=self.campaign.inventory
+        from crafting import SUPPLY_LIMIT,SUPPLY_SURPLUS
+        # Mantém recompensas narrativas; provisões avulsas em excesso viram materiais.
+        if event and kind in SUPPLY_LIMIT and inv.supplies[kind]>=SUPPLY_LIMIT[kind]:
+            kind=SUPPLY_SURPLUS[kind]
+        gained = inv.collect(self.level["stage_id"], event, kind, amount)
         if gained:
             if kind == "coin":
                 self.attempt_coins += gained
@@ -673,10 +687,14 @@ class Game:
         if self.state != "PLAY" or self.player.hp <= 0:
             return False
         p = self.player
+        if p.supply_cd[kind]>0:
+            p._notice("Provisão em recarga");return False
         attr = CONSUMABLES[kind][0]
         amount = self.campaign.inventory.use(kind, getattr(p,attr),getattr(p,"max_"+attr))
         if amount:
             setattr(p,attr,getattr(p,attr)+amount)
+            p.supply_cd[kind]=7. if kind=="bandage" else 5.
+            if kind=="tonic":p.tonic_boost=5.;p.stamina_delay=0.
             self.save_campaign()
             self.sounds.play("pickup")
             self.spawn_burst(p.rect.centerx,p.rect.centery,GREEN if attr=="hp" else TEAL,12)
@@ -892,6 +910,7 @@ class Game:
         new=Player(hero,old.rect.x,camp_zone(self.level).bottom-old.STAND_H,self.campaign.progress.level(hero),
                    self.campaign.inventory.stat_bonuses(hero),self.campaign.inventory.loadout(hero))
         self.party_session.restore(new)
+        new.control_scheme=getattr(self.campaign,"control_scheme","modern")
         new.score,new.scrolls=old.score,old.scrolls
         new.facing=old.facing
         new.on_ground=True
@@ -929,15 +948,15 @@ class Game:
         if not 0<=slot<len(slots):return False
         hero=slots[slot]
         spec=SUPPORT[hero]
-        if in_camp(self.level,p) or p.attachment is not None or p.dash_timer>0 or not p.on_ground:
-            p._notice("Apoio: chame em solo firme fora do acampamento")
+        if in_camp(self.level,p) or p.attachment is not None or p.dash_timer>0:
+            p._notice("Apoio indisponível durante travessia ou acampamento")
             return False
         if self.party_session.remaining(hero)>0:
             p._notice("Companheiro se recuperando")
             return False
         if not self.party_session.activate(hero,p):return False
         if hero=="forty":
-            p.assist_guard=3.
+            p.assist_guard=4.
             p.assist_guard_used=False
             self.sounds.play("heavy")
         else:
@@ -1166,7 +1185,12 @@ class Game:
                     elif ev.key == pygame.K_f:
                         self.player.try_attack(self.projectiles, self.sounds)
                     elif ev.key == pygame.K_e:
-                        self.player.try_secondary(self.projectiles, self.sounds)
+                        if self.player.control_scheme=="modern":self.player.try_special(self.sounds)
+                        else:self.player.try_secondary(self.projectiles,self.sounds)
+                    elif ev.key == pygame.K_x:
+                        if self.player.try_ultimate(self.projectiles,self.sounds):
+                            self.spawn_burst(self.player.rect.centerx,self.player.rect.centery,GOLD,20)
+                            self.trigger_hitfeel(.025,.13,5)
                     elif ev.key == pygame.K_q:
                         self.player.try_dodge(self.sounds)
                     elif ev.key == pygame.K_ESCAPE:
@@ -1190,6 +1214,7 @@ class Game:
                     if ev.key in (pygame.K_ESCAPE,pygame.K_i):self.state=self.loadout_return
                     elif ev.key==pygame.K_j:
                         self.open_journal();self.journal_view.category=5
+                    elif ev.key==pygame.K_k:self.open_forge()
                     elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest
                     elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx-1)%len(options)
                     elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx+1)%len(options)
@@ -1198,6 +1223,15 @@ class Game:
                         self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if ev.key in (pygame.K_LEFT,pygame.K_a) else 1))%len(party)]
                         self.loadout_idx=0
                     elif ev.key in (pygame.K_RETURN,pygame.K_SPACE) and not self.loadout_chest:self.equip_loadout()
+                elif self.state=="FORGE":
+                    from forge_view import rows,PAGE
+                    items=rows(self.campaign.inventory,self.loadout_hero)
+                    if ev.key in (pygame.K_k,pygame.K_ESCAPE):self.state="LOADOUT"
+                    elif ev.key in (pygame.K_w,pygame.K_UP):self.forge_idx=(self.forge_idx-1)%len(items);self.forge_message=""
+                    elif ev.key in (pygame.K_s,pygame.K_DOWN):self.forge_idx=(self.forge_idx+1)%len(items);self.forge_message=""
+                    elif ev.key in (pygame.K_a,pygame.K_LEFT,pygame.K_d,pygame.K_RIGHT):
+                        self.forge_cycle(-1 if ev.key in (pygame.K_a,pygame.K_LEFT) else 1)
+                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE):self.forge_action()
                 elif self.state == "EXIT_CONFIRM":
                     if ev.key==pygame.K_ESCAPE:self.state="PLAY"
                     elif ev.key==pygame.K_RETURN:
@@ -1207,10 +1241,10 @@ class Game:
                     if ev.key == pygame.K_ESCAPE:
                         self.state = "PLAY"
                     elif ev.key in (pygame.K_UP, pygame.K_w):
-                        self.pause_idx = (self.pause_idx - 1) % 3
+                        self.pause_idx = (self.pause_idx - 1) % 4
                         self.sounds.play("select")
                     elif ev.key in (pygame.K_DOWN, pygame.K_s):
-                        self.pause_idx = (self.pause_idx + 1) % 3
+                        self.pause_idx = (self.pause_idx + 1) % 4
                         self.sounds.play("select")
                     elif ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
@@ -1218,8 +1252,11 @@ class Game:
                             self.state = "PLAY"
                         elif self.pause_idx == 1:
                             self.start_stage(False,bonus=getattr(self,"bonus_id",None))
+                        elif self.pause_idx==2:self.return_to_map()
                         else:
-                            self.return_to_map()
+                            scheme="classic" if self.player.control_scheme=="modern" else "modern"
+                            self.campaign.control_scheme=self.player.control_scheme=scheme
+                            self.save_campaign()
                 elif self.state == "STAGE_CLEAR":
                     if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.sounds.play("select")
@@ -1251,6 +1288,8 @@ class Game:
                     if before!=getattr(self.campaign,"tracked_stage",None):self.save_campaign()
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "LOADOUT" and ev.button==1:
                 self.click_loadout(ev.pos)
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state=="FORGE" and ev.button==1:
+                self.click_forge(ev.pos)
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SHOP" and ev.button == 1:
                 if self.inventory_view.back_rect.collidepoint(ev.pos):
                     self.state = self.shop_return
@@ -1306,7 +1345,8 @@ class Game:
                 if ev.button == 1:
                     self.player.try_attack(self.projectiles, self.sounds)
                 elif ev.button == 3:
-                    self.player.try_special(self.sounds)
+                    if self.player.control_scheme=="modern":self.player.try_secondary(self.projectiles,self.sounds)
+                    else:self.player.try_special(self.sounds)
                 elif ev.button == 2:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
@@ -1633,7 +1673,7 @@ class Game:
                         if dead:
                             self.player.score += en.pts
                             self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
-                            self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
+                            self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
                             self.observe_quest(f"defeat:{en.kind}")
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
@@ -1642,6 +1682,8 @@ class Game:
                         if pr.life <= 0:
                             break
             else:
+                if self.player.parry_projectile(pr,self.sounds):
+                    pr.life=0;self.spawn_burst(pr.rect.centerx,pr.rect.centery,GOLD,8);continue
                 if pr.rect.colliderect(self.player.rect):
                     # Direção de chegada, mesmo se o projétil já cruzou o centro.
                     source_x = self.player.rect.centerx - (1 if pr.vx >= 0 else -1)
@@ -1669,7 +1711,7 @@ class Game:
                 if dead:
                     self.player.score += en.pts
                     self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
-                    self.collect_resource(getattr(en, "xp_key", None), "coin", max(3,en.pts//25), en.rect.centerx, en.rect.top-65)
+                    self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
                     self.observe_quest(f"defeat:{en.kind}")
                     self.sounds.play("kill")
                     self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
@@ -1718,7 +1760,8 @@ class Game:
         pygame.draw.rect(self.screen, UI_BORDER, (40, 40, WIDTH - 80, HEIGHT - 80), 3, border_radius=12)
         t = self.f_title.render("Coelho Happidoh: A Crise Naval de Nogard", True, GOLD)
         s = self.f_sub.render("Crônicas de Virtude  •  III Era, Ano 786", True, WHITE)
-        d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • Mouse Dir. especial • E secundário • Q esquiva • Shift guarda", True, (205, 200, 185))
+        modern=getattr(self.campaign,"control_scheme","modern")=="modern"
+        d = self.f_sm.render("WASD mover/pular/agachar • Mouse Esq./F atacar • "+("Mouse Dir. secundário • E especial" if modern else "Mouse Dir. especial • E secundário")+" • Q esquiva • Shift guarda", True, (205, 200, 185))
         saved=self.has_saved or self.campaign.completed or self.campaign.story.seen
         blocked=self.save_store and self.save_store.blocked
         prompt=("N: iniciar nova campanha" if blocked else ("ENTER continuar campanha • N: nova campanha" if saved else "ENTER iniciar campanha"))
@@ -1798,7 +1841,7 @@ class Game:
                         self.screen.blit(self.f_sm.render(name,True,GOLD if kind else WHITE),(card.x+18,card.y+355+j*24))
             else:
                 primary_cost = f"{c['guard_cost']} por bloqueio" if cid == "forty" else f"{c['dodge_cost']} stamina"
-                for j, ln in enumerate([f"Dir.  {c['special_name']}",primary_cost,f"E  {c['secondary_name']} ({c['secondary_cost']})"]):
+                for j, ln in enumerate([f"{'E' if getattr(self.campaign,'control_scheme','modern')=='modern' else 'Dir.'}  {c['special_name']}",primary_cost,f"{'Dir.' if getattr(self.campaign,'control_scheme','modern')=='modern' else 'E'}  {c['secondary_name']} ({c['secondary_cost']})"]):
                     self.screen.blit(self.f_sm.render(ln, True, (148, 212, 168)), (card.x + 18, card.y + 360 + j * 25))
                 weapon=self.campaign.inventory.equipped_for(cid,"attack_dmg")
                 name=c.get("primary_name") or (article_for(cid,weapon).name if weapon else base_article(cid,"weapon"))
@@ -1999,20 +2042,25 @@ class Game:
             self.screen.blit(self.f_sm.render(label, True, (154, 215, 181) if ready else (164, 158, 145)), (x, y))
 
         dodge_ready = p.dash_cd <= 0 and p.stamina >= p.cfg["dodge_cost"]
+        defense_key="E" if p.control_scheme=="modern" else "Dir."
+        attack_key="Dir." if p.control_scheme=="modern" else "E"
         if p.char_id == "forty":
-            primary = "Dir. Guarda" if not p.blocking else "Dir. Guardando"
+            primary = defense_key+" Guarda" if not p.blocking else defense_key+" Guardando"
             primary_ready = not p.guard_locked and p.stamina >= p.cfg["guard_cost"]
         else:
-            primary = f"Q/Dir. Esquiva ({p.cfg['dodge_cost']})"
+            primary = f"Q/{defense_key} Esquiva ({p.cfg['dodge_cost']})"
             primary_ready = dodge_ready
             if p.dash_cd > 0:
                 primary += f" {p.dash_cd:.1f}s"
         ability(primary, primary_ready, 92, 126)
-        secondary = f"E {p.cfg['secondary_name']}"
+        secondary = f"{attack_key} {p.cfg['secondary_name']}"
         secondary += f" {p.secondary_cd:.1f}s" if p.secondary_cd > 0 else f" ({p.cfg['secondary_cost']})"
         ability(secondary, p.secondary_cd <= 0 and p.stamina >= p.cfg["secondary_cost"], 92, 148)
         if p.cfg.get("primary_name"):
             ability("F • "+p.cfg["primary_name"],p.attack_timer<=0,92,170)
+        if p.cfg.get("ultimate_unlocked"):
+            from crafting import ULTIMATE_COST
+            ability("X Ultimate"+(f" {p.ultimate_cd:.0f}s" if p.ultimate_cd>0 else ""),p.ultimate_cd<=0 and p.stamina>=ULTIMATE_COST[p.char_id],305,170)
         if p.char_id == "forty":
             ability(f"Q Esquiva ({p.cfg['dodge_cost']})", dodge_ready, 305, 126)
         boss = next((enemy for enemy in self.level["enemies"] if enemy.kind=="nogard_boss"
@@ -2070,8 +2118,8 @@ class Game:
             self.screen.blit(toast,(WIDTH//2-toast.get_width()//2,209))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
-            for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. especial",
-                                      "E secundário • Q esquiva • Shift guarda • ESC pausa • M som",
+            for i, text in enumerate(("WASD mover • Mouse Esq./F atacar • Mouse Dir. "+("secundário" if p.control_scheme=="modern" else "especial"),
+                                      ("E especial" if p.control_scheme=="modern" else "E secundário")+" • Q esquiva • Shift guarda • ESC pausa • M som",
                                       "S observar passagens baixas • R interagir • J diário • I inventário")):
                 ctrl = self.f_sm.render(text, True, WHITE)
                 ctrl.set_alpha(alpha)
@@ -2140,6 +2188,7 @@ class Game:
         self.loadout_hero=self.player.char_id if self.state in ("PLAY","CAMP") else CHAR_ORDER[self.selected_char_idx]
         self.loadout_idx=0
         self.loadout_chest=False
+        self.loadout_notice=""
         if self.state in ("PLAY","CAMP"):self.player.attack_buffered=False
         self.state="LOADOUT"
         self.sounds.set_rain_volume(0.)
@@ -2165,6 +2214,7 @@ class Game:
             party=self.campaign.story.party
             self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if action=="prev_hero" else 1))%len(party)]
             self.loadout_idx=0
+        elif action=="forge":self.open_forge()
         elif action in ("equipment","chest"):self.loadout_chest=action=="chest"
         elif action=="slot":
             row=slot_row(self.campaign.inventory,self.loadout_hero,value)
@@ -2179,7 +2229,41 @@ class Game:
 
     def draw_loadout(self):
         from equipment_view import draw
-        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest)
+        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest,self.loadout_notice)
+
+    def open_forge(self):
+        if self.loadout_return=="PLAY" and not in_camp(self.level,self.player):
+            self.loadout_notice="Oficina disponível no acampamento ou fora da fase."
+            return False
+        self.forge_idx=0;self.forge_message="";self.state="FORGE"
+        return True
+
+    def forge_cycle(self,step):
+        party=self.campaign.story.party
+        self.loadout_hero=party[(party.index(self.loadout_hero)+step)%len(party)]
+        self.forge_idx=self.loadout_idx=0;self.forge_message=""
+
+    def forge_action(self):
+        from forge_view import rows,perform
+        items=rows(self.campaign.inventory,self.loadout_hero)
+        ok,self.forge_message=perform(self.campaign,self.loadout_hero,items[self.forge_idx%len(items)])
+        if ok:
+            inv=self.campaign.inventory
+            if self.loadout_return in ("PLAY","CAMP") and self.player.char_id==self.loadout_hero:self.player.refresh_equipment(inv.stat_bonuses(self.loadout_hero),inv.loadout(self.loadout_hero))
+            self.save_campaign();self.sounds.play("pickup")
+        return ok
+
+    def click_forge(self,pos):
+        from forge_view import rows,click,PAGE
+        items=rows(self.campaign.inventory,self.loadout_hero)
+        action,value=click(pos,self.forge_idx,len(items))
+        if action=="back":self.state="LOADOUT"
+        elif action=="prev":self.forge_cycle(-1)
+        elif action=="next":self.forge_cycle(1)
+        elif action=="confirm":self.forge_action()
+        elif action=="row":self.forge_idx=value;self.forge_message=""
+        elif action=="prev_page":self.forge_idx=max(0,self.forge_idx-PAGE)
+        elif action=="next_page":self.forge_idx=min(len(items)-1,self.forge_idx+PAGE)
 
     def draw_pause(self):
         ov = self.overlay_surface
@@ -2187,12 +2271,12 @@ class Game:
         self.screen.blit(ov, (0, 0))
         t = self.f_title.render("PAUSA", True, GOLD)
         self.screen.blit(t, (WIDTH // 2 - t.get_width() // 2, 210))
-        for i, opt in enumerate(["Continuar", "Reiniciar Fase", "Voltar ao mapa"]):
+        for i, opt in enumerate(["Continuar", "Reiniciar Fase", "Voltar ao mapa", "Controles: "+("Ação (mouse dir. secundário)" if self.player.control_scheme=="modern" else "Clássico (E secundário)")]):
             col = GOLD if i == self.pause_idx else WHITE
             lbl = self.f_sub.render(("> " if i == self.pause_idx else "  ") + opt, True, col)
             self.screen.blit(lbl, (WIDTH // 2 - lbl.get_width() // 2, 310 + i * 54))
         hint=self.f_sm.render("F5 salva a campanha • F2 alterna gráficos • retomada pelo mapa",True,WHITE)
-        self.screen.blit(hint,hint.get_rect(center=(WIDTH//2,505)))
+        self.screen.blit(hint,hint.get_rect(center=(WIDTH//2,570)))
 
     def draw_overlay(self, title, subtitle, prompt):
         ov = self.overlay_surface
@@ -2263,6 +2347,9 @@ class Game:
                 self.draw_overlay("EXPEDIÇÃO CONCLUÍDA",hero_gear.BY_ID[e.gear].name+" • volte ao contato" if self.bonus_first else "Local revisitado • recompensas já recebidas","ENTER • mapa")
             elif self.state == "LOADOUT":
                 self.draw_loadout()
+            elif self.state=="FORGE":
+                from forge_view import draw
+                draw(self.screen,self.campaign,self.loadout_hero,self.forge_idx,self.forge_message,self.f_ui,self.f_sm)
             elif self.state == "EXIT_CONFIRM":
                 self.draw_play()
                 self.draw_overlay("SAÍDA ALTERNATIVA", "Descobrir um local secreto sem concluir a fase?", "ENTER atravessar • ESC continuar explorando")

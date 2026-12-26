@@ -41,8 +41,8 @@ class Secret:
         if self.hero:
             if self.hero=="happidoh":return "R • Entrada no alto, além do alcance de um salto comum"
             if not c.inventory.claimed(self.stage,self.mechanism):
-                return ("Selo de ferro • cede a uma investida de escudo (E)" if self.hero=="forty"
-                        else "Trava estreita • requer um dardo perfurante (E)")
+                return ("Selo de ferro • cede a uma investida de escudo (secundário)" if self.hero=="forty"
+                        else "Trava estreita • requer um dardo perfurante (secundário)")
         if not self.requirement(c):
             return f"Falta registro da fase {self.source}" if self.record else f"Falta chave da fase {self.source}"
         return "R • "+self.title

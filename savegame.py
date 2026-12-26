@@ -36,11 +36,11 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
                       "active":i.active,"acquired":{h:sorted(i.owned_catalog(h)) for h in CHARACTERS},
-                      "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"claimed":sorted(i._claimed)},
+                      "disabled_gear":{h:sorted(v) for h,v in i.disabled_gear.items()},"upgrades":i.upgrades,"supply_levels":i.supply_levels,"claimed":sorted(i._claimed)},
         "journal": {"tracked":getattr(campaign,"tracked_stage",None),"accepted":sorted(j.accepted),"completed":sorted(j.completed),
                     "facts":{str(s):sorted(v) for s,v in j.facts.items()}},
         "journey":asdict(campaign.journey),
-        "settings":{"low_effects":bool(low_effects),"muted":bool(muted)},
+        "settings":{"low_effects":bool(low_effects),"muted":bool(muted),"controls":getattr(campaign,"control_scheme","modern")},
     }
 
 
@@ -121,6 +121,12 @@ def restore(data):
         if hero not in CHARACTERS or not isinstance(slots,dict):raise ValueError("Seleção inválida.")
         for slot,item in slots.items():
             if slot not in ("primary","secondary") or not select(inv,hero,slot,item):raise ValueError("Arma indisponível.")
+    from crafting import owned_keys,MAX_RANK
+    upgrades=exact_keys(i.get("upgrades",{h:{} for h in CHARACTERS}),CHARACTERS)
+    for h,levels in upgrades.items():
+        if not isinstance(levels,dict) or not set(levels)<=owned_keys(inv,h):raise ValueError("Aprimoramento inválido.")
+        inv.upgrades[h]={k:integer(n,MAX_RANK) for k,n in levels.items()}
+    inv.supply_levels={k:integer(n,MAX_RANK) for k,n in exact_keys(i.get("supply_levels",{k:0 for k in CONSUMABLES}),CONSUMABLES).items()}
     if data["schema"] >= 3:
         goods=i["goods"]
         if not isinstance(goods,dict) or not {"dispatch","amber","relic"}<=set(goods) or not set(goods)<=set(TRADE_GOODS):
@@ -171,9 +177,11 @@ def restore(data):
         c.focus="partida"
     if data["schema"]<6 and "forte_nogard" in c.records and c.focus=="forte_nogard":
         c.focus="ravinas_nogard"
-    settings=exact_keys(data["settings"],("low_effects","muted"))
-    if any(type(v) is not bool for v in settings.values()):
-        raise ValueError("Preferências inválidas.")
+    settings=data["settings"]
+    if not isinstance(settings,dict) or not {"low_effects","muted"}<=set(settings) or not set(settings)<={"low_effects","muted","controls"}:raise ValueError("Preferências inválidas.")
+    if any(type(settings[k]) is not bool for k in ("low_effects","muted")):raise ValueError("Preferências inválidas.")
+    c.control_scheme=settings.get("controls","modern")
+    if c.control_scheme not in ("modern","classic"):raise ValueError("Controles inválidos.")
     return c,data["hero"],settings["low_effects"],settings["muted"]
 
 

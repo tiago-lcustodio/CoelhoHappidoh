@@ -628,6 +628,14 @@ são propostas pendentes; não são alterações já implementadas.
 - 0.90.0: manter no backlog integração de missões fixadas/HUD e separar missão global dos objetivos principais de cada fase (histórico e conclusão).
 - 0.70.0: manter economia, crafting e progressão; não alterar a curva de atributos neste refinamento.
 
+## 0.70.0 — Economia, oficina, habilidades e controles
+- Oficina no inventário (K) em locais seguros; fabricar provisões e aprimorar receitas e equipamentos até +3, custos e materiais compartilhados. Saves anteriores preservados.
+- Reduzir ganhos de moedas comuns, converter excedente de provisões de exploração em materiais, recarga de provisões e bônus temporário de tônico.
+- Técnicas por câmaras existentes, Ultimates X (três heróis), espada do estreito +3 apara projéteis e assistência 3/4 mais acessível.
+- Mouse direito secundário/E defesa por padrão, controles clássicos disponíveis no menu de pausa. Homologação de equilíbrio jogada pendente.
+- 0.80.0: distribuição de livros, cartas, pergaminhos e documentos nas fases e rotas; sem spoilers.
+- 0.90.0: leitura automática na primeira descoberta de documento relevante (pausar, fechar com ENTER/ESC, consultar J), ampliar lore apoiada no Registro Geral/Wikia, falas de todos os NPCs com 2–3 escolhas contextuais, conversas do grupo em vilas/entrepostos/acampamentos, jornadas pessoais encadeadas para os cinco protagonistas. Separar conteúdo canônico de adaptação e preservar a fluidez de combate.
+
 ### Proposta consolidada pós-homologação — v0.52.2 até 1.0
 Quatro entregas de desenvolvimento, seguidas de publicação da 1.0
 após homologação integral. Versões-alvo propostas, ainda sujeitas à

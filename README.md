@@ -1,5 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.60.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.70.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.70.0 — Oficina, progressão e combate
+- Mouse direito: secundário; E: esquiva/guarda; Q e Shift continuam disponíveis. Menu de pausa permite voltar aos controles clássicos; preferência salva.
+- I > K (Oficina), acessível fora das fases e nos acampamentos: preparar kits/tônicos e aprimorar receitas, armas, técnicas, armaduras, amuletos e acessórios adquiridos até +3. Ingredientes e custos visíveis antes de confirmar. Níveis de equipamento permanecem ao trocar.
+- Minério, ervas, âmbar e relíquias são ingredientes; ordens e relatos permanecem documentos. Bolsas e inimigos comuns concedem menos moedas; excedentes de provisões encontrados em campo/baús viram materiais. Saves anteriores conservam seus saldos e estoques.
+- Técnicas opcionais e Ultimates (X) são descobertas nas câmaras secretas existentes de cada herói; a espada lendária de Forty +3 apara projéteis frontalmente. Apoios 3/4 mais acessíveis; curativos/tônicos têm recarga, tônicos aceleram temporariamente a recuperação de stamina.
+- O conteúdo narrativo, livros, diálogo interativo e leitura automática são reservados à 0.90.0, com distribuição de documentos planejada na 0.80.0.
 
 ## v0.60.1 — Diário e inventário RPG
 - Diário: filtros clicáveis independentes de tipo, fase, situação e herói; mapas em página própria (G, A/D ou setas); estados destacados e seleção direta.

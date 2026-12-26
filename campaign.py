@@ -78,6 +78,7 @@ class Campaign:
             raise ValueError("Grafo deve ser alcançável desde o início e ter final sem saída")
         self.seed = random.SystemRandom().getrandbits(64) if seed is None else int(seed)
         self.records = {}
+        self.control_scheme="modern"
         self.legacy_stages = set()
         self.story = StoryProgress()
         self.progress = Progression()

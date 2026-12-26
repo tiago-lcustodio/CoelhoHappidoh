@@ -13,11 +13,11 @@ class Support:
     description: str
 
 SUPPORT={
-    "happidoh":Support("Corte de apoio",22,12.,(110,211,189),"Golpe rápido de curto alcance"),
-    "forty":Support("Cobertura de escudo",26,16.,(230,193,104),"Reduz o próximo golpe bloqueável por 3 s"),
-    "form":Support("Dardo de apoio",24,13.,(140,195,244),"Disparo à distância; para em paredes"),
+    "happidoh":Support("Corte de apoio",16,9.,(110,211,189),"Golpe rápido de curto alcance"),
+    "forty":Support("Cobertura de escudo",18,12.,(230,193,104),"Reduz o próximo golpe bloqueável por 4 s"),
+    "form":Support("Dardo de apoio",17,10.,(140,195,244),"Disparo à distância; para em paredes"),
 }
-SHARED_COOLDOWN=4.
+SHARED_COOLDOWN=3.
 SUPPORT_XP=15
 PARTICIPATION_XP=35
 COOP_COINS=20
@@ -29,6 +29,9 @@ class Vitals:
     secondary_cd: float=0.
     dash_cd: float=0.
     stamina_delay: float=0.
+    ultimate_cd: float=0.
+    supply_cd: dict=field(default_factory=dict)
+    tonic_boost: float=0.
 
 @dataclass
 class PartySession:
@@ -42,7 +45,7 @@ class PartySession:
 
     def remember(self,p):
         self.vitals[p.char_id]=Vitals(max(0,p.max_hp-p.hp),max(0.,p.max_stamina-p.stamina),
-                                    p.secondary_cd,p.dash_cd,p.stamina_delay)
+                                    p.secondary_cd,p.dash_cd,p.stamina_delay,p.ultimate_cd,dict(p.supply_cd),p.tonic_boost)
 
     def restore(self,p):
         v=self.vitals.get(p.char_id,Vitals())
@@ -51,6 +54,9 @@ class PartySession:
         p.secondary_cd=v.secondary_cd
         p.dash_cd=v.dash_cd
         p.stamina_delay=v.stamina_delay
+        p.ultimate_cd=v.ultimate_cd
+        p.supply_cd.update(v.supply_cd)
+        p.tonic_boost=v.tonic_boost
 
     def resources(self,hero,campaign,active):
         if hero==active.char_id:return active.hp,active.max_hp,active.stamina,active.max_stamina

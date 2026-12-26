@@ -528,6 +528,10 @@ class Player:
         self.stamina = self.max_stamina
         self.stamina_delay = 0.0
         self.secondary_cd = 0.0
+        self.ultimate_cd = 0.0
+        self.supply_cd = {"bandage":0.0,"tonic":0.0}
+        self.tonic_boost=0.0
+        self.control_scheme="modern"
         self.guard_locked = False
         self.guard_flash = 0.0
         self.combat_notice = ""
@@ -641,6 +645,9 @@ class Player:
         if self.combo_window <= 0:
             self.combo_step = 0
         self.secondary_cd = max(0.0, self.secondary_cd - dt)
+        self.ultimate_cd=max(0.,self.ultimate_cd-dt)
+        self.tonic_boost=max(0.,self.tonic_boost-dt)
+        for k in self.supply_cd:self.supply_cd[k]=max(0.,self.supply_cd[k]-dt)
         self.stamina_delay = max(0.0, self.stamina_delay - dt)
         self.notice_timer = max(0.0, self.notice_timer - dt)
         self.guard_flash = max(0.0, self.guard_flash - dt)
@@ -666,7 +673,7 @@ class Player:
         if self.attachment is not None:
             self.bow_elapsed=None
             if self.stamina_delay<=0:
-                self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*dt)
+                self.stamina=min(self.max_stamina,self.stamina+self.cfg["regen"]*(1.45 if self.tonic_boost>0 else .90)*dt)
             follow(self,dt,keys,all_rects,sounds)
             return
 
@@ -685,7 +692,7 @@ class Player:
             self._try_stand(all_rects)
 
         guard_request = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT] or (
-            self.char_id == "forty" and mouse_buttons[2])
+            self.char_id == "forty" and (keys[pygame.K_e] if self.control_scheme=="modern" else mouse_buttons[2]))
         if not guard_request:
             self.guard_locked = False
         elif self.stamina <= 0 and not self.guard_locked:
@@ -697,7 +704,7 @@ class Player:
             if not self._spend_stamina(6.0 * dt, quiet=True) or self.stamina <= 0:
                 self._break_guard()
         elif self.stamina_delay <= 0:
-            self.stamina = min(self.max_stamina, self.stamina + self.cfg["regen"] * dt)
+            self.stamina = min(self.max_stamina, self.stamina + self.cfg["regen"]*(1.45 if self.tonic_boost>0 else .90)*dt)
 
         if self.attack_buffered and self.attack_timer <= 0 and projectiles is not None:
             self.attack_buffered = False
@@ -1006,6 +1013,44 @@ class Player:
             else:self._fire_dart(projectiles, self.attack_damage, piercing=True)
         sounds.play("dart" if ranged else "heavy")
         self._notice(self.cfg["secondary_name"])
+        return True
+
+    def try_ultimate(self,projectiles,sounds):
+        from crafting import ULTIMATE_COST,ULTIMATE_CD,CLASS_SECRETS
+        if not self.cfg.get("ultimate_unlocked"):
+            self._notice("Ultimate ainda não descoberta");return False
+        if self.safe_camp or self.hp<=0 or self.attachment is not None or self.ultimate_cd>0 or self.attack_active>0 or self.dash_timer>0 or self.blocking:return False
+        if not self._spend_stamina(ULTIMATE_COST[self.char_id]):return False
+        self.ultimate_cd=ULTIMATE_CD[self.char_id]
+        self._reset_combo()
+        damage=self.cfg["attack_dmg"]
+        x=self.rect.centerx+self.facing*24;y=self.rect.centery-4
+        if self.char_id=="happidoh":
+            for dy in (-3,0,3):
+                pr=Projectile(x,y,self.facing*15,dy,round(damage*.9),True,(218,193,119),.9,5)
+                pr.visual_style="arrow";projectiles.append(pr)
+        elif self.char_id=="forty":
+            self.invuln=max(self.invuln,1.5)
+            for facing in (-1,1):
+                pr=Projectile(self.rect.centerx+facing*24,self.rect.centery,facing*8,0,round(damage*2.2),True,(230,193,104),.55,20)
+                pr.hits_left=4;projectiles.append(pr)
+        else:
+            pr=Projectile(x,y,self.facing*10,0,round(damage*2.7),True,(248,145,59),1.35,22)
+            pr.visual_style="fireball";pr.hits_left=5;pr.piercing=True;projectiles.append(pr)
+        self.attack_timer=max(self.attack_timer,.25)
+        self._notice(CLASS_SECRETS[self.char_id][1][2])
+        sounds.play("heavy" if self.char_id=="forty" else "dart")
+        return True
+
+    def parry_projectile(self,pr,sounds):
+        if not self.cfg.get("projectile_parry") or self.hp<=0 or self.safe_camp:return False
+        front=(pr.rect.centerx-self.rect.centerx)*self.facing>=-4 and pr.vx*self.facing<=0
+        if not front:return False
+        swung=self.melee_hitbox is not None and self.attack_active>0 and self.melee_hitbox.colliderect(pr.rect)
+        guarded=self.blocking and pr.rect.colliderect(self.rect)
+        if not swung and not guarded:return False
+        if guarded and not self._spend_stamina(self.cfg["guard_cost"]):return False
+        self.guard_flash=.25;self._notice("Projétil aparado");sounds.play("hit")
         return True
 
     def take_damage(self, amount, sounds, source_x=None, blockable=True):

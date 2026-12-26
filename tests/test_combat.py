@@ -78,28 +78,36 @@ class CombatTests(unittest.TestCase):
             self.assertEqual(p.stamina, 0)
 
     def test_guard_front_back_break_and_rearm(self):
-        p = self.player("forty")
-        self.step(p, mouse=(False,False,True))
-        self.assertTrue(p.blocking)
-        stamina = p.stamina
-        self.assertTrue(p.take_damage(40,self.sounds,p.rect.centerx+50))
-        self.assertEqual(p.max_hp-p.hp, 8)
-        self.assertEqual(p.stamina, stamina-p.cfg["guard_cost"])
-        p.invuln = 0
-        hp = p.hp
-        p.take_damage(40,self.sounds,p.rect.centerx-50)
-        self.assertEqual(hp-p.hp,24)
-        p.invuln = 0
-        p.stamina = 1
-        p.take_damage(40,self.sounds,p.rect.centerx+50)
-        self.assertTrue(p.guard_locked)
-        self.assertFalse(p.blocking)
-        self.step(p, 120, mouse=(False,False,True))
-        self.assertFalse(p.blocking)
-        self.assertGreater(p.stamina, 1)
-        self.step(p)
-        self.step(p, mouse=(False,False,True))
-        self.assertTrue(p.blocking)
+        for scheme in ("modern","classic"):
+            with self.subTest(scheme=scheme):
+                self.keys.clear()
+                p = self.player("forty")
+                p.control_scheme=scheme
+                def guard(n=1):
+                    self.keys[pygame.K_e]=(scheme=="modern")
+                    self.step(p,n,mouse=(False,False,scheme=="classic"))
+                guard()
+                self.assertTrue(p.blocking)
+                stamina = p.stamina
+                self.assertTrue(p.take_damage(40,self.sounds,p.rect.centerx+50))
+                self.assertEqual(p.max_hp-p.hp, 8)
+                self.assertEqual(p.stamina, stamina-p.cfg["guard_cost"])
+                p.invuln = 0
+                hp = p.hp
+                p.take_damage(40,self.sounds,p.rect.centerx-50)
+                self.assertEqual(hp-p.hp,24)
+                p.invuln = 0
+                p.stamina = 1
+                p.take_damage(40,self.sounds,p.rect.centerx+50)
+                self.assertTrue(p.guard_locked)
+                self.assertFalse(p.blocking)
+                guard(120)
+                self.assertFalse(p.blocking)
+                self.assertGreater(p.stamina, 1)
+                self.keys.clear()
+                self.step(p)
+                guard()
+                self.assertTrue(p.blocking)
 
     def test_guard_and_attacks_exclude_each_other(self):
         p = self.player("happidoh")

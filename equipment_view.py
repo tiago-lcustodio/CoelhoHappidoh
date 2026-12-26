@@ -11,6 +11,7 @@ import hero_gear
 SLOTS=(("attack_dmg","weapon","Arma (F)"),("hp","armor","Armadura"),("stamina","charm","Amuleto"),("secondary_mult","technique","Habilidade (E)"))
 GREEN=(145,207,165);RED=(237,131,125);MUTED=(173,180,189)
 BACK=pygame.Rect(26,654,166,40)
+FORGE=pygame.Rect(205,654,243,40)
 PREV_HERO=pygame.Rect(32,104,34,38);NEXT_HERO=pygame.Rect(417,104,34,38)
 EQUIPMENT_TAB=pygame.Rect(482,104,205,37);CHEST_TAB=pygame.Rect(695,104,205,37)
 PREV_PAGE=pygame.Rect(482,603,92,32);NEXT_PAGE=pygame.Rect(808,603,92,32)
@@ -110,7 +111,7 @@ def slot_font(owner):return pygame.font.SysFont("georgia",14)
 def row_rect(i):return pygame.Rect(482,153+i*54,418,50)
 
 def click_target(pos,index,count):
-    for key,rect in (("back",BACK),("prev_hero",PREV_HERO),("next_hero",NEXT_HERO),("equipment",EQUIPMENT_TAB),("chest",CHEST_TAB),("prev_page",PREV_PAGE),("next_page",NEXT_PAGE),("equip",ACTION)):
+    for key,rect in (("back",BACK),("forge",FORGE),("prev_hero",PREV_HERO),("next_hero",NEXT_HERO),("equipment",EQUIPMENT_TAB),("chest",CHEST_TAB),("prev_page",PREV_PAGE),("next_page",NEXT_PAGE),("equip",ACTION)):
         if rect.collidepoint(pos):return key,None
     for slot,rect in SLOT_RECTS.items():
         if rect.collidepoint(pos):return "slot",slot
@@ -125,7 +126,12 @@ def action_label(inv,hero,row):
     if equipped(inv,hero,row):return "Já equipado"
     return "Equipar [ENTER]"
 
-def draw(screen,c,hero,index,head,small,chest=False):
+def display_name(inv,hero,row):
+    from crafting import key_for,rank
+    n=rank(inv,hero,key_for(row))
+    return row[2]+(f" +{n}" if n else "")
+
+def draw(screen,c,hero,index,head,small,chest=False,notice=""):
     inv=c.inventory;rows=options(inv,hero);index=max(0,min(index,len(rows)-1));selected=rows[index]
     screen.fill((20,26,34))
     def t(value,x,y,font=small,color=WHITE,width=None):
@@ -159,20 +165,20 @@ def draw(screen,c,hero,index,head,small,chest=False):
     sprite=doll(hero,style)
     pygame.draw.ellipse(screen,(39,44,48),(171,434,141,26))
     screen.blit(sprite,sprite.get_rect(midbottom=(242,446)))
-    labels={"primary":"Arma (F)","secondary":"Especial (E)","hp":"Armadura","stamina":"Amuleto"}
+    labels={"primary":"Arma (F)","secondary":"Sec. (Dir.)" if getattr(c,"control_scheme","modern")=="modern" else "Sec. (E)","hp":"Armadura","stamina":"Amuleto"}
     for slot,rect in SLOT_RECTS.items():
         row=slot_row(inv,hero,slot);panel(rect)
         t(labels[slot],rect.x+8,rect.y+7,color=GOLD,width=rect.w-16)
         if row[1] is not None or slot!="stamina":screen.blit(row_icon(hero,row,39),(rect.centerx-19,rect.y+28))
         else:pygame.draw.rect(screen,(62,66,72),(rect.centerx-18,rect.y+29,36,36),1,border_radius=5)
-        wrap(row[2],rect.x+8,rect.y+69,rect.w-16,font=slot_font(small))
+        wrap(display_name(inv,hero,row),rect.x+8,rect.y+69,rect.w-16,font=slot_font(small))
     passives=[g for g in hero_gear.owned(inv,hero) if not g.profile and g.id not in inv.disabled_gear[hero]]
     t("Acessórios equipados",34,480,color=GOLD)
     for i,g in enumerate(passives[:8]):
         x=34+(i%2)*205;y=503+(i//2)*21
         screen.blit(item_symbol("charm",18),(x,y));t(g.name,x+22,y,width=179)
     if not passives:t("Nenhum acessório",34,508,color=MUTED)
-    for i,(slot,stat,label) in enumerate((("primary","attack_dmg","Reforço F"),("secondary","secondary_mult","Reforço E"))):
+    for i,(slot,stat,label) in enumerate((("primary","attack_dmg","Reforço F"),("secondary","secondary_mult","Reforço sec."))):
         k=inv.equipped_for(hero,stat)
         if k and active_style(inv,hero,slot)!="base":t(f"{label}: +{CATALOG[k].bonus:g} ({article_for(hero,k).name})",34,590+i*21,color=MUTED,width=410)
 
@@ -190,7 +196,7 @@ def draw(screen,c,hero,index,head,small,chest=False):
             rect=row_rect(j);state=row_state(inv,hero,row)
             if start+j==index:pygame.draw.rect(screen,(48,65,70),rect,border_radius=6);pygame.draw.rect(screen,GOLD,rect,1,border_radius=6)
             screen.blit(row_icon(hero,row,32),(rect.x+8,rect.y+9))
-            t(row[2],rect.x+49,rect.y+6,color=GOLD if start+j==index else WHITE,width=rect.w-58)
+            t(display_name(inv,hero,row),rect.x+49,rect.y+6,color=GOLD if start+j==index else WHITE,width=rect.w-58)
             t(state,rect.x+49,rect.y+28,color=GREEN if state!="Guardado" else MUTED)
         button(PREV_PAGE,"<");button(NEXT_PAGE,">")
         t(f"{index+1} de {len(rows)}",645,610,color=GOLD)
@@ -200,10 +206,10 @@ def draw(screen,c,hero,index,head,small,chest=False):
     if chest:
         future=stats;t("Equipamento atual",936,153,color=MUTED)
     else:
-        wrap(selected[2],936,147,298,GOLD)
+        wrap(display_name(inv,hero,selected),936,147,298,GOLD)
         trial=deepcopy(inv);equip(trial,hero,selected);future=trial.stats(hero,c.progress.stats(hero))
         t("Atual > depois",936,192,color=MUTED)
-    attrs=(("hp","Vida"),("attack_dmg","Ataque"),("stamina","Stamina"),("defense","Defesa"),("speed","Velocidade"),("regen","Regeneração"),("attack_range","Alcance"),("attack_cd","Recarga"),("secondary_mult","Especial"),("secondary_cost","Custo E"),("guard_cost","Custo guarda"),("dodge_cost","Custo esquiva"))
+    attrs=(("hp","Vida"),("attack_dmg","Ataque"),("stamina","Stamina"),("defense","Defesa"),("speed","Velocidade"),("regen","Regeneração"),("attack_range","Alcance"),("attack_cd","Recarga"),("secondary_mult","Especial"),("secondary_cost","Custo sec."),("guard_cost","Custo guarda"),("dodge_cost","Custo esquiva"))
     lower={"attack_cd","secondary_cost","guard_cost","dodge_cost"}
     for i,(attr,label) in enumerate(attrs):
         a,b=stats.get(attr,0),future.get(attr,0);y=222+i*29
@@ -211,4 +217,5 @@ def draw(screen,c,hero,index,head,small,chest=False):
         t(label,936,y);t(f"{a:.2f}" if chest else f"{a:.2f} > {b:.2f}",1091,y,color=(GREEN if improved else RED) if abs(a-b)>1e-7 else WHITE)
     if not chest:button(ACTION,action_label(inv,hero,selected),not equipped(inv,hero,selected) or selected[0] in ("passive","hp","stamina"))
     button(BACK,"I/ESC • Voltar")
-    t(f"{inv.coins} moedas | {inv.supplies['bandage']} curativos | {inv.supplies['tonic']} tônicos",480,666,color=GOLD)
+    button(FORGE,"K • Oficina")
+    t(notice or f"{inv.coins} moedas | {inv.supplies['bandage']} curativos | {inv.supplies['tonic']} tônicos",480,666,color=GOLD)

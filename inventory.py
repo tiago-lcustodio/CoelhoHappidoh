@@ -76,7 +76,7 @@ RESOURCE_NAMES = {"coin":"moedas","scroll":"relato","bandage":"kit","tonic":"tô
                   "herbs":"ervas","ore":"minério","lore":"pergaminho de lore","map":"mapa de exploração","artifact":"artefato singular"}
 PERSISTENT_PICKUPS = ("coin", *CONSUMABLES, *TRADE_GOODS, "key", "chart", "keepsake", "lore", "map", "artifact")
 CLEAR_COINS = 35
-POUCH_COINS = 12
+POUCH_COINS = 7
 
 
 class Inventory:
@@ -90,6 +90,8 @@ class Inventory:
         self.active = {}
         self.acquired = {hero: set() for hero in CHARACTERS}
         self.disabled_gear = {hero: set() for hero in CHARACTERS}
+        self.upgrades = {hero: {} for hero in CHARACTERS}
+        self.supply_levels = {k:0 for k in CONSUMABLES}
 
     def claimed(self, stage, event):
         return (stage, event) in self._claimed
@@ -179,8 +181,10 @@ class Inventory:
             or self.claimed(stage,chest.id+":"+kind) for kind,amount in chest.loot
         ):
             return False, "Conteúdo do baú indisponível."
+        from crafting import SUPPLY_LIMIT,SUPPLY_SURPLUS
         for kind,amount in chest.loot:
-            self.collect(stage,chest.id+":"+kind,kind,amount)
+            actual=SUPPLY_SURPLUS[kind] if kind in SUPPLY_LIMIT and self.supplies[kind]>=SUPPLY_LIMIT[kind] else kind
+            self.collect(stage,chest.id+":"+kind,actual,amount)
         self._claimed.add((stage,chest.id))
         return True, "Baú aberto!"
 
@@ -206,11 +210,17 @@ class Inventory:
         from hero_gear import bonuses
         result={CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}
         for stat,value in bonuses(self,hero).items():result[stat]=result.get(stat,0)+value
+        from crafting import bonuses as crafted
+        for stat,value in crafted(self,hero).items():result[stat]=result.get(stat,0)+value
         return result
 
     def loadout(self,hero):
         from hero_gear import profile
-        return profile(self,hero)
+        result=profile(self,hero)
+        from crafting import maximum_sword,discovered
+        if maximum_sword(self,hero):result["projectile_parry"]=True
+        if discovered(self,hero,1):result["ultimate_unlocked"]=True
+        return result
 
     def stats(self, hero, base):
         result = dict(base)
@@ -222,7 +232,7 @@ class Inventory:
     def use(self, kind, current, maximum):
         if kind not in CONSUMABLES or self.supplies[kind] <= 0 or current >= maximum:
             return 0
-        amount = min(CONSUMABLES[kind][1], maximum-current)
+        amount = min(CONSUMABLES[kind][1]+5*self.supply_levels[kind], maximum-current)
         if amount <= 0:
             return 0
         self.supplies[kind] -= 1
