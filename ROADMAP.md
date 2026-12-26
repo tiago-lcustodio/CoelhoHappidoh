@@ -711,3 +711,6 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 - Falas de campo contextualizadas, diálogos mais naturais, tutorial inicial e paginação.
 - Sinalização e pequenas reservas junto aos caminhos e galerias reais, sem alterar a planta aprovada.
 - Pendente para 1.0: investigar a falha de acesso a passagens secretas dependente da semente procedural, já observada antes da 0.90.2; homologar a campanha e as rotas opcionais.
+
+### 0.90.3 — placas interativas
+- Ícones discretos; R ao se aproximar revela a inscrição por alguns segundos sem interromper a ação.

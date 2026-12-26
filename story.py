@@ -24,7 +24,7 @@ class Scene:
 INTRO = Scene("intro", "O chamado da costa", "Bosque de Aurenval", (
     Line("vigia", "Happidoh! Ainda bem que chegou. Os carregadores que vieram da costa ontem trouxeram notícias preocupantes: patrulhas de Nogard começaram a impedir algumas passagens. Não sabemos até onde chegaram, e as famílias daqui estão receosas de sair para colher."),
     Line("happidoh", "Então vou pelo bosque primeiro. Conheço parte das trilhas, mas quero ver com meus próprios olhos o que mudou. Se encontrarmos uma rota segura, as tocas poderão decidir como continuar levando suas provisões."),
-    Line("vigia", "Ótimo. Uma coisa: os caminhos não ficam todos na altura da estrada. Use A e D para andar, Espaço para saltar e W/S nas escadas. Se tiver curiosidade sobre o que há embaixo de um patamar, segure S para agachar e olhar para baixo. Procure as placas de madeira: nossos viajantes marcam a ida e a volta."),
+    Line("vigia", "Ótimo. Uma coisa: os caminhos não ficam todos na altura da estrada. Use A e D para andar, Espaço para saltar e W/S nas escadas. Se tiver curiosidade sobre o que há embaixo de um patamar, segure S para agachar e olhar para baixo. Procure as placas de madeira e aperte R perto delas: nossos viajantes marcam a ida e a volta."),
     Line("happidoh", "Vou ficar de olho nas marcas. E se cruzar alguém no caminho, quero ouvir o que tem a dizer antes de tirar a adaga."),
     Line("vigia", "Isso mesmo. R serve para conversar e interagir de perto. F ou o botão esquerdo atacam; o direito usa a técnica secundária no controle padrão. Use Q ou E para se defender ou esquivar. Se pedirem sua ajuda, o diário (J) guarda o combinado. E não confunda pescadores ou moradores de Nogard com os soldados. Vá com cuidado, Happidoh."),
 ))

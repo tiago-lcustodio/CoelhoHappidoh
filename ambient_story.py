@@ -1,4 +1,4 @@
-"""Sinalização e objetos narrativos puramente visuais, sem alterar colisão/RNG."""
+"""Sinalização interativa e objetos narrativos, sem alterar colisão/RNG."""
 from dataclasses import dataclass
 from functools import lru_cache
 import pygame
@@ -73,23 +73,28 @@ def install(level):
             if place(floor,floor.centerx,"shelter","",105,48):break
     level["landmarks"]=tuple(marks)
 
-@lru_cache(maxsize=128)
-def board(label,theme,kind):
-    size=17
-    font=pygame.font.SysFont("georgia",size,bold=True)
-    w=min(240,max(124,font.size(label)[0]+22))
-    while font.size(label)[0]>w-16 and size>10:
-        size-=1
-        font=pygame.font.SysFont("georgia",size,bold=True)
-    img=pygame.Surface((w,37),pygame.SRCALPHA)
+def nearby_sign(level,player):
+    """Apenas placas ao alcance, no mesmo nível; nunca reservas decorativas."""
+    if player.hp<=0 or player.attachment is not None:return None
+    candidates=(m for m in level.get("landmarks",()) if m.kind in ("sign","trail")
+                and abs(m.x-player.rect.centerx)<=55 and abs(m.feet-player.rect.bottom)<=38)
+    return min(candidates,key=lambda m:(abs(m.x-player.rect.centerx),abs(m.feet-player.rect.bottom)),default=None)
+
+
+@lru_cache(maxsize=8)
+def board(theme,kind):
+    """Ícone sem texto; o conteúdo só é lido mediante interação."""
+    img=pygame.Surface((46,30),pygame.SRCALPHA)
+    d=pygame.draw
     base=(73,49,35) if theme!="dark_castle" else (62,60,56)
-    pygame.draw.rect(img,(34,29,24),(0,1,w,35),border_radius=4)
-    pygame.draw.rect(img,base,(2,3,w-4,31),border_radius=3)
-    pygame.draw.rect(img,(166,131,79),(2,3,w-4,31),1,border_radius=3)
-    pygame.draw.line(img,(116,83,51),(8,29),(w-8,29),1)
-    for x in (6,w-7):pygame.draw.circle(img,(179,153,99),(x,9),2)
-    t=font.render(label,True,(247,221,163))
-    img.blit(t,t.get_rect(center=(w//2,18)))
+    d.rect(img,(34,29,24),(0,1,46,28),border_radius=4)
+    d.rect(img,base,(2,3,42,24),border_radius=3)
+    d.rect(img,(166,131,79),(2,3,42,24),1,border_radius=3)
+    ink=(220,185,112)
+    # Marca esculpida de orientação, sem revelar a inscrição.
+    d.line(img,ink,(10,15),(36,15),2)
+    d.lines(img,ink,False,((15,10),(10,15),(15,20)),2)
+    d.lines(img,ink,False,((31,10),(36,15),(31,20)),2)
     return img
 
 def draw(screen,level,cam_x,cam_y):
@@ -100,10 +105,10 @@ def draw(screen,level,cam_x,cam_y):
         if not visible.collidepoint(x,y):continue
         d=pygame.draw
         if mark.kind in ("sign","trail"):
-            d.rect(screen,(50,40,30),(x-7,y-74,14,74),border_radius=2)
-            d.line(screen,(130,96,57),(x-4,y-70),(x-4,y),3)
-            b=board(mark.label,mark.theme,mark.kind)
-            screen.blit(b,b.get_rect(midbottom=(x,y-40)))
+            d.rect(screen,(50,40,30),(x-4,y-46,8,46),border_radius=2)
+            d.line(screen,(130,96,57),(x-2,y-42),(x-2,y),2)
+            b=board(mark.theme,mark.kind)
+            screen.blit(b,b.get_rect(midbottom=(x,y-24)))
         else:
             # Caixotes, manta dobrada e lanterna: abrigo/depósito, não itens coletáveis.
             d.rect(screen,(48,37,28),(x-49,y-28,37,28),border_radius=2)
