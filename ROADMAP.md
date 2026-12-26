@@ -744,3 +744,7 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 - Perguntas de lore contextuais, conversas com mais de um companheiro recrutado, setas nos troncos, esculturas, santuários e três pequenas jornadas de Nancy; inscrições de outras devoções.
 - Corrigida condição de seleção dos Nogards de maior estatura: apenas solo principal. Conferir resultados dos testes de distribuição e apoiar a homologação visual. A falha procedural de acesso secreto previamente identificada continua no backlog da 1.0.
 - Revisar posicionamento dos santuários e ações com várias sementes, naturalidade das conversas e balanço dos apoios. Consolidar novas tradições no catálogo de contribuições à Wikia.
+
+### 0.90.7 — atlas geográfico
+- Separada a geografia permanente da descoberta de destinos e rotas: arte regional enriquecida e detalhe interno de Nogard, sem mudar a cartografia de progressão.
+- Homologar a legibilidade dos marcadores durante a campanha. As duas expectativas de testes de diálogo da 0.90.6 foram atualizadas para considerar as novas falas e perguntas.

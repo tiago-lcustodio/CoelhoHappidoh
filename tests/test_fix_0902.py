@@ -35,7 +35,8 @@ class Fix0902(unittest.TestCase):
         scene=Scene("site:test","Test","Test",(Line("rima","Olá."),))
         narrative.remember(c,1,"rima",narrative.CONTEXT["rima"][0])
         _,opts=narrative.choices(scene,"happidoh",1,c)
-        self.assertEqual(len(opts),2)
+        self.assertEqual(len([o for o in opts if not o.key.startswith("lore:topic:")]),2)
+        self.assertIn("lore:topic:maelis",[o.key for o in opts])
         self.assertNotIn(0,[o.testimony for o in opts])
 
     def test_signs_on_real_surfaces_deterministic(self):
