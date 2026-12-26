@@ -32,15 +32,20 @@ def draw_camp(surface,level,party,leader,cam_x,cam_y,t):
     f=math.sin(t*9)*3
     d.polygon(surface,(222,126,56),[(fx-10,fy),(fx-6,fy-13),(fx,fy-26+f),(fx+7,fy-12),(fx+10,fy)])
     d.polygon(surface,(251,218,120),[(fx-4,fy),(fx+1,fy-16-f),(fx+5,fy)])
-    for i,h in enumerate(h for h in party if h!=leader):
-        hero_at(surface,h,x+(-min(90,zone.width//2-14) if i==0 else min(90,zone.width//2-14)),y,"idle",t+i,1 if i==0 else -1)
+    # Companheiros aparecem somente na interface do acampamento.
 
 def draw_appearances(surface,session,cam_x,cam_y,p):
     for effect in session.effects:
-        x=effect.x-cam_x+effect.facing*(20+effect.elapsed*48)
+        x=effect.x-cam_x
         y=effect.feet-cam_y
         if -100<x<WIDTH+100:
-            hero_at(surface,effect.hero,x,y,"block" if effect.hero=="forty" else "attack",effect.elapsed,effect.facing)
+            assets=get_assets()
+            state="block" if effect.hero=="forty" else "attack" if effect.elapsed<.48 else "idle"
+            style={"liana":"bow","neria":"staff_melee"}.get(effect.hero)
+            if style and state=="attack":
+                sprite=assets.armed_hero(effect.hero,effect.facing,state,effect.elapsed,effect.elapsed,style)
+                surface.blit(sprite,(round(x-sprite.get_width()/2),round(y-assets.hero_ground_y(effect.hero))))
+            else:hero_at(surface,effect.hero,x,y,state,effect.elapsed,effect.facing)
     if p.assist_guard>0:
         r=p.rect.move(-round(cam_x),-round(cam_y)).inflate(20,14)
         pygame.draw.ellipse(surface,SUPPORT["forty"].color,r,3)

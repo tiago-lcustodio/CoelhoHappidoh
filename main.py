@@ -329,6 +329,7 @@ class Game:
     def init_dialogue(self,scene,continuation,state,stage):
         import narrative
         self.dialogue_stage=stage
+        scene=narrative.with_companions(self.campaign,scene,stage)
         self.dialogue=self.dialogue_view.paginate(narrative.prepare_scene(self.campaign,scene,stage))
         self.dialogue_index=0
         self.dialogue_return=continuation if scene else None
@@ -371,7 +372,7 @@ class Game:
         stage=self.dialogue_stage
         original=self.dialogue_original
         # Cenas de roteiro sem interlocutor são reflexões, não entrevistas.
-        result=narrative.choices(original,hero,stage,self.campaign)
+        result=narrative.choices(original,hero,stage,self.campaign,self.dialogue.lines[:self.dialogue_index+1])
         if result is None:return None
         npc,opts=result
         pending_field=self.state=="FIELD_DIALOGUE" and original.id.startswith("field:") and stage not in self.campaign.journal.accepted
@@ -501,7 +502,7 @@ class Game:
     def open_journal(self):
         self.journal_discoveries = False
         self.journal_return = self.state
-        self.journal_focus = self.level["stage_id"] if self.state=="PLAY" else self.campaign.nodes[self.campaign.focus].stage_id
+        self.journal_focus = self.level["stage_id"] if self.state=="PLAY" or (self.state=="DOCUMENT" and getattr(self,"document_return","PLAY")=="PLAY") else self.street.site.anchor if self.state=="SETTLEMENT" or (self.state=="DOCUMENT" and getattr(self,"document_return","PLAY")=="SETTLEMENT") else self.campaign.nodes[self.campaign.focus].stage_id
         if self.journal_focus not in QUESTS:
             self.journal_focus = next(iter(QUESTS))
         self.journal_view.reset(self.journal_focus)
@@ -746,6 +747,20 @@ class Game:
         self.sounds.play("select")
         return True
 
+    def interact_devotion(self):
+        from ambient_story import nearby_devotion
+        from devotion import interact
+        mark=nearby_devotion(self.level,self.player)
+        if not mark or self.state!="PLAY":return False
+        sid=self.level["stage_id"]
+        paired=all(any(m.kind==k for m in self.level.get("landmarks",())) for k in ("temple","altar"))
+        doc,completed=interact(self.campaign.inventory,sid,mark.kind,paired)
+        if completed:
+            self.collect_resource("devotion:reward","coin",25,mark.x,mark.feet-70)
+            self.award_xp("devotion:reward",50)
+        self.queue_document(doc)
+        return True
+
     def talk_to_civil(self):
         from ambient_story import nearby_civil
         from culture import culture
@@ -789,13 +804,14 @@ class Game:
     def queue_document(self,doc):
         if not hasattr(self,"document_queue"):self.document_queue=[]
         self.document_queue.append(doc)
-        if self.state=="PLAY":
+        if self.state in ("PLAY","SETTLEMENT"):
+            self.document_return=self.state
             self.state="DOCUMENT";self.sounds.set_rain_volume(0.0)
         self.save_campaign()
 
     def close_document(self):
         if self.document_queue:self.document_queue.pop(0)
-        if not self.document_queue:self.state="PLAY"
+        if not self.document_queue:self.state=getattr(self,"document_return","PLAY")
 
     def collect_resource(self, event, kind, amount, x, y):
         inv=self.campaign.inventory
@@ -915,10 +931,13 @@ class Game:
     def interact_settlement(self):
         if self.state!="SETTLEMENT" or self.street is None:return False
         if self.street.near_book():
-            from house_culture import scene
+            from house_culture import details
+            from field_documents import Document
             site=self.street.site
+            _,_,book,body=details(site,self.street.house_x)
             self.settlement_resident=None
-            self.init_dialogue(scene(site,self.street.house_x,CHAR_ORDER[self.selected_char_idx],True),"SETTLEMENT","SETTLEMENT_DIALOGUE",site.anchor)
+            self.campaign.inventory.mark(site.anchor,f"house:{site.id}:{self.street.house_x}:ledger")
+            self.queue_document(Document("Caderno",book,body))
             return True
         resident=self.street.nearby()
         if resident is None:
@@ -1173,7 +1192,12 @@ class Game:
         if self.party_session.remaining(hero)>0:
             p._notice("Companheiro se recuperando")
             return False
-        if not self.party_session.activate(hero,p):return False
+        from party import support_position
+        spot=support_position(p,self.collision_platforms())
+        if spot is None:
+            p._notice("Sem espaço seguro à frente para o apoio");return False
+        if not self.party_session.activate(hero,p,spot):return False
+        x,feet=spot
         if hero=="forty":
             p.assist_guard=4.
             p.assist_guard_used=False
@@ -1181,11 +1205,17 @@ class Game:
         else:
             stats=self.campaign.inventory.stats(hero,self.campaign.progress.stats(hero))
             dmg=max(8,round(stats["attack_dmg"]*(.80 if hero=="happidoh" else .86)))
-            pr=Projectile(p.rect.centerx+p.facing*20,p.rect.centery,p.facing*(10 if hero=="happidoh" else 12),
-                          0,dmg,True,spec.color,.19 if hero=="happidoh" else .55,9 if hero=="happidoh" else 6)
+            # A origem coincide com o companheiro, não com a arma do líder.
+            melee=hero in ("happidoh","neria")
+            speed=10 if melee else 18 if hero=="liana" else 12
+            life=.19 if hero=="happidoh" else .25 if hero=="neria" else .95 if hero=="liana" else .55
+            radius=12 if hero=="neria" else 9 if melee else 5 if hero=="liana" else 6
+            origin=x-p.facing*8
+            pr=Projectile(origin,feet-(23 if p.crouching else 38),p.facing*speed,0,dmg,True,spec.color,life,radius)
             pr.support_hero=hero
+            if hero=="liana":pr.visual_style="arrow"
             self.projectiles.append(pr)
-            self.sounds.play("attack" if hero=="happidoh" else "dart")
+            self.sounds.play("attack" if melee else "dart")
         p._notice(f"{CHARACTERS[hero]['name']}: {spec.name}")
         return True
 
@@ -1304,6 +1334,7 @@ class Game:
                         self.close_summary()
                 elif self.state=="DOCUMENT":
                     if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_SPACE):self.close_document()
+                    elif ev.key==pygame.K_j:self.open_journal()
                 elif self.state == "JOURNAL":
                     if ev.key==pygame.K_ESCAPE and self.journal_view.dropdown:self.journal_view.dropdown=None
                     elif ev.key in (pygame.K_ESCAPE,pygame.K_j):self.state=self.journal_return
@@ -1404,7 +1435,7 @@ class Game:
                         if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms(), direction=jump_direction):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
-                        if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc() and not self.talk_to_civil():
+                        if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc() and not self.talk_to_civil() and not self.interact_devotion():
                             self.read_sign()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
@@ -1449,14 +1480,15 @@ class Game:
                     elif ev.key==pygame.K_j:
                         self.open_journal();self.journal_view.category=5
                     elif ev.key==pygame.K_k:self.open_forge()
-                    elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest
-                    elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx-1)%len(options)
-                    elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest:self.loadout_idx=(self.loadout_idx+1)%len(options)
+                    elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest;self.loadout_skills=False
+                    elif ev.key==pygame.K_t:self.loadout_skills=not self.loadout_skills;self.loadout_chest=False
+                    elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest and not self.loadout_skills:self.loadout_idx=(self.loadout_idx-1)%len(options)
+                    elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest and not self.loadout_skills:self.loadout_idx=(self.loadout_idx+1)%len(options)
                     elif ev.key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
                         party=self.campaign.story.party
                         self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if ev.key in (pygame.K_LEFT,pygame.K_a) else 1))%len(party)]
                         self.loadout_idx=0
-                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE) and not self.loadout_chest:self.equip_loadout()
+                    elif ev.key in (pygame.K_RETURN,pygame.K_SPACE) and not self.loadout_chest and not self.loadout_skills:self.equip_loadout()
                 elif self.state=="FORGE":
                     from forge_view import rows,PAGE
                     items=rows(self.campaign.inventory,self.loadout_hero)
@@ -2417,14 +2449,21 @@ class Game:
         if self.state == "PLAY":
             slots=self.support_slots()
             if slots:
-                box=pygame.Rect(16,HEIGHT-20-(28+len(slots)*28),355,28+len(slots)*28)
+                box=pygame.Rect(16,HEIGHT-20-(28+(len(slots)+1)*32),340,28+(len(slots)+1)*32)
                 pygame.draw.rect(self.screen,UI_BG,box,border_radius=8)
                 pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=8)
-                self.screen.blit(self.f_sm.render("Apoio do grupo",True,GOLD),(box.x+10,box.y+5))
-                for i,hero in enumerate(slots):
-                    spec=SUPPORT[hero]; remaining=self.party_session.remaining(hero)
-                    label=f"{i+3} {CHARACTERS[hero]['name'].split()[0]} • {spec.name} ({math.ceil(remaining)}s)" if remaining>0 else f"{i+3} {CHARACTERS[hero]['name'].split()[0]} • {spec.name} ({spec.cost})"
-                    ability(label,remaining<=0 and p.stamina>=spec.cost,box.x+10,box.y+28+i*28)
+                self.screen.blit(self.f_sm.render("Grupo em viagem",True,GOLD),(box.x+10,box.y+5))
+                for i,hero in enumerate((p.char_id,*slots)):
+                    y=box.y+27+i*32
+                    self.screen.blit(make_portrait(hero,27),(box.x+9,y))
+                    name=CHARACTERS[hero]["name"].split()[0]
+                    if i==0:label=name+" • Em campo";ready=True
+                    else:
+                        spec=SUPPORT[hero];remaining=self.party_session.remaining(hero)
+                        label=f"{i+2} {name} • {spec.name} ("+(f"{math.ceil(remaining)}s" if remaining>0 else str(spec.cost))+")"
+                        ready=remaining<=0 and p.stamina>=spec.cost
+                    while self.f_sm.size(label)[0]>box.w-48 and len(label)>4:label=label[:-4]+"…"
+                    ability(label,ready,box.x+42,y+5)
             obj = self.nearby_exploration()
             hint = None
             if p.attachment is not None:
@@ -2462,8 +2501,9 @@ class Game:
             if contact and p.attachment is None:hint="R • "+caverns.CONTACTS[contact.kind]+" (missão secundária)"
             if in_camp(self.level,p):hint="R • Acampamento do grupo"
             if not hint and not self.nearby_npc():
-                from ambient_story import nearby_sign,nearby_civil
-                if nearby_civil(self.level,p):hint="R • Conversar com morador"
+                from ambient_story import nearby_sign,nearby_civil,nearby_devotion
+                if nearby_devotion(self.level,p):hint="R • Visitar "+nearby_devotion(self.level,p).label
+                elif nearby_civil(self.level,p):hint="R • Conversar com morador"
                 elif nearby_sign(self.level,p):hint="R • Ler placa"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)
@@ -2481,6 +2521,7 @@ class Game:
         self.loadout_hero=self.player.char_id if self.state in ("PLAY","CAMP") else CHAR_ORDER[self.selected_char_idx]
         self.loadout_idx=0
         self.loadout_chest=False
+        self.loadout_skills=False
         self.loadout_notice=""
         if self.state in ("PLAY","CAMP"):self.player.attack_buffered=False
         self.state="LOADOUT"
@@ -2491,6 +2532,7 @@ class Game:
         return options(self.campaign.inventory,self.loadout_hero)
 
     def equip_loadout(self):
+        if getattr(self,"loadout_skills",False):return
         from equipment_view import equip
         inv=self.campaign.inventory
         equip(inv,self.loadout_hero,self.loadout_options()[self.loadout_idx])
@@ -2508,13 +2550,14 @@ class Game:
             self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if action=="prev_hero" else 1))%len(party)]
             self.loadout_idx=0
         elif action=="forge":self.open_forge()
-        elif action in ("equipment","chest"):self.loadout_chest=action=="chest"
+        elif action in ("equipment","chest","skills"):
+            self.loadout_chest=action=="chest";self.loadout_skills=action=="skills"
         elif action=="slot":
             row=slot_row(self.campaign.inventory,self.loadout_hero,value)
             slot=row[0]
             self.loadout_idx=next((i for i,r in enumerate(rows) if r[:2]==row[:2]),next((i for i,r in enumerate(rows) if r[0]==slot),0))
-            self.loadout_chest=False
-        elif not self.loadout_chest:
+            self.loadout_chest=False;self.loadout_skills=False
+        elif not self.loadout_chest and not self.loadout_skills:
             if action=="row":self.loadout_idx=value
             elif action=="prev_page":self.loadout_idx=max(0,self.loadout_idx-PAGE_SIZE)
             elif action=="next_page":self.loadout_idx=min(len(rows)-1,self.loadout_idx+PAGE_SIZE)
@@ -2522,7 +2565,7 @@ class Game:
 
     def draw_loadout(self):
         from equipment_view import draw
-        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest,self.loadout_notice)
+        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest,self.loadout_notice,self.loadout_skills)
 
     def open_forge(self):
         if self.loadout_return=="PLAY" and not in_camp(self.level,self.player):
@@ -2619,7 +2662,9 @@ class Game:
                 self.draw_play()
                 self.dialogue_view.draw(self.screen,self.dialogue,self.dialogue_index,self.time_s,self.dialogue_choice())
             elif self.state=="DOCUMENT":
-                self.draw_play()
+                if getattr(self,"document_return","PLAY")=="SETTLEMENT":
+                    self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
+                else:self.draw_play()
                 from document_view import draw
                 draw(self.screen,self.document_queue[0])
             elif self.state == "JOURNAL":

@@ -19,6 +19,7 @@ SUPPORT={
 }
 SUPPORT.update(neria=Support("Cobertura de bastão",15,9.,(191,132,164),"Golpe de cobertura"),
     liana=Support("Flecha certeira",17,10.,(169,205,116),"Disparo de longa distância"))
+SUPPORT_DURATION=1.15
 SHARED_COOLDOWN=3.
 SUPPORT_XP=15
 PARTICIPATION_XP=35
@@ -77,14 +78,15 @@ class PartySession:
         self.shared_cd=max(0.,self.shared_cd-dt)
         for h in self.cooldowns:self.cooldowns[h]=max(0.,self.cooldowns[h]-dt)
         for effect in self.effects:effect.elapsed+=dt
-        self.effects[:]=[e for e in self.effects if e.elapsed<.65]
+        self.effects[:]=[e for e in self.effects if e.elapsed<SUPPORT_DURATION]
 
-    def activate(self,hero,p):
+    def activate(self,hero,p,position=None):
         spec=SUPPORT[hero]
         if self.remaining(hero)>0 or not p._spend_stamina(spec.cost):return False
         self.cooldowns[hero]=spec.cooldown
         self.shared_cd=SHARED_COOLDOWN
-        self.effects.append(Appearance(hero,p.rect.centerx,p.rect.bottom,p.facing))
+        x,feet=position if position is not None else (p.rect.centerx,p.rect.bottom)
+        self.effects.append(Appearance(hero,x,feet,p.facing))
         return True
 
 @dataclass
@@ -95,6 +97,19 @@ class Appearance:
     facing: int
     elapsed: float=0.
 
+
+def support_position(p,platforms):
+    """Avança somente até um ponto com apoio e espaço livre para o aliado."""
+    x,feet=p.rect.midbottom
+    for distance in (42,36,30,24):
+        target=x+p.facing*distance
+        floors=[r for r in platforms if r.left+15<=target<=r.right-15 and abs(r.top-feet)<=22]
+        for floor in sorted(floors,key=lambda r:abs(r.top-feet)):
+            body=pygame.Rect(target-15,floor.top-66,30,66)
+            sweep=pygame.Rect(min(x,target)-8,floor.top-61,abs(target-x)+16,61)
+            if not any(body.colliderect(r) or sweep.colliderect(r) for r in platforms):
+                return target,floor.top
+    return None
 
 def camp_zone(level):
     if not level or level.get("room_id") or "camp" not in level:return None

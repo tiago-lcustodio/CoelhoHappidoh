@@ -423,7 +423,7 @@ class Projectile:
     def draw(self, surf, cam_x, cam_y=0):
         cx = self.rect.centerx - int(round(cam_x))
         cy = self.rect.centery-round(cam_y)
-        if getattr(self,"support_hero",None)=="happidoh":
+        if getattr(self,"support_hero",None) in ("happidoh","neria"):
             # O corte de apoio é uma lâmina curva transitória, não um dardo.
             facing=1 if self.vx>=0 else -1
             blade=[(cx+facing*x,cy+y) for x,y in ((-12,-17),(5,-11),(15,0),(5,11),(-12,17),(-2,0))]
@@ -1178,7 +1178,12 @@ class Player:
         if self.melee_hitbox and (self.attack_kind == "secondary" or self.combo_step == 3):
             w = self.attack_range + 34
             fx = pygame.Surface((w, 94), pygame.SRCALPHA)
-            pygame.draw.arc(fx, (243, 204, 109, 185), (0, 4, w, 86), -.95, 1.1, 5)
+            if self.char_id=="forty" and self.attack_kind=="secondary":
+                # Investida de impacto, em vez de arco de corte/halo de guarda.
+                for j in range(3):
+                    x=w-9-j*13
+                    pygame.draw.lines(fx,(245,186,93,205-j*45),False,[(x-12,20),(x,47),(x-12,73)],max(2,5-j))
+            else:pygame.draw.arc(fx, (243, 204, 109, 185), (0, 4, w, 86), -.95, 1.1, 5)
             if self.attack_facing < 0:
                 fx = pygame.transform.flip(fx, True, False)
             surf.blit(fx, (cx - 15 if self.attack_facing > 0 else cx - w + 15, cy - 47))

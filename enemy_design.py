@@ -99,8 +99,10 @@ def resize_patrols(level):
     sid=level["stage_id"]
     if sid<2:return
     rng=random.Random(level["seed"]^0xF870)
+    def on_main_ground(e):
+        return any(g.left<=e.rect.centerx<g.right and g.top==e.rect.bottom for g in level["ground"])
     candidates=[e for e in level["enemies"] if e.kind in ("nogard_guard","nogard_heavy","nogard_lancer")
-                and e.xp_key.startswith("enemy:") and e.rect.centerx>level["width"]*.18]
+                and e.xp_key.startswith("enemy:") and e.rect.centerx>level["width"]*.18 and on_main_ground(e)]
     rng.shuffle(candidates)
     count=0 if sid<9 else 1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
     for e in candidates:
@@ -121,7 +123,7 @@ def resize_patrols(level):
         count-=1
     # Pequenas variantes civis/étnicas entre soldados, sem alterar atributos de combate.
     for e in level["enemies"]:
-        if e.stature!=1 or e.kind not in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_mariner","nogard_boarder","nogard_heavy"):continue
+        if not on_main_ground(e) or e.stature!=1 or e.kind not in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_mariner","nogard_boarder","nogard_heavy"):continue
         factor=(.92,1.,1.10,1.23)[e.phenotype]
         if factor==1:continue
         w,h=round(e.rect.w*factor),round(e.rect.h*factor)

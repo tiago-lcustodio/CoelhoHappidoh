@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.5** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.6** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -133,7 +133,7 @@ O jogador controla um herói por vez. Os membros recrutados permanecem disponív
 
 Há ainda **dois protagonistas secretos**. Eles possuem armas, equipamentos, jornadas e habilidades próprias. Seus nomes, localizações e condições de recrutamento foram omitidos deste manual para preservar a descoberta durante a campanha.
 
-Os heróis em reserva não lutam automaticamente ao lado do jogador, mas podem prestar apoios rápidos por meio das teclas 3–6. Cada apoio tem um efeito próprio, custo ou tempo de recuperação e restrições de uso. No acampamento, é possível selecionar outro companheiro sem reiniciar o cenário.
+Os heróis em reserva não lutam automaticamente ao lado do jogador, mas podem prestar apoios rápidos por meio das teclas 3–6. Cada apoio tem um efeito próprio, custo ou tempo de recuperação e restrições de uso. O HUD identifica os membros recrutados, o herói ativo e a disponibilidade dos apoios. Os apoios aparecem alguns passos à frente, se houver terreno seguro, e permanecem visíveis por 1,15 s; o efeito depende da especialidade do aliado. No acampamento, é possível selecionar outro companheiro sem reiniciar o cenário. Os aliados em reserva não são exibidos fisicamente junto ao checkpoint.
 
 ## Combate e exploração
 
@@ -141,7 +141,7 @@ Os heróis em reserva não lutam automaticamente ao lado do jogador, mas podem p
 
 - Ataques primários variam com o herói e o equipamento. Golpes rápidos, armas pesadas, arcos e projéteis arcanos oferecem diferentes maneiras de enfrentar os adversários.
 - Ataques normais podem formar combos. Habilidades secundárias, esquivas e guarda utilizam stamina; habilidades e consumíveis possuem recargas.
-- A guarda é direcional: mantenha-se voltado para o ataque. Esquive de golpes anunciados e aproveite os períodos de recuperação dos inimigos.
+- A guarda é direcional: mantenha-se voltado para o ataque. Os golpes ofensivos com escudo de Forty são distintos da postura defensiva, com indicação visual própria. Esquive de golpes anunciados e aproveite os períodos de recuperação dos inimigos.
 - Alguns equipamentos alteram o próprio estilo de combate, não apenas o dano. Ao utilizar arcos, agachar permite disparar mais baixo contra inimigos próximos ao chão.
 - Observe o HUD para acompanhar vida, stamina, experiência, habilidades, consumíveis e os apoios disponíveis.
 
@@ -149,7 +149,7 @@ A campanha apresenta fauna hostil, patrulhas de Nogard, combatentes com diferent
 
 ### Travessia e exploração vertical
 
-Pequenas placas de madeira ajudam a reconhecer os trechos da campanha, sem texto permanente no cenário. Ícones de inscrição identificam nomes de lugares e dicas; setas identificam somente orientações de caminho. Aproxime-se de uma placa e pressione R para ler o nome do lugar, a orientação de ida ou retorno ou uma dica por alguns segundos; pequenas reservas de caixas, mantas e lanternas dão contexto aos caminhos e às galerias. Elas são referências visuais, não novos itens coletáveis nem garantias de que um abismo seja seguro.
+Pequenas placas de madeira ajudam a reconhecer os trechos da campanha, sem texto permanente no cenário. Ícones de inscrição identificam nomes de lugares e dicas; setas identificam somente orientações de caminho. Aproxime-se de uma placa e pressione R para ler o nome do lugar, a orientação de ida ou retorno ou uma dica por alguns segundos; pequenas reservas de caixas, mantas e lanternas dão contexto aos caminhos e às galerias. Elas são referências visuais, não novos itens coletáveis nem garantias de que um abismo seja seguro. Observe também marcas de direção nos troncos, esculturas de madeira e santuários regionais. Alguns santuários permitem conhecer tradições locais e receber missões opcionais.
 
 A rota principal convive com patamares elevados, galerias subterrâneas, câmaras e atalhos. Use S para olhar abaixo de bordas e identificar um possível caminho oculto. Nem toda queda é segura: alguns abismos são perigos reais.
 
@@ -167,7 +167,7 @@ Cada protagonista possui experiência individual e pode avançar até o nível 2
 
 O ouro, os consumíveis e os materiais são compartilhados pelo grupo. Equipamentos e aprimoramentos pertencem a cada herói.
 
-### Inventário (I)
+### Inventário e ficha de personagem (I)
 
 O inventário pode ser acessado durante a fase, no mapa, nos acampamentos e nas localidades. Ele mostra a ficha corporal do personagem, os itens equipados, as peças guardadas, a bolsa geral e a comparação dos atributos.
 
@@ -177,6 +177,7 @@ O inventário pode ser acessado durante a fase, no mapa, nos acampamentos e nas 
 | W / S ou ↑ / ↓ | Selecionar equipamento |
 | Enter / Espaço | Equipar ou retirar, quando permitido |
 | Tab | Alternar entre equipamento e baú geral |
+| T | Consultar técnicas ativas, passivas e apoios do herói |
 | K | Acessar a oficina quando disponível |
 | J | Consultar documentos no diário |
 | I / Esc | Fechar inventário |
@@ -187,7 +188,7 @@ Itens guardados não são perdidos quando outro equipamento é utilizado. As arm
 
 ## Vilas, comércio e oficina
 
-Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis (H junto à porta) têm interiores de memória, oficinas, despensas e casas de pesca ou vigília, conforme o lugar. Use R junto ao morador para conversar ou junto ao caderno para ler e registrar o acervo no Diário.
+Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis (H junto à porta) têm interiores de memória, oficinas, despensas e casas de pesca ou vigília, conforme o lugar. Use R junto ao morador para conversar ou junto ao caderno para abrir diretamente seu conteúdo; a leitura é independente da conversa e pode ser consultada no Diário.
 
 ### Comércio (O)
 
@@ -236,7 +237,7 @@ Os mapas ficam em uma página própria; pressione G ou clique na aba corresponde
 
 A conversa inicial ensina os comandos básicos dentro da história; as falas de campo explicam por que os moradores precisam de ajuda e como suas tarefas se encaixam na crise. Textos mais longos são divididos em páginas legíveis com Enter/Espaço, sem perder conteúdo.
 
-As conversas oferecem assuntos contextualizados e permitem escolher mais de uma resposta antes do encerramento. O jogo memoriza o que já foi discutido e prioriza novidades em reencontros. Os membros pertinentes das jornadas pessoais participam do diálogo mesmo quando outro protagonista é o líder.
+As conversas oferecem assuntos contextualizados e permitem escolher mais de uma resposta antes do encerramento. O jogo memoriza o que já foi discutido e prioriza novidades em reencontros. Os membros pertinentes das jornadas pessoais participam do diálogo mesmo quando outro protagonista é o líder. Companheiros recrutados podem comentar assuntos pertinentes; perguntas sobre pessoas, deuses e tradições surgem quando mencionados no contexto, sem revelar assuntos futuros.
 
 Ao encontrar documentos narrativos relevantes, a leitura abre automaticamente e pausa a ação. Enter, Espaço ou Esc devolve o controle ao jogo. O texto recuperado permanece no Diário para consulta posterior.
 

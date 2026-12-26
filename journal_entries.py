@@ -45,6 +45,8 @@ def entries(c):
             out.append(Entry("Principal",node.stage_id,main_objective(node.stage_id),STAGE_BY_ID[node.stage_id].name,"complete" if key in c.completed else "active",kind="stage"))
     from narrative import journal
     out.extend(journal(c))
+    from devotion import journal as devotion_journal
+    out.extend(devotion_journal(c))
     for st in sorted(j.accepted):
         q=QUESTS[st]
         lines=[NPC_NAMES[q.npc]]+[("Concluído: " if event in j.facts[st] else "Pendente: ")+label for event,label in q.objectives]
@@ -83,6 +85,10 @@ def entries(c):
             from house_culture import journal_record
             record=journal_record(event)
             if record:out.append(Entry("Lore",sid,*record))
+            if event.startswith("lore:topic:"):
+                from lore_questions import BY_ID
+                topic=BY_ID.get(event.removeprefix("lore:topic:"))
+                if topic:out.append(Entry("Lore",sid,*topic))
             if event.startswith("testimony:") and event.count(":")==2:
                 from narrative import CONTEXT
                 _,npc,index=event.split(":")
