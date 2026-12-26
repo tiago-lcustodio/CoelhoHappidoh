@@ -75,14 +75,14 @@ def dialogue(c,site,npc,hero,base):
     status=q.status(c)
     if status=="open":
         from discoveries import BY_CONTACT
-        extra=(Line(npc.key,q.briefing),Line(hero,"Vou procurar e retornar aqui."))
+        extra=(Line(npc.key,q.briefing),Line(hero,"Está combinado. Quando encontrar o que você procura, volto aqui para conversarmos com calma."))
         # A pista antiga da câmara narrativa continua sendo a última fala.
         lines=(*base.lines[:-1],*extra,base.lines[-1]) if (site.id,npc.key) in BY_CONTACT else (*base.lines,*extra)
         return Scene(f"personal:{q.id}:accept",site.name,q.title,lines)
     if status=="ready":
         return Scene(f"personal:{q.id}:turnin",site.name,q.title,
-                     (Line(hero,f"Encontrei: {q.token}."),Line(npc.key,"Você trouxe algo útil para a comunidade. Aceite este reconhecimento."),Line(hero,q.reflection)))
-    return Scene(f"personal:{q.id}:reminder",site.name,q.title,(Line(npc.key,q.briefing),Line(hero,"Vou voltar com o objeto.")))
+                     (Line(hero,f"Encontrei: {q.token}."),Line(npc.key,"Ah, conseguiu mesmo! Isso nos ajuda a compreender o que aconteceu. Quero que leve esta recompensa pelo trabalho, não só pelas notícias que trouxe."),Line(hero,q.reflection)))
+    return Scene(f"personal:{q.id}:reminder",site.name,q.title,(Line(npc.key,q.briefing),Line(hero,"Ainda estou procurando. Assim que encontrar, volto aqui.")))
 
 def finish_dialogue(c,site,npc,hero,scene):
     q=contact(c,site,npc,hero)

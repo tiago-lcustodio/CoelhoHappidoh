@@ -70,12 +70,12 @@ def dialogue(c,site,resident,hero):
     if not q:return None
     status=q.status(c)
     if (site.id,resident.key)==(q.destination,q.dest_npc):
-        step="deliver";line="Recebi a mensagem. Leve de volta minha confirmação."
+        step="deliver";line="Que bom que você conseguiu chegar até aqui. Vou confirmar que a mensagem foi recebida; pode levar a resposta de volta?"
     elif status=="open":step="accept";line=q.brief
-    elif status=="ready":step="complete";line="Obrigado por concluir o pedido. Aceite esta recompensa."
+    elif status=="ready":step="complete";line="Você conseguiu! Estávamos esperando por essa notícia. Quero lhe agradecer pelo tempo e pelo risco que correu."
     else:step="reminder";line=q.brief
     return Scene(f"side:{q.id}:{step}",site.name,"Missão secundária • "+q.title,
-                 (Line(resident.key,line),Line(hero,"Vou cuidar disso." if step in ("accept","reminder") else "Até a próxima.")))
+                 (Line(resident.key,line),Line(hero,"Certo, vou registrar o pedido no diário e volto quando tiver notícias." if step in ("accept","reminder") else "Fico contente de ter ajudado. Cuide-se.")))
 
 def finish(c,site,resident,hero,scene):
     if not scene.id.startswith("side:"):return None

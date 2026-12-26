@@ -372,6 +372,8 @@ def build_level(stage_id, seed=None, legacy=False, classic=False):
         resize_patrols(level)
     from field_documents import install as install_documents
     install_documents(level)
+    from ambient_story import install as install_story_props
+    install_story_props(level)
     return level
 
 

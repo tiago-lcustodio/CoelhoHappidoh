@@ -705,3 +705,9 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 ### 0.90.1 — primeiro fix de homologação
 - Conversas com memória de assuntos, múltiplas escolhas e encerramento explícito; sem diálogo do herói consigo mesmo.
 - Comércio em duas colunas, venda segura de peças guardadas e recompra de achados únicos; persistência compatível com 0.90.0.
+
+
+### 0.90.2 — segundo fix de homologação
+- Falas de campo contextualizadas, diálogos mais naturais, tutorial inicial e paginação.
+- Sinalização e pequenas reservas junto aos caminhos e galerias reais, sem alterar a planta aprovada.
+- Pendente para 1.0: investigar a falha de acesso a passagens secretas dependente da semente procedural, já observada antes da 0.90.2; homologar a campanha e as rotas opcionais.

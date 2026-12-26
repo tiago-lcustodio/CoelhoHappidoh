@@ -1,5 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.1)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.2)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.2 — Homologação: vozes de Virtude e narrativa ambiental
+- Abertura contextual própria nas 30 fases, diálogos ampliados com os contatos e respostas dos heróis segundo seus papéis. Memória das escolhas anteriores preservada.
+- Tutorial inicial integrado à conversa; falas extensas paginadas automaticamente, sem reduzir a fonte ou sobrepor opções.
+- Placas com nomes do atlas, postes de orientação e pequenas reservas com caixas, mantas e lanternas nas superfícies e galerias existentes. Decoração sem colisão, sem alterar sementes, caminhos, recompensas ou visibilidade de destinos secretos.
+- O conteúdo é adaptação original de gameplay, conforme LORE.md. A homologação jogada continua necessária.
 
 ## v0.90.1 — Homologação: conversas e comércio
 - Assuntos contextualizados, memória persistente de perguntas e respostas, múltiplas perguntas por encontro e opção explícita de encerramento. Reencontros sem novidades não repetem a conversa; reflexões solitárias não geram autoentrevista.

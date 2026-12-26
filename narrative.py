@@ -108,13 +108,16 @@ def choices(scene,hero,stage,c=None):
     if npc is None:npc=next((l.speaker for l in reversed(scene.lines) if l.speaker!=hero),None)
     if npc is None:return None
     opts=[]
-    def add(label,reply,idx=-1):
-        if reply and (c is None or not heard(c,npc,reply)):
-            opts.append(Choice(label,reply,memory_key(npc,reply),"talk",idx))
+    def add(label,reply,idx=-1,shown=None):
+        if reply and (c is None or (not heard(c,npc,reply) and not heard(c,npc,shown or reply))):
+            opts.append(Choice(label,shown or reply,memory_key(npc,reply),"talk",idx))
     if npc in CHARACTERS:
         for q,a in COMPANION_TOPICS[npc]:add(q,a)
     elif npc in CONTEXT:
-        for idx,(q,a) in enumerate(zip(TOPICS[npc],CONTEXT[npc])):add(q,a,idx)
+        from human_dialogue import TOPIC_VOICES
+        for idx,(q,a) in enumerate(zip(TOPICS[npc],CONTEXT[npc])):
+            question,spoken=TOPIC_VOICES[npc][idx]
+            add(question,a,idx,spoken)
         add(*EXTRA_TOPICS[npc])
     elif npc.startswith("merchant"):
         for q,a in MERCHANT_TOPICS.get(npc,(("O que procura neste entreposto?","Compro os materiais úteis a esta região e ofereço as peças disponíveis."),)):add(q,a)
@@ -124,10 +127,10 @@ def choices(scene,hero,stage,c=None):
     if scene.id.startswith("field:"):
         from quests import QUESTS
         q=QUESTS[stage]
-        add("Quais são os objetivos da missão?","Prioridades: "+"; ".join(label for _,label in q.objectives)+".")
+        add("O que você precisa que eu faça primeiro?","Prioridades: "+"; ".join(label for _,label in q.objectives)+".",shown=q.briefing+" Se ficar em dúvida, abra J: os passos que faltam estarão ali.")
         for title,body in q.records:add("O que sabe sobre "+title.lower()+"?",body)
     elif scene.id.startswith(("personal:","side:","arc:","lead:")):
-        add("Como posso acompanhar essa tarefa?","Anote os objetivos no Diário e volte ao contato quando os passos estiverem concluídos.")
+        add("Onde posso consultar o que combinamos?","Anote os objetivos no Diário e volte ao contato quando os passos estiverem concluídos.",shown="Guarde nosso combinado no diário (J). Assim, se precisar cuidar de outra coisa no caminho, não terá de voltar só para perguntar de novo. Quando terminar, venha me contar.")
     # O contexto regional é uma fonte finita, com informações diferentes por fase.
     if npc in CHARACTERS and scene.id.startswith("group:"):
         from quests import QUESTS
@@ -158,7 +161,7 @@ def group_scene(c,hero,stage,other=None):
     if not others:return None
     from quests import QUESTS
     title,body=QUESTS[stage].records[0]
-    lines=[Line(hero,"Sobre "+STAGE_BY_ID[stage].name+": o que já conseguimos confirmar?")]
+    lines=[Line(hero,"Antes de seguirmos, queria ouvir vocês sobre "+STAGE_BY_ID[stage].name+". O que acham do que vimos até aqui?")]
     for h in others:
         lines.append(Line(h,body if h==others[0] else COMPANION_TOPICS[h][0][1]))
     return Scene("group:"+str(stage)+":"+str(other or "all"),"À volta da mesa","Conversa do grupo",tuple(lines))

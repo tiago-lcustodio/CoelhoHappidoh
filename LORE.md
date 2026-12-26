@@ -88,3 +88,8 @@ de lore pós-1.0. Os diálogos, cartas e ordens são textos originais, inspirado
 no conflito de circulação de 786 e não citações de documentos históricos.
 As escolhas mudam respostas e informações locais, não o cânone da crise.
 Não foi realizada uma revisão integral da Wikia nesta entrega.
+
+Na v0.90.2, as 30 aberturas de campo, falas ampliadas e placas/abrigos
+ambientes dão contexto material às referências já documentadas. Os objetos
+e os diálogos são ficção de gameplay; não acrescentam fatos canônicos
+confirmados. As placas usam os nomes existentes do atlas.
