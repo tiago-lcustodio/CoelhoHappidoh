@@ -65,7 +65,7 @@ class DialogueView:
             pygame.draw.rect(screen, (40, 50, 54) if active else (26, 34, 39), rect, border_radius=12)
             pygame.draw.rect(screen, GOLD if active else (75, 80, 78), rect, 2, border_radius=12)
             from portrait_view import bust
-            h=rect.h-24;w=min(rect.w-16,round(h*.83))
+            h=rect.h-24;w=min(rect.w-16,h)
             sprite=bust(cast.get(actor,actor),(max(16,w),h))
             if sprite is None:sprite=self.watchman
             if not active:

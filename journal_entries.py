@@ -16,6 +16,7 @@ class Entry:
     status:str="known"
     hero:str=""
     kind:str=""
+    source:str=""
     @property
     def identity(self):
         return [self.category,self.stage,self.title,self.hero]
@@ -81,7 +82,9 @@ def entries(c):
             from field_documents import regional
             doc=regional(sid)
             out.append(Entry("Lore",sid,doc.title,doc.text))
-        if any(e.startswith("chest:") and e.endswith(":map") for e in claims):out.append(Entry("Mapas",sid,"Mapa da região","Traçado recuperado em um baú.",kind="map"))
+        from field_documents import map_title
+        for event in sorted(e for e in claims if e.endswith((":map",":chart"))):
+            out.append(Entry("Mapas",sid,map_title(event),"Croqui de passagem" if event.endswith(":chart") else "Traçado recuperado durante a exploração.",kind="map",source=event))
         for event in sorted(claims):
             from house_culture import journal_record
             record=journal_record(event)

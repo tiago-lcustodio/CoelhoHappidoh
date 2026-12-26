@@ -257,8 +257,17 @@ def damage(level,p,sounds):
     return any(t.active and t.damage and t.danger.colliderect(p.rect) and p.take_damage(t.damage,sounds,t.rect.centerx,blockable=False) for t in level.get("terrain_challenges",()))
 
 @lru_cache(maxsize=2)
-def warning_label():
-    return pygame.font.SysFont("georgia",13,bold=True).render("ABISMO",True,(255,215,123))
+def warning_label(text="QUEDA"):
+    return pygame.font.SysFont("georgia",13,bold=True).render(text,True,(255,215,123))
+
+def pit_has_landing(level,pit):
+    shaft=pygame.Rect(pit.left,pit.top-230,pit.width,pit.height+230)
+    return any(shaft.colliderect(r) for r in level.get("platforms",())) or any(
+        shaft.colliderect(m.rect) for m in (*level.get("moving_plats",()),*level.get("crumble_plats",())))
+
+def validate_pits(level):
+    # Uma plataforma adicionada depois da geração inicial não pode ser letal.
+    level["fatal_pits"]=[p for p in level.get("fatal_pits",()) if not pit_has_landing(level,p)]
 
 def draw(surf,level,cam_x,cam_y):
     ox,oy=round(cam_x),round(cam_y);d=pygame.draw;view=surf.get_rect().inflate(100,100)
@@ -269,9 +278,11 @@ def draw(surf,level,cam_x,cam_y):
                 bank=next((g for g in level["ground"] if g.left<=world_x<g.right),None)
                 a=world_x-ox;by=bank.top-oy if bank is not None else y
                 d.line(surf,(100,67,42),(a,by),(a,by-45),5)
+                label=warning_label("QUEDA")
                 d.rect(surf,(80,46,35),(a-28,by-51,56,20),border_radius=3)
-                surf.blit(warning_label(),(a-warning_label().get_width()//2,by-49))
-                d.polygon(surf,(232,168,73),[(a-8,by-29),(a+8,by-29),(a,by-17)])
+                surf.blit(label,(a-label.get_width()//2,by-49))
+                direction=1 if world_x<pit.centerx else -1
+                d.polygon(surf,(232,168,73),[(a-direction*5,by-27),(a-direction*5,by-15),(a+direction*10,by-21)])
     for t in level.get("terrain_challenges",()):
         r=t.rect.move(-ox,-oy)
         if not view.colliderect(r):continue

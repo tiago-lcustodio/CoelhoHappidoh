@@ -61,12 +61,12 @@ class AssetTests(unittest.TestCase):
                     else:
                         right = a.enemy(cid,1,0,state,t)
                         left = a.enemy(cid,-1,0,state,t)
-                    self.assertEqual(right.get_size(),rig.size)
+                    self.assertEqual(right.get_size(),(rig.size[0],round(rig.size[1]*1.32)) if cid=="liana" else rig.size)
                     self.assertGreater(right.get_bounding_rect().height,20)
                     self.assertEqual(pygame.image.tostring(left,"RGBA"),
                                      pygame.image.tostring(pygame.transform.flip(right,True,False),"RGBA"))
             if kind == "hero":
-                self.assertEqual(a.hero_ground_y(cid),102)
+                self.assertEqual(a.hero_ground_y(cid),round(102*1.32) if cid=="liana" else 102)
                 self.assertNotEqual(pygame.image.tostring(a.hero(cid,state="idle"),"RGBA"),
                                     pygame.image.tostring(a.hero(cid,state="idle_front"),"RGBA"))
                 self.assertEqual(a.portrait(cid).get_size(),(52,52))

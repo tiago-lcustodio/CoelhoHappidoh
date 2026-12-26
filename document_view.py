@@ -30,4 +30,4 @@ def draw(screen,doc):
     for line in lines:
         if not line:y+=10;continue
         screen.blit(body.render(line,True,WHITE),(190,y));y+=step
-    screen.blit(small.render("ENTER / Espaço / ESC • Continuar viagem  |  J • consultar depois",True,GOLD),(190,618))
+    screen.blit(small.render("ENTER • Continuar viagem  |  J • consultar depois",True,GOLD),(190,618))

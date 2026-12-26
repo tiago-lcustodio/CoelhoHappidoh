@@ -1,5 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.12)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.13)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.13 — Inventário, cartografia e arte de Virtude
+
+- Aba **Reserva** no inventário (R), com armas/equipamentos guardados e seus preços; comércio prioriza as peças livres. Venda de equipamento ativo exige confirmação explícita e remove os bônus; achados únicos podem ser recuperados no comércio.
+- Mapas e croquis registrados por origem, inclusive múltiplos na mesma fase, com trecho de terreno destacado quando a localização é conhecida. Saves anteriores continuam usando os eventos já gravados.
+- HUD mostra os segundos restantes e a barra de recarga do kit de curativos; leituras automáticas avançam somente com Enter.
+- Aviso de queda aponta para o vão e é retirado quando existe plataforma no percurso; embarcações de artilharia usam a linha d'água dos demais barcos.
+- Retratos preservam a composição sem novos recortes. Liana tem silhueta mais alta e traços élficos; civis nogards recebem trajes, cristas, cabelos e morfologias individualizadas, aproximados aos retratos; combatentes compartilham a anatomia revisada.
+- A variedade de morfologias oleakes entra nos registros de lore e no Compêndio, após descoberta.
 
 ## v0.90.12 — Identidades regionais e recrutamentos
 - Elenco individual por fase, povoado, residência e contato civil nogard; nomes, retratos, sprites, Diário e Compêndio coerentes com o lugar. Reencontros justificáveis nas regiões próximas preservados.

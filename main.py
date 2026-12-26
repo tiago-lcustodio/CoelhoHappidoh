@@ -661,9 +661,13 @@ class Game:
             if any(kind=="lore" for kind,_ in chest.loot):
                 from field_documents import regional
                 self.queue_document(regional(stage))
-            elif any(kind=="chart" for kind,_ in chest.loot):
-                from field_documents import Document
-                self.queue_document(Document("Croqui","Croqui do abrigo","O caminho termina num abrigo selado. A chave está guardada em uma galeria da região. Consulte o Diário ao voltar."))
+            if any(kind in ("map","chart") for kind,_ in chest.loot):
+                from field_documents import Document,map_title
+                for kind,_ in chest.loot:
+                    if kind in ("map","chart"):
+                        self.queue_document(Document("Croqui" if kind=="chart" else "Mapa",map_title(chest.id+":"+kind),
+                            "O caminho termina num abrigo selado. A chave está guardada em uma galeria da região. Consulte J > Mapas." if kind=="chart" else
+                            "Este traçado registra uma seção da região. Consulte J > Mapas para ver este achado e os demais mapas recuperados."))
             self.save_campaign()
         self.quest_notice = message
         self.quest_notice_timer = 4.5
@@ -878,9 +882,10 @@ class Game:
             elif kind=="dispatch":
                 from field_documents import dispatch
                 self.queue_document(dispatch(self.level["stage_id"]))
-            elif kind=="chart":
-                from field_documents import Document
-                self.queue_document(Document("Croqui","Caminho do abrigo","As marcas indicam uma chave guardada nas galerias. Procure o abrigo trancado nesta região. O desenho ficará disponível no Diário."))
+            elif kind in ("chart","map"):
+                from field_documents import Document,map_title
+                self.queue_document(Document("Croqui" if kind=="chart" else "Mapa",map_title(event if event.endswith(":"+kind) else event+":"+kind),
+                    "Traçado registrado no Diário. Consulte J > Mapas para folhear os achados da região."))
             if kind=="key":
                 from journal_entries import key_name
                 name=key_name(event)
@@ -892,7 +897,7 @@ class Game:
             return False
         p = self.player
         if p.supply_cd[kind]>0:
-            p._notice("Provisão em recarga");return False
+            p._notice(f"Recarga: {p.supply_cd[kind]:.1f}s restantes");return False
         attr = CONSUMABLES[kind][0]
         amount = self.campaign.inventory.use(kind, getattr(p,attr),getattr(p,"max_"+attr))
         if amount:
@@ -1112,13 +1117,14 @@ class Game:
         party=self.campaign.story.party
         if kind.startswith("gear:"):
             key=kind[5:]
-            if inv.gear_sale_status(hero,key)!="Guardado":
-                self.shop_confirm=None;self.shop_message="Retire o equipamento no inventário (I) antes de vender.";return
+            status=inv.gear_sale_status(hero,key)
+            if status not in ("Guardado","Equipado"):
+                self.shop_confirm=None;self.shop_message="Equipamento indisponível.";return
             if self.shop_confirm!=(hero,key):
                 self.shop_confirm=(hero,key)
-                self.shop_message="Confirmar venda? Pressione ENTER ou clique no mesmo artigo novamente."
+                self.shop_message=("Em uso: vender remove seus bônus! " if status=="Equipado" else "Vender peça guardada? ")+"ENTER ou clique novamente para confirmar."
                 return
-            ok,self.shop_message=inv.sell_equipment(hero,key,party)
+            ok,self.shop_message=inv.sell_equipment(hero,key,party,release=True)
         elif kind.startswith("buyback:"):
             ok,self.shop_message=inv.buyback(hero,kind[8:],party)
         else:
@@ -1129,6 +1135,8 @@ class Game:
             else:ok,self.shop_message=inv.buy(kind,hero,party,price)
         self.shop_confirm=None
         if ok:
+            if getattr(self,"player",None) and self.player.char_id==hero:
+                self.player.refresh_equipment(inv.stat_bonuses(hero),inv.loadout(hero))
             self.sounds.play("pickup")
             self.save_campaign()
             self.refresh_shop()
@@ -1385,8 +1393,7 @@ class Game:
                     if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
                         self.close_summary()
                 elif self.state=="DOCUMENT":
-                    if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_SPACE):self.close_document()
-                    elif ev.key==pygame.K_j:self.open_journal()
+                    if ev.key in (pygame.K_RETURN,pygame.K_KP_ENTER):self.close_document()
                 elif self.state == "JOURNAL":
                     if ev.key==pygame.K_ESCAPE and self.journal_view.dropdown:self.journal_view.dropdown=None
                     elif ev.key in (pygame.K_ESCAPE,pygame.K_j):self.state=self.journal_return
@@ -1532,10 +1539,11 @@ class Game:
                     elif ev.key==pygame.K_j:
                         self.open_journal();self.journal_view.category=5
                     elif ev.key==pygame.K_k:self.open_forge()
-                    elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest;self.loadout_skills=False
-                    elif ev.key==pygame.K_t:self.loadout_skills=not self.loadout_skills;self.loadout_chest=False
-                    elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest and not self.loadout_skills:self.loadout_idx=(self.loadout_idx-1)%len(options)
-                    elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest and not self.loadout_skills:self.loadout_idx=(self.loadout_idx+1)%len(options)
+                    elif ev.key==pygame.K_TAB:self.loadout_chest=not self.loadout_chest;self.loadout_skills=False;self.loadout_reserve=False;self.loadout_idx=0
+                    elif ev.key==pygame.K_t:self.loadout_skills=not self.loadout_skills;self.loadout_chest=False;self.loadout_reserve=False;self.loadout_idx=0
+                    elif ev.key==pygame.K_r:self.loadout_reserve=not self.loadout_reserve;self.loadout_chest=False;self.loadout_skills=False;self.loadout_idx=0
+                    elif ev.key in (pygame.K_UP,pygame.K_w) and not self.loadout_chest and not self.loadout_skills and options:self.loadout_idx=(self.loadout_idx-1)%len(options)
+                    elif ev.key in (pygame.K_DOWN,pygame.K_s) and not self.loadout_chest and not self.loadout_skills and options:self.loadout_idx=(self.loadout_idx+1)%len(options)
                     elif ev.key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
                         party=self.campaign.story.party
                         self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if ev.key in (pygame.K_LEFT,pygame.K_a) else 1))%len(party)]
@@ -1601,8 +1609,8 @@ class Game:
                         if r.collidepoint(ev.pos):self.select_dialogue_choice(i);break
                 elif self.dialogue_view.next_rect.collidepoint(ev.pos):self.advance_dialogue()
                 continue
-            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state=="DOCUMENT" and ev.button==1:
-                self.close_document();continue
+            elif ev.type == pygame.MOUSEBUTTONDOWN and self.state=="DOCUMENT":
+                continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and self.state == "SUMMARY" and ev.button==1:
                 if self.journey_view.back.collidepoint(ev.pos):
                     self.close_summary()
@@ -1856,7 +1864,7 @@ class Game:
         import island
         island.prepare(self.level,self.player)
         import siege
-        siege.update(self.level,self.player,dt,self.projectiles,self.sounds)
+        siege.update(self.level,self.player,dt,self.projectiles,self.sounds,self.cam_y+self.camera_look_y,HEIGHT)
         for mp in self.level["moving_plats"]:
             mp.update(dt)
         for cp in self.level["crumble_plats"]:
@@ -2393,6 +2401,11 @@ class Game:
         ):
             self.screen.blit(item_symbol(kind,23),(x,y))
             self.screen.blit(self.f_sm.render(value,True,WHITE),(x+24,y+3))
+        remaining=p.supply_cd["bandage"]
+        ratio=max(0.,min(1.,1-remaining/7.))
+        pygame.draw.rect(self.screen,(49,53,60),(307,123,145,7),border_radius=3)
+        if ratio:pygame.draw.rect(self.screen, GREEN if remaining<=0 else GOLD,(307,123,max(1,round(145*ratio)),7),border_radius=3)
+        self.screen.blit(self.f_sm.render(f"Kit: {remaining:.1f}s" if remaining>0 else "Kit: pronto" if inv.supplies["bandage"] else "Kit: vazio", True, GOLD if remaining>0 else GREEN if inv.supplies["bandage"] else WHITE),(307,131))
         self.screen.blit(self.f_sm.render(f"Pontos: {p.score}", True, WHITE), (310, 149))
         if inv.has_key(self.level["stage_id"]):
             self.screen.blit(item_symbol("key",24),(29,124))
@@ -2588,6 +2601,7 @@ class Game:
         self.loadout_idx=0
         self.loadout_chest=False
         self.loadout_skills=False
+        self.loadout_reserve=False
         self.loadout_notice=""
         if self.state in ("PLAY","CAMP"):self.player.attack_buffered=False
         self.state="LOADOUT"
@@ -2595,13 +2609,16 @@ class Game:
 
     def loadout_options(self):
         from equipment_view import options
-        return options(self.campaign.inventory,self.loadout_hero)
+        return options(self.campaign.inventory,self.loadout_hero,getattr(self,"loadout_reserve",False))
 
     def equip_loadout(self):
         if getattr(self,"loadout_skills",False):return
         from equipment_view import equip
         inv=self.campaign.inventory
-        equip(inv,self.loadout_hero,self.loadout_options()[self.loadout_idx])
+        rows=self.loadout_options()
+        if not rows:return
+        equip(inv,self.loadout_hero,rows[min(self.loadout_idx,len(rows)-1)])
+        self.loadout_idx=max(0,min(self.loadout_idx,len(self.loadout_options())-1))
         if self.loadout_return in ("PLAY","CAMP") and self.player.char_id==self.loadout_hero:
             self.player.refresh_equipment(inv.stat_bonuses(self.loadout_hero),inv.loadout(self.loadout_hero))
         self.save_campaign()
@@ -2616,9 +2633,10 @@ class Game:
             self.loadout_hero=party[(party.index(self.loadout_hero)+(-1 if action=="prev_hero" else 1))%len(party)]
             self.loadout_idx=0
         elif action=="forge":self.open_forge()
-        elif action in ("equipment","chest","skills"):
-            self.loadout_chest=action=="chest";self.loadout_skills=action=="skills"
+        elif action in ("equipment","chest","skills","reserve"):
+            self.loadout_chest=action=="chest";self.loadout_skills=action=="skills";self.loadout_reserve=action=="reserve";self.loadout_idx=0
         elif action=="slot":
+            self.loadout_reserve=False;rows=self.loadout_options()
             row=slot_row(self.campaign.inventory,self.loadout_hero,value)
             slot=row[0]
             self.loadout_idx=next((i for i,r in enumerate(rows) if r[:2]==row[:2]),next((i for i,r in enumerate(rows) if r[0]==slot),0))
@@ -2626,12 +2644,12 @@ class Game:
         elif not self.loadout_chest and not self.loadout_skills:
             if action=="row":self.loadout_idx=value
             elif action=="prev_page":self.loadout_idx=max(0,self.loadout_idx-PAGE_SIZE)
-            elif action=="next_page":self.loadout_idx=min(len(rows)-1,self.loadout_idx+PAGE_SIZE)
+            elif action=="next_page":self.loadout_idx=max(0,min(len(rows)-1,self.loadout_idx+PAGE_SIZE))
             elif action=="equip":self.equip_loadout()
 
     def draw_loadout(self):
         from equipment_view import draw
-        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest,self.loadout_notice,self.loadout_skills)
+        draw(self.screen,self.campaign,self.loadout_hero,self.loadout_idx,self.f_ui,self.f_sm,self.loadout_chest,self.loadout_notice,self.loadout_skills,getattr(self,"loadout_reserve",False))
 
     def open_forge(self):
         if self.loadout_return=="PLAY" and not in_camp(self.level,self.player):
