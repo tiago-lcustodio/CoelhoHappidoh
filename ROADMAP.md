@@ -752,3 +752,7 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 ### 0.90.8
 - Atlas regional aperfeiçoado com reinos adjacentes; compêndio descoberto durante a campanha, retratos e correções narrativas, inspeção do cenário, escala dos moradores e interiores de campo.
 - Homologar em várias sementes e saves: localização das casas, interação de porta/retorno, verbetes sem spoilers, legibilidade e estética dos retratos genéricos (ainda estilizados).
+
+### 0.90.9 — padronização artística dos retratos
+- Retratos originais para NPCs sem imagem oficial, cobrindo os contatos oleakes e nogards e o vigia inicial; inclusão de Néria. Preservadas todas as ilustrações oficiais da Wikia.
+- Homologar semelhança com sprites, diversidade e qualidade narrativa. Candidatos a futura incorporação à Wikia, sem alterar o cânone automaticamente.

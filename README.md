@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.8** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.9** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -236,6 +236,8 @@ O Compêndio de Virtude, na aba B do Diário, reúne personagens, bestiário, ge
 Os mapas ficam em uma página própria; pressione G ou clique na aba correspondente. Use ←/→ ou A/D para alternar entre os mapas descobertos.
 
 ### Conversas e documentos
+
+Os NPCs com diálogo têm retratos pictóricos próprios, incluindo os moradores oleakes e nogards. Os retratos oficiais de Virtude são preservados; os demais são ilustrações originais produzidas para o jogo, reutilizadas no Compêndio de Virtude quando aplicável. Os sprites de exploração permanecem independentes dessa arte.
 
 A conversa inicial ensina os comandos básicos dentro da história; as falas de campo explicam por que os moradores precisam de ajuda e como suas tarefas se encaixam na crise. Textos mais longos são divididos em páginas legíveis com Enter/Espaço, sem perder conteúdo.
 
