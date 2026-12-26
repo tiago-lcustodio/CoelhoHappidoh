@@ -247,6 +247,8 @@ class AssetManager:
                 result.blit(pygame.transform.smoothscale(crop,
                     ((right-x)//scale,(bottom-y)//scale)),(x//scale,y//scale))
             surf = result
+        if getattr(rig,"secret_actor",None)=="liana":
+            surf=pygame.transform.smoothscale(surf,(surf.get_width(),round(surf.get_height()*1.32)))
         return pygame.transform.flip(surf, True, False) if facing < 0 else surf
 
     def _cached_rig(self,cache,rig_name,facing,state,frame,rate,boss_stage=None,phenotype=None):
@@ -308,7 +310,7 @@ class AssetManager:
         _,name,_,state,frame=self._hero_key(char_id,facing,state,time_s,state_t)
         rig=self.rigs[name]
         _,grip,*_=pose(rig,state,frame/FRAME_RATE,bow_frame)
-        return facing*(grip[0]-rig.size[0]/2+5),grip[1]-rig.ground_y
+        return facing*(grip[0]-rig.size[0]/2+5),(grip[1]-rig.ground_y)*(1.32 if char_id=="liana" else 1.)
 
     def climb_hero(self,char_id,phase,facing=1,top_clearance=None):
         from climb_art import render
@@ -320,7 +322,10 @@ class AssetManager:
         # Cinco níveis de aproximação ao corrimão superior.
         cap=None if top_clearance is None or top_clearance>=42 else max(0,round(top_clearance/9)*9)
         key=("climb_rear",char_id,frame,size,cap)
-        def canonical():return self.hero_cache.get(key,lambda:render(char_id,frame/36,size,ground,cap))
+        def create():
+            sprite=render(char_id,frame/36,size,ground,cap)
+            return pygame.transform.smoothscale(sprite,(sprite.get_width(),round(sprite.get_height()*1.32))) if char_id=="liana" and rig else sprite
+        def canonical():return self.hero_cache.get(key,create)
         return self.hero_cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
     def scaled_hero(self, char_id, facing, state, time_s, size):
@@ -349,7 +354,8 @@ class AssetManager:
 
     def hero_ground_y(self, char_id):
         rig_name = self.actors.get("hero:"+char_id)
-        return (self.rigs[rig_name].ground_y or 90) if rig_name else 90
+        ground=(self.rigs[rig_name].ground_y or 90) if rig_name else 90
+        return round(ground*1.32) if char_id=="liana" and rig_name else ground
 
     def profile(self, char_id, size, closeup=False):
         """Retrato local do personagem, sem deformação; fallback para o sprite."""

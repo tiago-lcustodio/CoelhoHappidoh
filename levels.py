@@ -376,6 +376,8 @@ def build_level(stage_id, seed=None, legacy=False, classic=False):
     install_houses(level)
     from ambient_story import install as install_story_props
     install_story_props(level)
+    from challenges import validate_pits
+    validate_pits(level)
     return level
 
 

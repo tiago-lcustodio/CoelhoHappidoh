@@ -121,6 +121,8 @@ class Inventory:
         else:
             raise ValueError("Recompensa desconhecida")
         self._claimed.add((stage, event))
+        if kind in ("map","chart") and not event.endswith(":"+kind):
+            self._claimed.add((stage,event+":"+kind))
         return amount
 
     def buy(self, kind, hero, party, price=None):
@@ -189,9 +191,22 @@ class Inventory:
         if gear:return "Equipado" if enabled(self,hero,gear) else "Guardado"
         return "Indisponível"
 
-    def sell_equipment(self,hero,kind,party):
-        if hero not in party or self.gear_sale_status(hero,kind)!="Guardado":
+    def sell_equipment(self,hero,kind,party,*,release=False):
+        status=self.gear_sale_status(hero,kind)
+        if hero not in party or status not in ("Guardado","Equipado"):
+            return False,"Equipamento indisponível para venda."
+        if status=="Equipado" and not release:
             return False,"Retire o equipamento antes de vender."
+        if status=="Equipado":
+            # A venda confirmada remove o bônus e volta ao equipamento básico.
+            if kind in CATALOG:
+                self.equip_catalog(hero,CATALOG[kind].stat,None)
+            else:
+                from hero_gear import BY_ID
+                for slot in ("primary","secondary"):
+                    if any(k==slot+"_style" for k,_ in BY_ID[kind].profile):
+                        self.active.setdefault(hero,{})[slot]="base"
+                self.disabled_gear[hero].add(kind)
         price=self.gear_sale_price(hero,kind)
         rank=self.upgrades[hero].pop(kind,0)
         if kind in CATALOG:

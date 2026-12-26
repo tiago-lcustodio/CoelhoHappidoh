@@ -274,16 +274,30 @@ class JournalView:
             self.text(screen,"Nenhum mapa encontrado. Explore os baús e caminhos elevados.",44,155,self.body)
         else:
             self.map_index%=len(rows);r=rows[self.map_index]
-            self.text(screen,f"Fase {r.stage} • {STAGE_BY_ID[r.stage].name}   ({self.map_index+1}/{len(rows)})",44,132,self.body)
+            self.text(screen,f"Fase {r.stage} • {STAGE_BY_ID[r.stage].name}   ({self.map_index+1}/{len(rows)})",44,126,self.body)
+            self.text(screen,r.title,44,151,self.small,GOLD)
             panel=pygame.Rect(36,178,1208,432)
             pygame.draw.rect(screen,UI_BG,panel,border_radius=8);pygame.draw.rect(screen,UI_BORDER,panel,1,border_radius=8)
-            rects,doors,boxes,width=map_geometry(r.stage,c.seed_for_stage(r.stage),r.stage in c.legacy_stages)
-            lo=min(v[1] for v in rects);hi=max(v[1] for v in rects)
-            sx=(panel.w-60)/max(width,1);sy=min(.3,(panel.h-90)/max(1,hi-lo+100))
-            coords=lambda x,y:(panel.x+30+round(x*sx),panel.y+27+round((y-lo)*sy))
-            for x,y,w,h in rects:pygame.draw.rect(screen,(128,174,133),(*coords(x,y),max(1,round(w*sx)),4))
-            for x,y in doors:pygame.draw.circle(screen,(85,180,204),coords(x,y),4)
-            for x,y in boxes:pygame.draw.circle(screen,GOLD,coords(x,y),4)
+            rects,doors,boxes,width=map_geometry(r.stage,c.seed_for_stage(r.stage),r.stage in c.legacy_stages,r.source,r.stage in c.classic_stages)
+            focus=map_focus(r.stage,c.seed_for_stage(r.stage),r.stage in c.legacy_stages,r.source,r.stage in c.classic_stages)
+            left,right=0,width
+            if focus:
+                span=min(width,1800)
+                left=max(0,min(width-span,focus[0]-span//2));right=left+span
+            visible=[v for v in rects if v[0]+v[2]>left and v[0]<right] or rects
+            lo=min(v[1] for v in visible);hi=max(v[1] for v in visible)
+            sx=(panel.w-60)/max(right-left,1);sy=min(.36,(panel.h-90)/max(1,hi-lo+100))
+            coords=lambda x,y:(panel.x+30+round((x-left)*sx),panel.y+27+round((y-lo)*sy))
+            for x,y,w,h in visible:
+                a,b=max(x,left),min(x+w,right)
+                pygame.draw.rect(screen,(128,174,133),(*coords(a,y),max(1,round((b-a)*sx)),4))
+            for x,y in doors:
+                if left<=x<=right:pygame.draw.circle(screen,(85,180,204),coords(x,y),4)
+            for x,y in boxes:
+                if left<=x<=right:pygame.draw.circle(screen,GOLD,coords(x,y),4)
+            if focus:
+                pygame.draw.circle(screen,(238,218,145),coords(*focus),10,2)
+                self.text(screen,"Círculo: local referido pelo mapa",740,582,self.small,GOLD)
             self.text(screen,"Verde: terreno   Azul: passagem   Dourado: baú",56,582,self.small)
         self._button(screen,self.back,"ESC/J • Voltar")
         self._button(screen,self.prev_map,"< Anterior")
@@ -544,7 +558,7 @@ class JournalView:
         if site and inv.claimed(stage,f"site:{site.id}:reward:artifact"):
             self.text(screen,"Artefato singular • "+site.name,44,268,self.small,GOLD)
         if has("map"):
-            rects,doors,boxes,width=map_geometry(stage,c.seed_for_stage(stage),stage in c.legacy_stages)
+            rects,doors,boxes,width=map_geometry(stage,c.seed_for_stage(stage),stage in c.legacy_stages,classic=stage in c.classic_stages)
             low=min(y for _,y,_,_ in rects);high=max(y for _,y,_,_ in rects)
             panel=pygame.Rect(44,270,1190,290)
             pygame.draw.rect(screen,UI_BG,panel,border_radius=8)
@@ -592,9 +606,37 @@ class JournalView:
 
 
 @lru_cache(maxsize=6)
-def map_geometry(stage,seed,legacy):
-    from levels import build_level
-    level=build_level(stage,seed,legacy)
+def map_geometry(stage,seed,legacy,source="",classic=False):
+    level=map_level(stage,seed,legacy,source,classic)
     return (tuple(tuple(r) for r in level["platforms"]),
             tuple((o.x,o.feet) for o in (*level["portals"],*level.get("hatches",()))),
             tuple((o.x,o.feet) for o in level["chests"]),level["width"])
+
+
+@lru_cache(maxsize=32)
+def map_focus(stage,seed,legacy,source,classic=False):
+    """Mapa de um trecho realmente existente, sem inventar geometria."""
+    level=map_level(stage,seed,legacy,source,classic)
+    event=source.rsplit(":",1)[0]
+    if source.endswith(":chart"):
+        event="chest:surface"
+    chest=next((o for o in level["chests"] if o.id==event),None)
+    if chest:return chest.x,chest.feet
+    if source.endswith(":chart"):
+        found=next((o for o in level["chests"] if o.id==source.rsplit(":",1)[0]),None)
+        if found:return found.x,found.feet
+    pickup=next((p for p in level["pickups"] if p.xp_key==event),None)
+    if pickup:return pickup.rect.center
+    # Mapas de interiores não têm coordenadas na superfície; a carta
+    # continua no acervo com seu próprio nome e panorama da região.
+    return None
+
+
+def map_level(stage,seed,legacy,source,classic=False):
+    if source=="chest:depth:map":
+        from extra_exploration import build_depth
+        from exploration import Portal
+        from stage_catalog import STAGE_BY_ID
+        return build_depth(stage,Portal("depth",0,0,"Galeria profunda"),seed,STAGE_BY_ID[stage].theme)
+    from levels import build_level
+    return build_level(stage,seed,legacy,classic)

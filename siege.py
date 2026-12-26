@@ -16,7 +16,7 @@ class Battery:
     timer:float=0.
     target:int|None=None
     phase:str="idle"
-    def update(self,p,dt,shots,sounds):
+    def update(self,p,dt,shots,sounds,naval_y=None):
         if abs(p.rect.centerx-self.x)>620 or abs(p.rect.bottom-self.y)>125 or p.safe_camp:
             self.timer=0.;self.target=None;self.phase="idle"
             return
@@ -25,7 +25,8 @@ class Battery:
             self.target=max(self.x-155,min(self.x+155,p.rect.centerx))
             self.phase="warning";self.timer=0.
         elif self.phase=="warning" and self.timer>=1.1:
-            sx=self.x-(90 if self.naval else 130);sy=self.y-(147 if self.naval else 56)
+            sx=self.x-(90 if self.naval else 130)
+            sy=(naval_y if naval_y is not None else self.y-147) if self.naval else self.y-56
             tx=self.target;ty=self.y-43
             dist=math.hypot(tx-sx,ty-sy);v=7.0 if self.naval else 8.0
             shots.append(Projectile(sx,sy,(tx-sx)*v/dist,(ty-sy)*v/dist,self.damage,False,(240,161,82),dist/v/60+.6,9))
@@ -76,8 +77,12 @@ def install(level,theme,diff):
                 level["interior_zones"].append(pygame.Rect(g.x,g.top-760,g.w,760))
     # Baterias são colocadas apenas em corredores sem objetos e fora do acampamento.
 
-def update(level,p,dt,shots,sounds):
-    for b in level.get("batteries",()):b.update(p,dt,shots,sounds)
+def naval_waterline(stage,height):
+    return 385 if stage in (22,23) else height-258
+
+def update(level,p,dt,shots,sounds,cam_y=None,height=720):
+    muzzle_y=None if cam_y is None else cam_y+naval_waterline(level["stage_id"],height)-12
+    for b in level.get("batteries",()):b.update(p,dt,shots,sounds,muzzle_y)
 
 def draw_background(surf,level,cx,cy):
     d=pygame.draw;view=surf.get_rect()
@@ -122,17 +127,22 @@ def draw_background(surf,level,cx,cy):
     for b in level.get("batteries",()):
         x,y=b.x-round(cx),b.y-round(cy)
         if b.naval and -260<x<surf.get_width()+260:
-            vessel(surf,x-125,y-135,145,(87,78,72))
+            from world_art import COLORS,tone
+            stage=level["stage_id"];water=naval_waterline(stage,surf.get_height())
+            color=(81,81,96) if stage==23 else (104,99,89) if stage==22 else COLORS["ships"][3]
+            vessel(surf,x-125,water,145,color)
+            # Water wash hugs the hull; the cannon belongs to the deck.
+            for offset,width in ((-135,60),(-68,85),(-14,44)):
+                d.arc(surf,tone(color,26),(x+offset,water+8,width,9),0,math.pi,2)
+            d.line(surf,tone(color,-29),(x-101,water-17),(x-90,water-12),6)
+            if b.phase=="warning":d.circle(surf,(240,177,74),(x-90,water-12),5)
 
 def draw(surf,level,cx,cy):
     d=pygame.draw
     for b in level.get("batteries",()):
         x=b.x-round(cx);y=b.y-round(cy)
         if not -220<x<surf.get_width()+220:continue
-        if b.naval:
-            d.line(surf,(57,54,50),(x-100,y-151),(x-81,y-145),6)
-            if b.phase=="warning":d.circle(surf,(240,177,74),(x-81,y-145),5)
-        else:
+        if not b.naval:
             d.rect(surf,(83,76,66),(x-158,y-79,34,32),border_radius=4)
             d.line(surf,(158,132,86),(x-151,y-63),(x-111,y-55),7)
         if b.phase=="warning":

@@ -128,3 +128,15 @@ curandeira. Liana Meywood conserva a condição de ranger elfa de Thaelorien
 e a investigação das Guias Partidas, conforme a referência de 0.90.0.
 Os reencontros de Rima Vel e outros contatos nas imediações de suas
 comunidades são intencionais; as chaves de ofício continuam internas.
+
+### 0.90.13 — diversidade e representação visual
+Os oleakes apresentam um espectro de morfologias: indivíduos de focinho e
+pelagem marcantes e indivíduos de rosto mais humanoide, com orelhas longas.
+Trata-se da diversidade interna do mesmo povo, sem hierarquia de linhagens.
+A representação de Liana privilegia a silhueta élfica mais alta, a pele
+acobreada, o cabelo escuro com mecha branca e a cicatriz no lábio inferior.
+Nos nogards, feições humanoides com escamas, cristas ou chifres discretos
+coexistem com morfologias mais dracônicas. Civis e militares compartilham
+essa diversidade, sem associar sua natureza à afiliação militar.
+A heterogeneidade oleake foi incorporada por orientação autoral nesta
+entrega; as proporções e trajes específicos são interpretações de gameplay.

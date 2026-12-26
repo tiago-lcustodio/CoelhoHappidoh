@@ -71,6 +71,9 @@ def articles(c):
     def add(k,cat,title,body,portrait=""):out[k]=Article(cat,title,body,portrait)
     for h in c.story.party:
         add("person:"+h,"Personagens",CHARACTERS[h]["name"],"Integrante do grupo. Consulte a ficha (I) para conhecer suas técnicas e equipamentos.",h)
+    if "culture:oleakes" in seen or c.inventory.claimed(1,"document:book"):
+        add("morphology:oleakes","Povos e culturas","A diversidade dos oleakes",
+            "Entre os oleakes há uma ampla variedade de traços físicos. Alguns têm focinho, pelagem espessa e aspecto mais próximo de um coelho; outros apresentam rosto e proporções mais humanoides, conservando as orelhas longas. São variações do mesmo povo, não espécies ou castas distintas. A aparência não determina ofício, valor ou pertencimento às comunidades.")
     # Compatibilidade com campanhas anteriores: contatos e localidades já registrados.
     for sid in c.journal.accepted:
         seen.add("person:"+npc_cast.field(sid))

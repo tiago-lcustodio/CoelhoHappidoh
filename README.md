@@ -4,11 +4,20 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.12** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.13** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
 O jogo combina a velocidade de um plataforma de ação com exploração vertical, combate de classes distintas, equipamentos individuais, missões e descobertas narrativas. A campanha tem **30 fases principais, três protagonistas centrais da história, dois personagens secretos jogáveis e quatro expedições opcionais**, além de vilas, entrepostos, galerias e localidades escondidas.
+
+## v0.90.13 — Inventário, cartografia e arte de Virtude
+
+- Aba **Reserva** no inventário (R), com armas/equipamentos guardados e seus preços; comércio prioriza as peças livres. Venda de equipamento ativo exige confirmação explícita e remove os bônus; achados únicos podem ser recuperados no comércio.
+- Mapas e croquis registrados por origem, inclusive múltiplos na mesma fase, com trecho de terreno destacado quando a localização é conhecida. Saves anteriores continuam usando os eventos já gravados.
+- HUD mostra os segundos restantes e a barra de recarga do kit de curativos; leituras automáticas avançam somente com Enter.
+- Aviso de queda aponta para o vão e é retirado quando existe plataforma no percurso; embarcações de artilharia usam a linha d'água dos demais barcos.
+- Retratos preservam a composição sem novos recortes. Liana tem silhueta mais alta e traços élficos; civis nogards recebem trajes, cristas, cabelos e morfologias individualizadas, aproximados aos retratos; combatentes compartilham a anatomia revisada.
+- A variedade de morfologias oleakes entra nos registros de lore e no Compêndio, após descoberta.
 
 ## Índice
 

@@ -13,7 +13,7 @@ GREEN=(145,207,165);RED=(237,131,125);MUTED=(173,180,189)
 BACK=pygame.Rect(26,654,166,40)
 FORGE=pygame.Rect(205,654,243,40)
 PREV_HERO=pygame.Rect(32,104,34,38);NEXT_HERO=pygame.Rect(417,104,34,38)
-EQUIPMENT_TAB=pygame.Rect(482,104,134,37);SKILLS_TAB=pygame.Rect(620,104,137,37);CHEST_TAB=pygame.Rect(761,104,139,37)
+EQUIPMENT_TAB=pygame.Rect(482,104,114,37);RESERVE_TAB=pygame.Rect(600,104,99,37);SKILLS_TAB=pygame.Rect(703,104,91,37);CHEST_TAB=pygame.Rect(798,104,102,37)
 PREV_PAGE=pygame.Rect(482,603,92,32);NEXT_PAGE=pygame.Rect(808,603,92,32)
 ACTION=pygame.Rect(932,598,304,40)
 SLOT_RECTS={"primary":pygame.Rect(34,226,127,112),"secondary":pygame.Rect(322,226,127,112),"hp":pygame.Rect(34,350,127,112),"stamina":pygame.Rect(322,350,127,112)}
@@ -22,7 +22,7 @@ PAGE_SIZE=8
 def active_style(inv,hero,slot):
     return inv.active.get(hero,{}).get(slot,hero_gear.choices(inv,hero,slot)[-1][0])
 
-def options(inv,hero):
+def options(inv,hero,reserve=False):
     rows=[]
     for slot,stat,basic in (("primary","attack_dmg","weapon"),("secondary","secondary_mult","technique")):
         rows.append((stat,None,base_article(hero,basic)))
@@ -32,6 +32,7 @@ def options(inv,hero):
         if stat=="hp":rows.append((stat,None,base_article(hero,basic)))
         rows += [(stat,k,article_for(hero,k).name) for k in sorted(inv.owned_catalog(hero)) if CATALOG[k].stat==stat]
     rows += [("passive",g.id,g.name) for g in hero_gear.owned(inv,hero) if not g.profile]
+    if reserve:return [row for row in rows if row[1] and inv.gear_sale_status(hero,row[1])=="Guardado"]
     return rows
 
 def equip(inv,hero,row):
@@ -42,7 +43,7 @@ def equip(inv,hero,row):
         if item in inv.disabled_gear[hero]:inv.disabled_gear[hero].remove(item)
         else:inv.disabled_gear[hero].add(item)
         return True
-    if slot in ("hp","stamina") and item and inv.equipped_for(hero,slot)==item:item=None
+    if slot in ("hp","stamina","attack_dmg") and item and equipped(inv,hero,row):item=None
     if not inv.equip_catalog(hero,slot,item):return False
     if slot in ("attack_dmg","secondary_mult"):
         hero_gear.select(inv,hero,"primary" if slot=="attack_dmg" else "secondary","base")
@@ -126,7 +127,7 @@ def slot_font(owner):return pygame.font.SysFont("georgia",14)
 def row_rect(i):return pygame.Rect(482,153+i*54,418,50)
 
 def click_target(pos,index,count):
-    for key,rect in (("back",BACK),("forge",FORGE),("prev_hero",PREV_HERO),("next_hero",NEXT_HERO),("equipment",EQUIPMENT_TAB),("chest",CHEST_TAB),("skills",SKILLS_TAB),("prev_page",PREV_PAGE),("next_page",NEXT_PAGE),("equip",ACTION)):
+    for key,rect in (("back",BACK),("forge",FORGE),("prev_hero",PREV_HERO),("next_hero",NEXT_HERO),("equipment",EQUIPMENT_TAB),("reserve",RESERVE_TAB),("chest",CHEST_TAB),("skills",SKILLS_TAB),("prev_page",PREV_PAGE),("next_page",NEXT_PAGE),("equip",ACTION)):
         if rect.collidepoint(pos):return key,None
     for slot,rect in SLOT_RECTS.items():
         if rect.collidepoint(pos):return "slot",slot
@@ -137,7 +138,7 @@ def click_target(pos,index,count):
     return None,None
 
 def action_label(inv,hero,row):
-    if row[0] in ("passive","hp","stamina") and row[1] and equipped(inv,hero,row):return "Retirar [ENTER]"
+    if row[0] in ("passive","hp","stamina","attack_dmg") and row[1] and equipped(inv,hero,row):return "Retirar [ENTER]"
     if equipped(inv,hero,row):return "Já equipado"
     return "Equipar [ENTER]"
 
@@ -167,8 +168,8 @@ def skills_rows(inv,c,hero):
     rows.append(("Apoio ao grupo",spec.name,f"{spec.cost} stamina • {spec.cooldown:g}s • quando na reserva","Ativo"))
     return rows
 
-def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
-    inv=c.inventory;rows=options(inv,hero);index=max(0,min(index,len(rows)-1));selected=rows[index]
+def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False,reserve=False):
+    inv=c.inventory;rows=options(inv,hero,reserve);index=max(0,min(index,len(rows)-1));selected=rows[index] if rows else None
     screen.fill((20,26,34))
     def t(value,x,y,font=small,color=WHITE,width=None):
         value=str(value)
@@ -191,7 +192,7 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
         return y
 
     t("Inventário e ficha de personagem",28,24,head,GOLD)
-    t("A/D: herói  |  W/S: item  |  ENTER: equipar/retirar  |  TAB: baú  |  T: técnicas  |  J: diário  |  I/ESC: voltar",28,54)
+    t("A/D: herói  |  W/S: item  |  ENTER: equipar/retirar  |  R: reserva  |  TAB: baú  |  T: técnicas  |  J: diário  |  I/ESC: voltar",28,54)
     panel((24,90,436,552));panel((470,90,442,552));panel((922,90,326,552))
     button(PREV_HERO,"<");button(NEXT_HERO,">")
     portrait=make_portrait(hero,58);screen.blit(portrait,(80,101))
@@ -218,7 +219,7 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
         k=inv.equipped_for(hero,stat)
         if k and active_style(inv,hero,slot)!="base":t(f"{label}: +{CATALOG[k].bonus:g} ({article_for(hero,k).name})",34,590+i*21,color=MUTED,width=410)
 
-    button(EQUIPMENT_TAB,"Equipamentos",not chest and not skills);button(SKILLS_TAB,"Técnicas",skills);button(CHEST_TAB,"Baú geral",chest)
+    button(EQUIPMENT_TAB,"Equipamento",not chest and not skills and not reserve);button(RESERVE_TAB,"Reserva",reserve);button(SKILLS_TAB,"Técnicas",skills);button(CHEST_TAB,"Baú geral",chest)
     if skills:
         for i,(category,name,command,state) in enumerate(skills_rows(inv,c,hero)):
             y=151+i*66
@@ -237,6 +238,7 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
         count=sum(1 for h in c.story.party for row in options(inv,h) if row[1] and inv.gear_sale_status(h,row[1])=="Guardado")
         t(f"{count} peças guardadas à venda nos entrepostos.",484,610,color=MUTED,width=415)
     else:
+        if not rows:t("Nenhuma peça guardada para este herói.",490,171,color=MUTED,width=400)
         start=index//PAGE_SIZE*PAGE_SIZE
         for j,row in enumerate(rows[start:start+PAGE_SIZE]):
             rect=row_rect(j);state=row_state(inv,hero,row)
@@ -245,11 +247,12 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
             t(display_name(inv,hero,row),rect.x+49,rect.y+6,color=GOLD if start+j==index else WHITE,width=rect.w-58)
             t(row_category(row)+" • "+state,rect.x+49,rect.y+28,color=MUTED if state.startswith("Guardado") else GREEN,width=rect.w-58)
         button(PREV_PAGE,"<");button(NEXT_PAGE,">")
-        t(f"{index+1} de {len(rows)}",645,610,color=GOLD)
+        count=len(options(inv,hero,True))
+        t(f"{index+1 if rows else 0}/{len(rows)} • {count} na reserva",583,610,color=GOLD,width=216)
 
-    t("Atributos" if chest or skills else "Comparação",936,109,head,GOLD)
+    t("Atributos" if chest or skills or selected is None else "Comparação",936,109,head,GOLD)
     stats=inv.stats(hero,c.progress.stats(hero))
-    if chest or skills:
+    if chest or skills or selected is None:
         future=stats;t("Equipamento atual",936,153,color=MUTED)
     else:
         wrap(display_name(inv,hero,selected),936,147,298,GOLD)
@@ -260,12 +263,12 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False):
     for i,(attr,label) in enumerate(attrs):
         a,b=stats.get(attr,0),future.get(attr,0);y=222+i*29
         improved=(b<a if attr in lower else b>a)
-        t(label,936,y);t(f"{a:.2f}" if chest or skills else f"{a:.2f} > {b:.2f}",1091,y,color=(GREEN if improved else RED) if abs(a-b)>1e-7 else WHITE)
-    if not chest and not skills:button(ACTION,action_label(inv,hero,selected),not equipped(inv,hero,selected) or selected[0] in ("passive","hp","stamina"))
-    if not chest and not skills and selected[1]:
+        t(label,936,y);t(f"{a:.2f}" if chest or skills or selected is None else f"{a:.2f} > {b:.2f}",1091,y,color=(GREEN if improved else RED) if abs(a-b)>1e-7 else WHITE)
+    if not chest and not skills and selected:button(ACTION,action_label(inv,hero,selected),not equipped(inv,hero,selected) or selected[0] in ("passive","hp","stamina","attack_dmg"))
+    if not chest and not skills and selected and selected[1]:
         status=inv.gear_sale_status(hero,selected[1])
         price=inv.gear_sale_price(hero,selected[1])
-        label=f"Venda no entreposto: {price} moedas" if status=="Guardado" else "Retire antes de vender" if status=="Equipado" else "Não negociável"
+        label=f"Reserva: venda por {price} moedas" if status=="Guardado" else f"Em uso: venda remove bônus ({price})" if status=="Equipado" else "Não negociável"
         t(label,936,575,color=MUTED,width=300)
     button(BACK,"I/ESC • Voltar")
     button(FORGE,"K • Oficina")

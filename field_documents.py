@@ -23,11 +23,28 @@ def documents(stage):
     title,history,voice,practice,sign,witness=culture(stage)
     _,old_body,hint=TEXTS[stage-1]
     place=STAGE_BY_ID[stage].name
+    if stage==1:
+        history+="\n\nNem todos os oleakes têm o mesmo aspecto: há famílias de focinho e pelagem marcantes, outras de rosto mais humanoide, sempre com grande diversidade de orelhas e biotipos. Nenhuma dessas feições define a identidade ou os costumes de uma toca."
     return {
       "document:book":Document("Livro",title,history+"\n\n"+("Nota do viajante: "+hint if stage in (6,14,16,18,24) else "O registro foi preservado por moradores de "+place+".")+"\n\n"+("Exemplar levado durante a viagem de 786. Os costumes de cada família podem diferir dos descritos neste livro.")),
       "document:letter":Document("Carta","Carta de "+place,voice+("\n\n"+hint if stage in (6,14,16,18,24) else "\n\nCorrespondência recolhida em "+place+".")),
       "document:scroll":Document("Pergaminho","Notas de caminho • "+place,practice+("\n\n"+hint if stage in (6,14,16,18,24) else "")),
     }
+
+def map_title(event):
+    parts=event.split(":")
+    area=parts[1] if len(parts)>2 else parts[0]
+    label={"upper":"mirante","surface":"abrigo","gallery":"galeria","depth":"galeria profunda",
+           "rock":"passagem rochosa","sky":"rota elevada","extra":"rota secundária","cavern":"caverna",
+           "altitude":"patamares","site":"localidade"}.get(area,"rota explorada")
+    if parts[0]=="site":
+        from settlements import SITE_BY_ID
+        site=SITE_BY_ID.get(area)
+        if site:label=site.name
+    # Identificadores extras diferenciam vários baús na mesma categoria.
+    suffix=parts[2:-1] if area in ("rock","altitude","cavern","extra") else parts[1:-1] if parts[0] not in ("chest","site") else []
+    if suffix:label+=" • "+" / ".join(t.replace("_"," ") for t in suffix)
+    return ("Croqui do abrigo • " if parts[-1]=="chart" else "Mapa • ")+label
 
 def regional(stage):
     from culture import culture

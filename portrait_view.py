@@ -32,8 +32,13 @@ def bust(key,size):
     photo=pygame.image.load(str(path)).convert() if path.exists() else cast_photo(key)
     if photo is not None:
         pw,ph=photo.get_size()
-        crop_h=min(ph,round(pw*h/w));crop_w=min(pw,round(crop_h*w/h))
-        return pygame.transform.smoothscale(photo.subsurface(((pw-crop_w)//2,0,crop_w,crop_h)),size)
+        # Contain: atlas cells have several aspect ratios; never trim ears,
+        # hair or the sides of the face to force a dialogue aspect ratio.
+        ratio=min(w/pw,h/ph)
+        fitted=pygame.transform.smoothscale(photo,(max(1,round(pw*ratio)),max(1,round(ph*ratio))))
+        canvas=pygame.Surface(size);canvas.fill((29,38,43))
+        canvas.blit(fitted,fitted.get_rect(center=(w//2,h//2)))
+        return canvas
     if key in CHARACTERS:return get_assets().profile(key,size,closeup=True)
     if key=="vigia":
         source=pygame.image.load(str(path.parent.parent/"vigia.png")).convert_alpha()

@@ -38,7 +38,8 @@ class InventoryView:
     def refresh(self,c,hero,focus=0):
         inv=c.inventory
         self.buy_rows=tuple(k for k,_ in self.market.buys)+tuple("buyback:"+k for k in sorted(inv.sold_gear[hero]))
-        gear=sorted(inv.owned_catalog(hero))+[g.id for g in owned(inv,hero)]
+        gear=sorted((*inv.owned_catalog(hero),*(g.id for g in owned(inv,hero))),
+                    key=lambda k:(inv.gear_sale_status(hero,k)!="Guardado",k))
         self.sell_rows=tuple(k for k,_ in self.market.sells)+tuple("gear:"+k for k in gear if inv.gear_sale_price(hero,k) is not None)
         self.rows=self.buy_rows+self.sell_rows
         focus=max(0,min(focus,len(self.rows)-1))
@@ -87,7 +88,7 @@ class InventoryView:
             state=inv.gear_sale_status(hero,key)
             price=inv.gear_sale_price(hero,key)
             icon=equipment_icon(hero,key) if key in CATALOG else "armor" if any(k in ("hp","defense") for k,_ in item.bonuses) and not item.profile else "weapon" if item.profile else "charm"
-            return name,state+" • "+CHARACTERS[hero]["name"],icon,f"+{price} moedas" if state=="Guardado" else "Retire antes",GOLD if state=="Guardado" else MUTED
+            return name,("Reserva • venda direta" if state=="Guardado" else "Em uso • venda retira bônus"),icon,f"+{price} moedas",GOLD if state=="Guardado" else MUTED
         if kind=="trade":
             return "Relatos de exploração",f"Na bolsa: {inv.scrolls}","scroll",f"+{self.market.price(kind)} moedas",GOLD if inv.scrolls else MUTED
         if kind.startswith("sell:"):
@@ -145,7 +146,7 @@ class InventoryView:
                 pygame.draw.rect(screen,(44,54,63),rect,border_radius=5)
                 self.label(screen,label,(rect.x+13,rect.y+5),GOLD,self.small)
             self.label(screen,f"{start+1 if count else 0}–{min(start+PAGE,count)} de {count}",(x+207,577),MUTED,self.small)
-        self.label(screen,message or "Peças guardadas: venda com confirmação • Equipadas: retire em I • Técnicas não são vendáveis.",(42,620),GOLD,self.small,width=1190)
+        self.label(screen,message or "Reservas primeiro • Venda de peça em uso retira o bônus • Confirmação obrigatória • Técnicas não são vendáveis.",(42,620),GOLD,self.small,width=1190)
         pygame.draw.rect(screen,(44,54,63),self.back_rect,border_radius=7)
         self.label(screen,"ESC • Voltar",(56,660),GOLD)
         self.label(screen,"←/→ coluna   ↑/↓ item   A/D herói   ENTER negociar   |   Clique para selecionar/negociar",(220,661),WHITE,self.small)
