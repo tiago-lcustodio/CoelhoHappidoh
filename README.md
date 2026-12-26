@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.10** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.11** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -222,7 +222,7 @@ O Diário (J) mede o progresso narrativo e as descobertas, sem revelar missões 
 | Conteúdo | Finalidade |
 | --- | --- |
 | Principal | Missão global da campanha e objetivos individuais de cada fase; filtro Campanha mostra apenas o registro global |
-| Secundárias | Pedidos locais ou comunitários, resgates, investigações, entregas, mecanismos e expedições descobertas |
+| Secundárias | Pedidos locais ou comunitários, resgates, investigações, entregas, mecanismos, expedições descobertas e recrutamentos opcionais já iniciados |
 | Pessoais | Jornadas ligadas aos protagonistas e suas histórias individuais |
 | Pistas | Indícios de caminhos, chaves, localidades ou outras descobertas |
 | Lore | Testemunhos, livros, cartas, pergaminhos e registros encontrados |
@@ -232,6 +232,8 @@ O Diário (J) mede o progresso narrativo e as descobertas, sem revelar missões 
 Na página de registros, selecione os filtros de **tipo, fase, situação e herói** diretamente na interface. O teclado também permite selecionar categorias (1–7), fases (A/D ou setas), situação (F), herói (H) e registros (W/S ou setas verticais). Enter fixa uma missão compatível, permitindo acompanhar seus objetivos no HUD. Page Up/Page Down ou a roda do mouse percorrem textos extensos.
 
 O Compêndio de Virtude, na aba B do Diário, reúne personagens, bestiário, geografia, povos, devoções e história que o grupo descobriu. Conversas, documentos, inspeções, visitas e encontros acrescentam informações; verbetes desconhecidos não são listados.
+
+Missões de recrutamento descobertas aparecem em Secundárias, mostram o documento procurado e o local de retorno, e atualizam o estado ao obter o documento ou concluir o recrutamento. Não revelam personagens antes do encontro.
 
 Os mapas ficam em uma página própria; pressione G ou clique na aba correspondente. Use ←/→ ou A/D para alternar entre os mapas descobertos.
 
