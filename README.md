@@ -1,5 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.7)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.8)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.8 — Compêndio de Virtude e imersão
+- Atlas com Juu Daixo na encosta, Trogu na costa, Thaelorien, Sularien e Lombonia, tonalidades regionais suavizadas; marcadores jogáveis independentes.
+- Compêndio no Diário (B): personagens, fauna e inimigos, geografia, povos, religião e história desbloqueados por encontros, conversas e leituras. Sem mostrar verbetes futuros.
+- Retratos de Rima, Ima e Maelis da Wikia; enquadramento de busto comum, retratos genéricos derivados dos sprites. Corrigida primeira pessoa de Rima falando sobre Maelis.
+- Esculturas, reservas, marcas e objetos culturais inspecionáveis. Alturas de NPCs padronizadas entre exteriores e interiores. R na porta interna retorna à vila.
+- Casas ocasionais usam entradas já existentes com fachada, acervo e retorno à superfície. Portas receberam molduras de parede, sem nova colisão, loot ou rota. Homologar visualmente os interiores e o atlas.
 
 ## v0.90.7 — Atlas geográfico permanente
 - Florestas, clareiras, baixios, dunas, brejos, escarpas e recursos hídricos representados como regiões permanentes na arte do atlas de Oleakia e Nogard. O detalhe da ilha acompanha o mesmo estilo.

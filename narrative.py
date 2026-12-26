@@ -115,7 +115,7 @@ def choices(scene,hero,stage,c=None,spoken=()):
     context=" ".join(l.text for l in (*scene.lines,*spoken))
     if npc=="rima" and scene.id.startswith(("site:","field:")):context+=" Maelis Varen"
     # Prioridade às referências que acabaram de aparecer, sem repetir respostas.
-    for key,q,a in questions(context):
+    for key,q,a in questions(context,npc):
         if c is None or not any(c.inventory.claimed(s,"lore:topic:"+key) for s in range(1,31)):
             opts.append(Choice(q,a,"lore:topic:"+key))
     if npc in CHARACTERS:

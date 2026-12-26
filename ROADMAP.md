@@ -748,3 +748,7 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 ### 0.90.7 — atlas geográfico
 - Separada a geografia permanente da descoberta de destinos e rotas: arte regional enriquecida e detalhe interno de Nogard, sem mudar a cartografia de progressão.
 - Homologar a legibilidade dos marcadores durante a campanha. As duas expectativas de testes de diálogo da 0.90.6 foram atualizadas para considerar as novas falas e perguntas.
+
+### 0.90.8
+- Atlas regional aperfeiçoado com reinos adjacentes; compêndio descoberto durante a campanha, retratos e correções narrativas, inspeção do cenário, escala dos moradores e interiores de campo.
+- Homologar em várias sementes e saves: localização das casas, interação de porta/retorno, verbetes sem spoilers, legibilidade e estética dos retratos genéricos (ainda estilizados).

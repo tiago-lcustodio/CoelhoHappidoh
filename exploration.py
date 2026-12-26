@@ -321,7 +321,7 @@ def build_room(stage_id,portal,seed,theme):
         transition_steps=[],moving_plats=[],crumble_plats=[],hazards=[],props=[],enemies=[],
         pickups=items,npc=None,checkpoint=pygame.Rect(-200,0,0,0),checkpoint_active=False,
         goal=pygame.Rect(-200,0,0,0),spawn=(145,478),ladders=[],vines=[],
-        portals=[exit_portal],chests=room_chests(stage_id,portal,seed),room_id=portal.id,room_name=portal.name)
+        portals=[exit_portal],chests=room_chests(stage_id,portal,seed),room_id=portal.id,room_name=portal.name,field_house=portal.name.startswith("Casa "))
 
 
 @lru_cache(maxsize=1)
@@ -384,6 +384,9 @@ def draw_objects(surf,level,cam_x,cam_y):
     for door in (*level["portals"],*level.get("cavern_exits",())):
         x,y=door.x-ox,door.feet-oy
         if x<-50 or x>surf.get_width()+50:continue
+        from field_houses import draw_facade,is_house
+        from stage_catalog import STAGE_BY_ID
+        draw_facade(surf,x,y,STAGE_BY_ID[level["stage_id"]].theme,is_house(door))
         rect=pygame.Rect(x-30,y-82,60,82)
         d.rect(surf,(101,91,75),rect,border_radius=17)
         d.rect(surf,(37,31,30),rect.inflate(-12,-8),border_radius=14)
