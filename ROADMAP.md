@@ -756,3 +756,7 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 ### 0.90.9 — padronização artística dos retratos
 - Retratos originais para NPCs sem imagem oficial, cobrindo os contatos oleakes e nogards e o vigia inicial; inclusão de Néria. Preservadas todas as ilustrações oficiais da Wikia.
 - Homologar semelhança com sprites, diversidade e qualidade narrativa. Candidatos a futura incorporação à Wikia, sem alterar o cânone automaticamente.
+
+### 0.90.10 — identidade visual dos protagonistas
+- Cinco retratos pictóricos próprios do jogo, harmonizados com os NPCs e baseados nas referências de Virtude; nenhuma alteração nos sprites ou nas mecânicas.
+- Homologar fisionomias, enquadramentos (inclusive HUD) e coerência com o elenco antes da 1.0. Preservar a Wikia de origem e registrar a arte como contribuição candidata à sua expansão.
