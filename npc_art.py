@@ -2,6 +2,8 @@
 import pygame
 from functools import lru_cache
 import math
+import npc_cast
+from hashlib import sha256
 
 # pelagem clara, escura, traje, faixa; feições e acessórios por profissão
 PALETTES = {
@@ -23,9 +25,10 @@ PALETTES = {
     "refuge": ((187,152,110),(110,71,46),(103,89,77),(156,107,73)),
 }
 def npc_sprite(key,size,time_s=0.0,attentive=False):
-    if key.startswith("nogard_"):
+    role=npc_cast.role_of(key)
+    if role.startswith("nogard_"):
         from nogard_art import civil_sprite
-        return civil_sprite(key,tuple(size))
+        return civil_sprite(role,tuple(size),key if key!=role else "")
     # Desfasamento fixo por personagem, sem consumir RNG da fase.
     t=(max(0,time_s)+sum(map(ord,key))*.13)%12
     if attentive:
@@ -41,7 +44,14 @@ def npc_sprite(key,size,time_s=0.0,attentive=False):
 
 @lru_cache(maxsize=96)
 def _npc(key,size,gaze,gesture,blink,breath):
-    fur,dark,coat,accent=PALETTES[key]
+    role=npc_cast.role_of(key)
+    fur,dark,coat,accent=PALETTES[role]
+    digest=sha256(key.encode()).digest()
+    individual=npc_cast.person(key) if key!=role else None
+    if individual:
+        fur=dict(zip(npc_cast.FURS,((173,133,97),(167,164,155),(220,205,168),(155,96,66),(93,85,80),(194,162,129),(130,84,53),(153,138,125))))[individual.fur]
+        dark=tuple(round(v*.59) for v in fur)
+        coat=dict(zip(npc_cast.COATS,((75,99,69),(66,86,111),(139,101,61),(112,67,73),(58,105,101),(104,88,76))))[individual.coat]
     s=pygame.Surface((144,192),pygame.SRCALPHA)
     d=pygame.draw
     ink=(43,36,32)
@@ -68,14 +78,29 @@ def _npc(key,size,gaze,gesture,blink,breath):
     dx=gaze*5
     for x,y,w,h in ((43,7,22,66),(80,3,22,70)):
         x+=dx
+        if individual:
+            h-=digest[5 if x<72 else 6]%13
+            y+=digest[7]%5
         d.ellipse(s,ink,(x,y,w,h))
         d.ellipse(s,fur,(x+2,y+2,w-4,h-4))
         d.ellipse(s,(171,112,99),(x+7,y+8,w-14,h-25))
-        if key=="tima":d.ellipse(s,dark,(x+3,y+3,w-6,14))
+        if role=="tima":d.ellipse(s,dark,(x+3,y+3,w-6,14))
     d.ellipse(s,ink,(38+dx,48,68,64))
     d.ellipse(s,fur,(41+dx,51,62,57))
     d.ellipse(s,cream,(51+dx,83,42,22))
     d.polygon(s,dark,[(43+dx,63),(48+dx,54),(63+dx,50),(57+dx,60),(70+dx,53),(65+dx,65),(77+dx,57),(75+dx,63)])
+    if individual:
+        if individual.detail in ("wavy hair","long swept hair","small braid"):
+            d.ellipse(s,dark,(40+dx,52,18,36))
+            d.ellipse(s,dark,(91+dx,57,10,31))
+            if individual.detail=="small braid":
+                for yy in range(84,115,7):d.ellipse(s,dark,(43+dx,yy,9,10))
+        elif individual.detail=="short cropped hair":
+            d.arc(s,dark,(46+dx,50,52,24),0,3.14,5)
+        if individual.age=="older adult":
+            for xx in (49+dx,91+dx):
+                d.line(s,dark,(xx,83),(xx+4,86),1)
+                d.line(s,cream,(xx,87),(xx+4,90),1)
     for x in (56+dx,80+dx):
         if not blink:
             d.ellipse(s,(239,226,199),(x,69,11,10))
@@ -91,14 +116,14 @@ def _npc(key,size,gaze,gesture,blink,breath):
     d.line(s,ink,(51,116),(60,129),2)
     d.line(s,ink,(92,116),(83,129),2)
     d.polygon(s,accent,[(46,103),(70,111),(97,104),(92,119),(72,124),(48,119)])
-    if key=="tima":
+    if role=="tima":
         d.rect(s,(213,191,147),(86,122,20,25),border_radius=3)
         for y in (127,133,139):d.line(s,dark,(90,y),(102,y),1)
         d.line(s,(115,82,51),(125,96),(125,180),4)
-    elif key=="fisher":
+    elif role=="fisher":
         d.arc(s,(201,188,150),(96,110,37,47),0,6.28,3)
         d.arc(s,(201,188,150),(102,116,24,34),0,6.28,2)
-    elif key=="rima":
+    elif role=="rima":
         d.rect(s,(186,150,112),(54,125,37,24),border_radius=4)
         d.line(s,accent,(55,128),(89,128),2)
     else:
@@ -109,7 +134,9 @@ def _npc(key,size,gaze,gesture,blink,breath):
 
 def world_size(key):
     """Altura em pixels no mesmo espaço do herói (ground_y ~ 100)."""
+    role=npc_cast.role_of(key)
     h={"ima":91,"rima":86,"tima":90,"healer":87,"carrier":96,"refuge":79,
        "tracker":91,"farmer":89,"carpenter":94,"fisher":91,
-       "nogard_fisher":115,"nogard_carpenter":126,"nogard_keeper":138,"nogard_sailor":122}.get(key,90)
+       "nogard_fisher":115,"nogard_carpenter":126,"nogard_keeper":138,"nogard_sailor":122}.get(role,90)
+    if key!=role:h+=sha256(key.encode()).digest()[8]%15-7
     return round(h*.75),h

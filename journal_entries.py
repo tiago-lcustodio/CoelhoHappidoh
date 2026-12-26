@@ -1,6 +1,7 @@
 """Registro normalizado: somente fatos conhecidos pelo jogador."""
 from dataclasses import dataclass
 from quests import QUESTS,NPC_NAMES,main_objective
+import npc_cast
 from constants import CHARACTERS
 from stage_catalog import STAGE_BY_ID
 
@@ -49,16 +50,16 @@ def entries(c):
     out.extend(devotion_journal(c))
     for st in sorted(j.accepted):
         q=QUESTS[st]
-        lines=[NPC_NAMES[q.npc]]+[("Concluído: " if event in j.facts[st] else "Pendente: ")+label for event,label in q.objectives]
+        lines=[npc_cast.name(npc_cast.field(st))]+[("Concluído: " if event in j.facts[st] else "Pendente: ")+label for event,label in q.objectives]
         out.append(Entry("Secundárias",st,q.title,"\n".join(lines)+f"\nRecompensa: {q.coins} moedas • {q.xp} XP",j.status(st),kind="local"))
     for q in QUESTS_FIELD:
         st=q.status(c)
         if st in ("active","ready","complete"):
-            out.append(Entry("Secundárias",q.stage,q.title,q.brief+"\nContato: "+NPC_NAMES[q.npc]+" • "+SITE_BY_ID[q.site].name,st))
+            out.append(Entry("Secundárias",q.stage,q.title,q.brief+"\nContato: "+npc_cast.name(npc_cast.street(q.site,q.npc))+" • "+SITE_BY_ID[q.site].name,st))
     for q in QUESTS_PERSONAL:
         st=q.status(c)
         if st in ("active","ready","complete"):
-            out.append(Entry("Pessoais",q.stage,q.title,q.briefing+"\nContato: "+NPC_NAMES[q.npc]+" • "+SITE_BY_ID[q.site].name,st,q.hero))
+            out.append(Entry("Pessoais",q.stage,q.title,q.briefing+"\nContato: "+npc_cast.name(npc_cast.street(q.site,q.npc))+" • "+SITE_BY_ID[q.site].name,st,q.hero))
     for q in SECRETS:
         if (q.site and q.known(c)) or (q.hero and q.explored(c)):
             out.append(Entry("Pistas",q.stage,q.title,q.clue or "Passagem de classe explorada.", "complete" if q.explored(c) else "known",q.hero))
@@ -92,8 +93,9 @@ def entries(c):
             if event.startswith("testimony:") and event.count(":")==2:
                 from narrative import CONTEXT
                 _,npc,index=event.split(":")
-                if npc in CONTEXT and index in ("0","1"):
-                    out.append(Entry("Lore",sid,"Testemunho • "+NPC_NAMES.get(npc,npc)+(" — contexto" if index=="0" else " — detalhes"),CONTEXT[npc][int(index)]))
+                role=npc_cast.role_of(npc)
+                if role in CONTEXT and index in ("0","1"):
+                    out.append(Entry("Lore",sid,"Testemunho • "+npc_cast.name(npc)+(" — contexto" if index=="0" else " — detalhes"),CONTEXT[role][int(index)]))
             if event.startswith("cavern:quest:") and event.endswith(":accept"):
                 kind=event.split(":")[2]
                 if kind in TITLES:

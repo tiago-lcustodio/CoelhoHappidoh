@@ -107,10 +107,11 @@ def choices(scene,hero,stage,c=None,spoken=()):
     npc=next((l.speaker for l in reversed(scene.lines) if l.speaker not in CHARACTERS),None)
     if npc is None:npc=next((l.speaker for l in reversed(scene.lines) if l.speaker!=hero),None)
     if npc is None:return None
+    identity=dict(scene.cast).get(npc,npc)
     opts=[]
     def add(label,reply,idx=-1,shown=None):
-        if reply and (c is None or (not heard(c,npc,reply) and not heard(c,npc,shown or reply))):
-            opts.append(Choice(label,shown or reply,memory_key(npc,reply),"talk",idx))
+        if reply and (c is None or (not heard(c,identity,reply) and not heard(c,identity,shown or reply))):
+            opts.append(Choice(label,shown or reply,memory_key(identity,reply),"talk",idx))
     from lore_questions import questions
     context=" ".join(l.text for l in (*scene.lines,*spoken))
     if npc=="rima" and scene.id.startswith(("site:","field:")):context+=" Maelis Varen"
@@ -189,7 +190,8 @@ def prepare_scene(c,scene,stage):
     from dataclasses import replace
     if not scene or not scene.id.startswith(("site:","house:","civil:","group:","field:","personal:","side:","arc:","lead:")):return scene
     routine=scene.id.startswith(("site:","house:","civil:","group:"))
-    lines=tuple(l for l in scene.lines if not heard(c,l.speaker,scene.id+":"+l.text) and (not routine or not heard(c,l.speaker,l.text)))
+    cast=dict(scene.cast)
+    lines=tuple(l for l in scene.lines if not heard(c,cast.get(l.speaker,l.speaker),scene.id+":"+l.text) and (not routine or not heard(c,cast.get(l.speaker,l.speaker),l.text)))
     if lines:return replace(scene,lines=lines)
     if not c.inventory.claimed(stage,finished_event(scene)):return replace(scene,lines=(scene.lines[-1],))
     npc=next((l.speaker for l in scene.lines if l.speaker not in CHARACTERS),scene.lines[-1].speaker)

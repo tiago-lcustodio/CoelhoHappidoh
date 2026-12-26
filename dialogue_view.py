@@ -5,6 +5,7 @@ from constants import CHARACTERS, GOLD, WHITE, UI_BORDER
 from assets import get_assets
 from quests import NPC_NAMES
 from npc_art import npc_sprite
+import npc_cast
 
 
 class DialogueView:
@@ -49,7 +50,8 @@ class DialogueView:
         screen.blit(overlay, (0, 0))
         line = scene.lines[index]
         speaker = line.speaker
-        name = CHARACTERS[speaker]["name"] if speaker in CHARACTERS else NPC_NAMES.get(speaker,"Vigia de Aurenval")
+        cast=dict(scene.cast)
+        name = npc_cast.name(cast.get(speaker,speaker))
         self._text(screen, self.title, scene.title, GOLD, (66, 32))
         self._text(screen, self.small, scene.location, WHITE, (68, 76))
 
@@ -64,7 +66,7 @@ class DialogueView:
             pygame.draw.rect(screen, GOLD if active else (75, 80, 78), rect, 2, border_radius=12)
             from portrait_view import bust
             h=rect.h-24;w=min(rect.w-16,round(h*.83))
-            sprite=bust(actor,(max(16,w),h))
+            sprite=bust(cast.get(actor,actor),(max(16,w),h))
             if sprite is None:sprite=self.watchman
             if not active:
                 sprite = sprite.copy()

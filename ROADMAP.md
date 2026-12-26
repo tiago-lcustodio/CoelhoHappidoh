@@ -763,3 +763,8 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 
 ### 0.90.11 — diário de recrutamento
 - Recrutamentos opcionais registrados em Secundárias após o contato, com progresso do documento e retorno; compatível com saves existentes e sem spoilers.
+
+### 0.90.12 — elenco regional
+- Identidades fixas dos contatos de fase, moradores das ruas e interiores e civis nogards, com retratos individuais; separação de identidade e papel mecânico.
+- Néria e Liana representadas corretamente em seus abrigos, mantendo requisitos dos recrutamentos e o Diário sem revelações futuras.
+- Homologar o elenco visualmente, os reencontros próximos e os NPCs anônimos procedurais de resgate. Novos nomes e biografias são propostas para auditoria de lore pós-1.0.

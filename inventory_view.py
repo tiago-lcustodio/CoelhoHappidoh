@@ -107,7 +107,7 @@ class InventoryView:
         focus=self.refresh(campaign,hero,focus)
         screen.fill((20,26,34))
         self.label(screen,self.site.name if self.site else "Entreposto de Aurenval",(40,20),GOLD,self.title)
-        self.label(screen,NPC_NAMES[self.site.merchant] if self.site else "Comerciante de provisões",(42,55),MUTED,self.small)
+        self.label(screen,__import__("npc_cast").name(__import__("npc_cast").street(self.site.id,self.site.merchant)) if self.site else "Comerciante de provisões",(42,55),MUTED,self.small)
         screen.blit(make_portrait(hero,45),(86,71))
         for rect,symbol in ((self.left_rect,"<"),(self.right_rect,">")):
             pygame.draw.rect(screen,(44,54,63),rect,border_radius=6)

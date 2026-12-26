@@ -19,6 +19,7 @@ class Scene:
     location: str
     lines: tuple
     recruit: str = ""
+    cast: tuple = ()  # (papel mecânico, identidade narrativa)
 
 
 INTRO = Scene("intro", "O chamado da costa", "Bosque de Aurenval", (
