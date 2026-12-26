@@ -736,6 +736,16 @@ class Game:
         self.save_campaign()
         return True
 
+    def read_sign(self):
+        if self.state!="PLAY":return False
+        from ambient_story import nearby_sign
+        mark=nearby_sign(self.level,self.player)
+        if mark is None:return False
+        self.quest_notice="Placa • "+mark.label
+        self.quest_notice_timer=4.5
+        self.sounds.play("select")
+        return True
+
     def talk_to_npc(self):
         if self.state != "PLAY" or self.player.hp<=0 or not self.nearby_npc():
             return False
@@ -1379,8 +1389,8 @@ class Game:
                         if (ev.key == pygame.K_SPACE or not isinstance(self.player.attachment,Ladder)) and self.player.try_jump(self.sounds, self.collision_platforms(), direction=jump_direction):
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
-                        if not self.open_camp() and not self.interact_exploration():
-                            self.talk_to_npc()
+                        if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc():
+                            self.read_sign()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
                     elif ev.key == pygame.K_i:
@@ -2375,6 +2385,10 @@ class Game:
             self.screen.blit(label,(WIDTH-label.get_width()-18,84))
         if self.quest_notice_timer>0:
             toast=self.f_sm.render(self.quest_notice,True,GOLD) if self.level.get("bonus_id") else self.f_ui.render(self.quest_notice,True,GOLD)
+            if self.quest_notice.startswith("Placa • "):
+                box=toast.get_rect(midtop=(WIDTH//2,209)).inflate(26,16)
+                pygame.draw.rect(self.screen,UI_BG,box,border_radius=8)
+                pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=8)
             self.screen.blit(toast,(WIDTH//2-toast.get_width()//2,209))
         if self.hint_timer > 0:
             alpha = min(255, int(255 * min(1.0, self.hint_timer / 2.0)))
@@ -2432,6 +2446,9 @@ class Game:
             contact=caverns.nearby_contact(self.level,p)
             if contact and p.attachment is None:hint="R • "+caverns.CONTACTS[contact.kind]+" (missão secundária)"
             if in_camp(self.level,p):hint="R • Acampamento do grupo"
+            if not hint and not self.nearby_npc():
+                from ambient_story import nearby_sign
+                if nearby_sign(self.level,p):hint="R • Ler placa"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)
                 box = label.get_rect(center=(WIDTH//2, HEIGHT-52)).inflate(24,14)
