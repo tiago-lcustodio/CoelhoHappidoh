@@ -202,9 +202,9 @@ class AssetTests(unittest.TestCase):
             self.assertLessEqual(c.bytes,c.max_bytes)
             self.assertLessEqual(len(c.items),c.capacity)
 
-    def test_wikia_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
+    def test_game_profiles_are_local_cached_and_preserve_gameplay_sprites(self):
         a=AssetManager()
-        for hero in CHAR_ORDER:
+        for hero in HERO_ORDER:
             before=pygame.image.tobytes(a.hero(hero),"RGBA")
             full=a.profile(hero,(240,250))
             small=a.portrait(hero,52)

@@ -45,7 +45,7 @@ item_scroll e item_berry são regiões independentes, reutilizadas no cenário/H
 
 ## Personagem de diálogo
 
-`vigia.svg` é o retrato vetorial original do NPC genérico de Aurenval, rasterizado em `vigia.png` para a tela de diálogo. Os protagonistas usam os próprios recursos articulados do atlas, evitando uma identidade visual paralela.
+`vigia.svg` é o retrato vetorial original do NPC genérico de Aurenval, rasterizado em `vigia.png` como reserva. Os retratos pictóricos de diálogos, HUD, inventário e Compêndio ficam em `portraits/`, independentes dos sprites articulados de gameplay.
 
 ## Tropas de Nogard (0.13.0)
 

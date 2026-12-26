@@ -1,4 +1,4 @@
-"""Enquadramento de retrato compartilhado; arte da Wikia quando disponível."""
+"""Enquadramento de retrato compartilhado; arte pictórica local quando disponível."""
 from pathlib import Path
 from functools import lru_cache
 import pygame

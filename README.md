@@ -1,5 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.9)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.10)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.10 — Identidade visual do grupo
+- Cinco retratos originais dos personagens jogáveis, na direção pictórica da 0.90.9, mantendo fisionomias, cores e atributos canônicos de Virtude.
+- Arte compartilhada pelas telas de diálogo, inventário, HUD, seleção e Compêndio, com os recursos locais e cache existentes. Sprites, animações, combate e saves permanecem inalterados.
+- As imagens de referência da Wikia permanecem no repositório de origem; retratos dos NPCs não foram alterados.
 
 ## v0.90.9 — Retratos originais de Virtude
 - Cobertura de todos os NPCs com diálogo, inclusive vigia inicial, ofícios locais oleakes e moradores nogards. Retratos pictóricos originais em WebP; os retratos oficiais existentes são preservados.

@@ -352,7 +352,7 @@ class AssetManager:
         return (self.rigs[rig_name].ground_y or 90) if rig_name else 90
 
     def profile(self, char_id, size, closeup=False):
-        """Retrato original da Wikia, sem deformação; fallback para o sprite."""
+        """Retrato local do personagem, sem deformação; fallback para o sprite."""
         size = tuple(size)
         if char_id not in self._profiles:
             try:
