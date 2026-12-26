@@ -714,3 +714,12 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 
 ### 0.90.3 — placas interativas
 - Ícones discretos; R ao se aproximar revela a inscrição por alguns segundos sem interromper a ação.
+
+### Backlog da homologação rumo à 1.0
+- Diário (J): distinguir a missão global "A Crise Naval de Nogard" dos
+  objetivos principais de cada fase. A missão global deve ser identificada
+  como "Campanha • Missão principal", sem número ou nome de fase e sem
+  mudar quando o foco do mapa muda. Deve continuar em andamento até a
+  conclusão da fase 30. O filtro por fase deve distinguir registros locais
+  do registro global, mantendo os objetivos e seus estados individuais.
+  Não alterar a progressão nem as bifurcações da campanha.
