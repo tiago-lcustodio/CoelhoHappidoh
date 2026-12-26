@@ -103,7 +103,7 @@ EXTRA_TOPICS={
  "carpenter":("Como a madeira chega aos estaleiros?","Passa por coletores, carregadores e oficinas. Uma única passagem interrompida atrasa todo o reparo."),
  "dockworker":("Como preservar a autonomia de quem trabalha no cais?","Quem descarrega deve saber a quem pertence a carga e poder confirmar o que entregou."),
 }
-def choices(scene,hero,stage,c=None):
+def choices(scene,hero,stage,c=None,spoken=()):
     npc=next((l.speaker for l in reversed(scene.lines) if l.speaker not in CHARACTERS),None)
     if npc is None:npc=next((l.speaker for l in reversed(scene.lines) if l.speaker!=hero),None)
     if npc is None:return None
@@ -111,6 +111,13 @@ def choices(scene,hero,stage,c=None):
     def add(label,reply,idx=-1,shown=None):
         if reply and (c is None or (not heard(c,npc,reply) and not heard(c,npc,shown or reply))):
             opts.append(Choice(label,shown or reply,memory_key(npc,reply),"talk",idx))
+    from lore_questions import questions
+    context=" ".join(l.text for l in (*scene.lines,*spoken))
+    if npc=="rima" and scene.id.startswith(("site:","field:")):context+=" Maelis Varen"
+    # Prioridade às referências que acabaram de aparecer, sem repetir respostas.
+    for key,q,a in questions(context):
+        if c is None or not any(c.inventory.claimed(s,"lore:topic:"+key) for s in range(1,31)):
+            opts.append(Choice(q,a,"lore:topic:"+key))
     if npc in CHARACTERS:
         for q,a in COMPANION_TOPICS[npc]:add(q,a)
     elif npc in CONTEXT:
@@ -144,6 +151,33 @@ def choices(scene,hero,stage,c=None):
     if scene.recruit:
         add("O que espera da nossa viagem?","Posso contribuir com minhas habilidades, mas vamos respeitar as decisões das comunidades.")
     return npc,tuple(opts)
+
+def with_companions(c,scene,stage):
+    if not scene or len(c.story.party)<2 or scene.recruit or not scene.id.startswith(("site:","field:","civil:","house:")) or scene.id.endswith(":ledger"):
+        return scene
+    from dataclasses import replace
+    npc=next((l.speaker for l in scene.lines if l.speaker not in CHARACTERS),None)
+    if npc is None:return scene
+    present={l.speaker for l in scene.lines}
+    topic=" ".join(l.text.lower() for l in scene.lines)
+    contributions={
+        "happidoh":("trilha","caminho","passagem","bosque"),
+        "forty":("patrulha","guarda","ferido","proteg","família","abrigo"),
+        "form":("registro","documento","caderno","testemunho","conta"),
+        "neria":("reserva","fonte","abrigo","família"),
+        "liana":("trilha","marca","caminho","rastros","falésia"),
+    }
+    comments={
+        "happidoh":"Se puder indicar o caminho de volta, vou conferi-lo antes de seguirmos.",
+        "forty":"Se houver moradores em risco, vamos preservar a saída antes de qualquer confronto.",
+        "form":"Nosso registro deve distinguir o que você viu do que lhe contaram.",
+        "neria":"Também precisamos pensar em quem não consegue atravessar sozinho.",
+        "liana":"Os sinais no terreno podem confirmar parte do relato; vou observá-los.",
+    }
+    extra=[Line(h,comments[h]) for h in c.story.party if h not in present and any(t in topic for t in contributions[h]) and not heard(c,h,comments[h])]
+    if not extra:return scene
+    # Uma fala de cada membro pertinente, preservando as falas originais.
+    return replace(scene,lines=(*scene.lines,*extra,Line(npc,"Obrigado por escutarem. Espero que o relato ajude na viagem.")))
 
 NO_NEWS="Por ora, não tenho novas notícias."
 

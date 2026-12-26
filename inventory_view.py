@@ -117,7 +117,7 @@ class InventoryView:
         screen.blit(item_symbol("coin",38),(1015,28))
         self.label(screen,f"{inv.coins} moedas",(1059,35),GOLD,self.heading)
         self.label(screen,f"Curativos: {inv.supplies['bandage']}   •   Tônicos: {inv.supplies['tonic']}",(891,87),MUTED,self.small)
-        for x,title,sub in ((36,"Comprar","Artigos do entreposto"),(644,"Vender","Bolsa e equipamento do herói")):
+        for x,title,sub in ((36,"Comprar","Artigos do entreposto"),(644,"Vender","Materiais e peças guardadas")):
             pygame.draw.rect(screen,UI_BG,(x,127,600,480),border_radius=12)
             pygame.draw.rect(screen,UI_BORDER,(x,127,600,480),1,border_radius=12)
             self.label(screen,title,(x+13,136),GOLD,self.heading)
@@ -145,7 +145,7 @@ class InventoryView:
                 pygame.draw.rect(screen,(44,54,63),rect,border_radius=5)
                 self.label(screen,label,(rect.x+13,rect.y+5),GOLD,self.small)
             self.label(screen,f"{start+1 if count else 0}–{min(start+PAGE,count)} de {count}",(x+207,577),MUTED,self.small)
-        self.label(screen,message or "Achados únicos vendidos podem ser recuperados na coluna de compra.",(42,620),GOLD,self.small,width=1190)
+        self.label(screen,message or "Peças guardadas: venda com confirmação • Equipadas: retire em I • Técnicas não são vendáveis.",(42,620),GOLD,self.small,width=1190)
         pygame.draw.rect(screen,(44,54,63),self.back_rect,border_radius=7)
         self.label(screen,"ESC • Voltar",(56,660),GOLD)
         self.label(screen,"←/→ coluna   ↑/↓ item   A/D herói   ENTER negociar   |   Clique para selecionar/negociar",(220,661),WHITE,self.small)

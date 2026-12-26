@@ -737,3 +737,10 @@ reconciliação canônica com a Wikia é a etapa de fechamento após 1.0.
 - Missão global agora é registro independente da fase, com filtro Campanha.
 - Homologar em campanha as colocações procedurais de cada civil/objeto/documento, a leitura e os interiores, as silhuetas de todas as classes, o mapa e compatibilidade com saves. Ampliar as variantes de animações civis se necessário. A falha procedural de passagem secreta permanece para a 1.0.
 - Revisar em 1.0 todas as novas tradições e testemunhos de culture.py e house_culture.py para eventual canonização na Wikia.
+
+
+### 0.90.6 — refinamentos da homologação
+- Implementados HUD de grupo, apoios posicionados e mais duradouros, remoção das duplicações no checkpoint, ficha de técnicas, clareza de venda e leitura independente dos interiores.
+- Perguntas de lore contextuais, conversas com mais de um companheiro recrutado, setas nos troncos, esculturas, santuários e três pequenas jornadas de Nancy; inscrições de outras devoções.
+- Corrigida condição de seleção dos Nogards de maior estatura: apenas solo principal. Conferir resultados dos testes de distribuição e apoiar a homologação visual. A falha procedural de acesso secreto previamente identificada continua no backlog da 1.0.
+- Revisar posicionamento dos santuários e ações com várias sementes, naturalidade das conversas e balanço dos apoios. Consolidar novas tradições no catálogo de contribuições à Wikia.

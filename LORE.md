@@ -107,3 +107,15 @@ de ofício, sinais e relatos locais de culture.py e house_culture.py são
 novas contribuições originais propostas pelo jogo; não são citações da
 Wikia nem substituem o cânone. Revisar e catalogar na 1.0, antes de
 incorporá-las à documentação de Virtude.
+
+
+## 0.90.6 — devoção e memória de viagem
+Nancy é uma dos Sete, associada ao abrigo, sementes e partilha de reservas,
+venerada pelos oleakes como Mãe das Tocas. Referência: Wikia 0.62, verbete
+Nancy, Registro Geral 2.27 cap. 93 e 2.30 cap. 96; Maelis Varen, Mira Olek,
+Ima Olek, Oleakes, Costumes da Vigília e Varesh. Maelis é conhecida por
+observações de 785; não se antecipa a edição de sua obra em 787.
+Os três pedidos de guardiãs (pão de regresso, lâmpada dos caminhos, registro
+dos refúgios), os santuários locais e as inscrições domésticas são
+expansões originais para gameplay, não novos fatos canônicos confirmados.
+A bênção não cria reservas do nada. Auditar na reconciliação com a Wikia.

@@ -32,6 +32,7 @@ def install(level):
             rect=pygame.Rect(x-width//2,floor.top-height,width,height)
             if not any(p.top==floor.top and p.left<=rect.left and p.right>=rect.right for p in solids):continue
             if any(rect.colliderect(p) for p in solids) or any(rect.colliderect(r) for r in obstacles):continue
+            if kind in ("temple","altar") and any(abs(x-o.x)<width//2+55 and abs(floor.top-o.feet)<48 for k in ("chests","hatches","cavern_links","springs","secret_doors","cavern_exits") for o in level.get(k,()) if hasattr(o,"x") and hasattr(o,"feet")):continue
             if any(abs(m.x-x)<(width//2+100) and abs(m.feet-floor.top)<height for m in marks):continue
             marks.append(Landmark(x,floor.top,kind,label,stage.theme))
             return True
@@ -51,6 +52,21 @@ def install(level):
         for floor in grounds:
             if place(floor,floor.centerx,"sign",stage.name,130,83):break
     from culture import culture
+    from devotion import RITES,FOREIGN
+    if stage.id in RITES or stage.id in FOREIGN:
+        title=RITES[stage.id][1] if stage.id in RITES else FOREIGN[stage.id][0]
+        for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*.25)):
+            if place(floor,floor.centerx,"temple",title,166,145):break
+        if stage.id in RITES and any(m.kind=="temple" for m in marks):
+            for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*.76)):
+                if abs(floor.centerx-next(m.x for m in marks if m.kind=="temple"))<240:continue
+                if place(floor,floor.centerx,"altar",RITES[stage.id][2],90,75):break
+    if stage.theme=="deep_forest" and stage.id<24:
+        for fraction in (.15,.55,.8):
+            for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*fraction)):
+                if place(floor,floor.centerx,"carved_trunk","← Retorno • Trilhas →",78,100):break
+        for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*.66)):
+            if place(floor,floor.centerx,"rabbit_carving","Escultura de madeira",70,76):break
     for fraction,label in ((.38,"← Retorno   "+stage.subtitle+" →"),(.72,culture(stage.id)[4])):
         for floor in sorted(grounds,key=lambda r:abs(r.centerx-level["width"]*fraction))[:4]:
             if place(floor,floor.centerx,"trail" if fraction==.38 else "sign",label,195,70):break
@@ -91,10 +107,14 @@ def nearby_civil(level,player):
 def nearby_sign(level,player):
     """Apenas placas ao alcance, no mesmo nível; nunca reservas decorativas."""
     if player.hp<=0 or player.attachment is not None:return None
-    candidates=(m for m in level.get("landmarks",()) if m.kind in ("sign","trail")
+    candidates=(m for m in level.get("landmarks",()) if m.kind in ("sign","trail","carved_trunk")
                 and abs(m.x-player.rect.centerx)<=55 and abs(m.feet-player.rect.bottom)<=38)
     return min(candidates,key=lambda m:(abs(m.x-player.rect.centerx),abs(m.feet-player.rect.bottom)),default=None)
 
+
+def nearby_devotion(level,player):
+    if player.hp<=0 or player.attachment is not None:return None
+    return min((m for m in level.get("landmarks",()) if m.kind in ("temple","altar") and abs(m.x-player.rect.centerx)<=68 and abs(m.feet-player.rect.bottom)<=40),key=lambda m:abs(m.x-player.rect.centerx),default=None)
 
 @lru_cache(maxsize=8)
 def board(theme,kind):
@@ -133,6 +153,43 @@ def draw(screen,level,cam_x,cam_y,time_s=0):
             d.line(screen,(130,96,57),(x-2,y-42),(x-2,y),2)
             b=board(mark.theme,mark.kind)
             screen.blit(b,b.get_rect(midbottom=(x,y-24)))
+        elif mark.kind=="carved_trunk":
+            d.polygon(screen,(68,49,35),[(x-29,y),(x-17,y-22),(x-22,y-100),(x+9,y-94),(x+12,y-19),(x+30,y)])
+            d.polygon(screen,(117,85,53),[(x-9,y-4),(x-12,y-98),(x+7,y-92),(x+5,y)])
+            for yy in (y-61,y-43):
+                d.line(screen,(214,182,116),(x-12,yy),(x+12,yy),3)
+                dx=1 if yy==y-61 else -1
+                d.lines(screen,(214,182,116),False,[(x+5*dx,yy-6),(x+12*dx,yy),(x+5*dx,yy+6)],3)
+        elif mark.kind=="rabbit_carving":
+            d.rect(screen,(79,56,35),(x-26,y-13,52,13),border_radius=3)
+            d.ellipse(screen,(151,107,62),(x-17,y-39,34,28))
+            d.ellipse(screen,(181,139,80),(x-14,y-55,29,21))
+            for dx in (-7,7):d.ellipse(screen,(171,124,73),(x+dx-4,y-74,8,23))
+            d.circle(screen,(55,39,26),(x+8,y-46),2)
+        elif mark.kind in ("temple","altar"):
+            # Arquitetura de abrigo: teto baixo, nichos de sementes e lamparinas.
+            wood=(100,74,47);stone=(134,124,96);ink=(53,43,34);gold=(230,184,94)
+            if mark.kind=="temple":
+                d.rect(screen,ink,(x-68,y-104,136,104),border_radius=5)
+                d.rect(screen,stone,(x-64,y-100,128,100),border_radius=4)
+                d.polygon(screen,ink,[(x-80,y-97),(x,y-143),(x+80,y-97)])
+                d.polygon(screen,wood,[(x-73,y-99),(x,y-135),(x+73,y-99)])
+                d.rect(screen,ink,(x-23,y-73,46,73),border_radius=17)
+                d.rect(screen,(140,102,61),(x-17,y-65,34,65),border_radius=12)
+                d.circle(screen,gold,(x,y-116),7,2)
+                for dx in (-47,47):
+                    d.rect(screen,ink,(x+dx-10,y-66,20,31),border_radius=5)
+                    d.rect(screen,gold,(x+dx-5,y-60,10,18),border_radius=4)
+                # Guardiã/guardião junto do lugar do pedido.
+                from npc_art import npc_sprite
+                img=npc_sprite("healer" if level["stage_id"]<19 else "nogard_keeper",(48,68),time_s)
+                screen.blit(img,img.get_rect(midbottom=(x+55,y)))
+            else:
+                d.rect(screen,stone,(x-35,y-16,70,16),border_radius=4)
+                d.rect(screen,wood,(x-26,y-48,52,32),border_radius=4)
+                d.ellipse(screen,gold,(x-20,y-59,40,16))
+                for dx in (-10,0,10):d.circle(screen,(168,115,56),(x+dx,y-51),3)
+                d.rect(screen,ink,(x+23,y-43,9,21));d.circle(screen,gold,(x+27,y-44),5)
         elif mark.kind=="civil":
             from npc_art import npc_sprite
             size=(82,115) if mark.label=="nogard_fisher" else (96,138) if mark.label=="nogard_keeper" else (88,126)

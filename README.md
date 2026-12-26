@@ -1,5 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.5)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.6)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.6 — Companhia, devoções e ficha de personagem
+- Grupo em viagem no HUD com retratos, líder, comandos e recargas; companheiros aparecem somente ao abrir o acampamento ou pedir apoio. Apoios de 1,15 s, posicionamento à frente com verificação de piso e paredes, golpes/projéteis diferenciados; a cobertura de Forty conserva sua janela de proteção.
+- Perguntas contextuais sobre Maelis, Nancy, Mira, Ima e outras referências; respostas descobertas no Diário. Membros recrutados participam dos encontros pertinentes, sem revelar futuros heróis.
+- Setas entalhadas, esculturas leporinas, santuários e altares de Nancy em três regiões com pedidos de investigação e retorno, recompensas únicas e registros; inscrições costeiras de Varesh e da Vigília.
+- R em cadernos domésticos abre leitura independente, permite consulta posterior e retorna ao interior da casa. I é Inventário e ficha; T abre Técnicas (ativos, custos, comandos, passivas, Ultimate descoberta e apoio); negociação distingue equipamentos guardados e habilidades.
+- Forty: efeito visual da investida de escudo distinto da guarda defensiva. Variantes grandes de patrulhas restritas a solo principal após regressão de distribuição observada na 0.90.5.
+- Preserva esquema dos saves, plantas e rotas principais. Homologação visual e de geração procedural continua necessária.
 
 ## v0.90.5 — Culturas, moradores e atlas
 - 30 núcleos culturais originais, livros, cartas, pergaminhos, registros e placas contextualizados; mais documentos encontrados por fase, com leitura imediata e Diário.

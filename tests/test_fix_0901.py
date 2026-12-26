@@ -43,8 +43,13 @@ class Fix0901(unittest.TestCase):
         self.last()
         npc,opts=g.dialogue_choice()
         self.assertNotIn(first,[o.label for o in opts])
-        self.assertTrue(g.select_dialogue_choice(0));self.last()
-        self.assertTrue(g.select_dialogue_choice(0));self.last()
+        seen={first}
+        for _ in range(12):
+            choice=g.dialogue_choice()
+            if not choice:break
+            self.assertNotIn(choice[1][0].label,seen)
+            seen.add(choice[1][0].label)
+            self.assertTrue(g.select_dialogue_choice(0));self.last()
         self.assertIsNone(g.dialogue_choice())
         g.advance_dialogue();self.assertEqual(g.state,"SETTLEMENT")
         c=restore(snapshot(c,"happidoh"))[0];g.campaign=c

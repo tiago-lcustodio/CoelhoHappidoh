@@ -6,7 +6,7 @@ STAGE_TRACKS={2:"green_paths",6:"green_paths",9:"green_paths",11:"coast_watch",1
 
 def context(game,dt):
     state=game.state
-    if state=="DOCUMENT":state="PAUSE"
+    if state=="DOCUMENT":state="SETTLEMENT_DIALOGUE" if getattr(game,"document_return","PLAY")=="SETTLEMENT" else "PAUSE"
     if state=="DIALOGUE" and getattr(game,"dialogue_return",None)=="CAMP":state="CAMP"
     quiet=state in ("PAUSE","FIELD_DIALOGUE","SETTLEMENT_DIALOGUE","GAME_OVER","DIALOGUE","CAMP")
     if state=="DIALOGUE" and game.dialogue and game.dialogue.id in ("ending","finale"):
@@ -14,6 +14,7 @@ def context(game,dt):
     if state=="JOURNAL":
         quiet=True
         state="PAUSE" if game.journal_return=="PLAY" else game.journal_return
+        if state=="DOCUMENT":state="SETTLEMENT_DIALOGUE" if getattr(game,"document_return","PLAY")=="SETTLEMENT" else "PAUSE"
     if state in ("SETTLEMENT","SETTLEMENT_DIALOGUE") or (state=="SHOP" and game.shop_return=="SETTLEMENT"):
         return "village",quiet,0.
     stage=game.level is not None and state in ("PLAY","CELEBRATE","PAUSE","FIELD_DIALOGUE","GAME_OVER","STAGE_CLEAR","BONUS_CLEAR","CAMP")

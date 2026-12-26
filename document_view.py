@@ -8,6 +8,9 @@ def draw(screen,doc):
     pygame.draw.rect(screen,UI_BG,panel,border_radius=14);pygame.draw.rect(screen,UI_BORDER,panel,2,border_radius=14)
     head=pygame.font.SysFont("georgia",31,bold=True);body=pygame.font.SysFont("georgia",23);small=pygame.font.SysFont("georgia",17)
     screen.blit(small.render(doc.kind+" • 786 da III Era",True,GOLD),(190,86))
+    for size in (31,28,25,22):
+        head=pygame.font.SysFont("georgia",size,bold=True)
+        if head.size(doc.title)[0]<=890:break
     screen.blit(head.render(doc.title,True,GOLD),(190,121))
     def lines_for(font):
         lines=[]
