@@ -329,7 +329,7 @@ class Game:
     def init_dialogue(self,scene,continuation,state,stage):
         import narrative
         self.dialogue_stage=stage
-        self.dialogue=narrative.prepare_scene(self.campaign,scene,stage)
+        self.dialogue=self.dialogue_view.paginate(narrative.prepare_scene(self.campaign,scene,stage))
         self.dialogue_index=0
         self.dialogue_return=continuation if scene else None
         self.dialogue_declined=False
@@ -397,9 +397,10 @@ class Game:
             return True
         hero=self.dialogue_hero()
         scene=self.dialogue
-        self.dialogue=replace(scene,lines=(*scene.lines,Line(hero,option.label),Line(npc,option.reply)))
+        self.dialogue=replace(scene,lines=(*scene.lines,*self.dialogue_view.pages(Line(hero,option.label)),*self.dialogue_view.pages(Line(npc,option.reply))))
         self.dialogue_index+=1
         narrative.remember(self.campaign,self.dialogue_stage,npc,option.reply)
+        if option.key:self.campaign.inventory.mark(self.dialogue_stage,option.key)
         if option.testimony>=0:
             self.campaign.inventory.mark(self.dialogue_stage,f"testimony:{npc}:{option.testimony}")
         self.save_campaign()
@@ -706,6 +707,8 @@ class Game:
         self.level = (build_secret_room if isinstance(portal,HiddenDoor) else build_room)(stage, portal, self.level["seed"], STAGE_INFO[self.stage_idx]["theme"])
         if isinstance(portal,HiddenDoor):install_token(self.level,self.campaign,portal.id,self.player.char_id)
         field_quests.install_actor(self.level,self.campaign)
+        from ambient_story import install as install_story_props
+        install_story_props(self.level)
         for item in self.level["pickups"]:
             item.collected = self.campaign.inventory.claimed(stage, item.xp_key)
         sx, sy = self.level["spawn"]
@@ -740,12 +743,8 @@ class Game:
         q = QUESTS[stage]
         journal = self.campaign.journal
         state = journal.status(stage)
-        if state == "complete":
-            lines = (Line(q.npc,"Obrigado pela ajuda. Os relatos ficarão no diário do grupo."),)
-        elif state == "active":
-            lines = (Line(q.npc,"Ainda há trabalho pela frente. Consulte os objetivos no diário (J)."),)
-        else:
-            lines = (Line(q.npc,q.briefing),Line(self.player.char_id,"Vou procurar. Registrarei o que encontrar no caminho."))
+        from human_dialogue import field_lines
+        lines=field_lines(q,self.player.char_id,state,self.level)
         self.init_dialogue(Scene(f"field:{stage}",q.title,STAGE_INFO[self.stage_idx]["name"],lines),"PLAY","FIELD_DIALOGUE",stage)
         self.sounds.set_rain_volume(0.0)
         return True
@@ -2125,6 +2124,8 @@ class Game:
 
         draw_props(self.screen, self.level["props"], st["theme"], shake_cam,cam_y)
 
+        from ambient_story import draw as draw_story_props
+        draw_story_props(self.screen,self.level,shake_cam,cam_y)
         draw_objects(self.screen, self.level, shake_cam, cam_y)
         from quest_actions import draw as draw_quest_actions
         draw_quest_actions(self.screen,self.level,self.campaign,shake_cam,cam_y)

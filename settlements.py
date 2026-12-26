@@ -68,9 +68,9 @@ class Settlement:
         if pact:
             message="Compartilhamos o registro com as famílias. O pacto mantém o desconto em "+SITE_BY_ID[pact.market].name+"." if pact.decision(campaign)=="community" else "Seu grupo preservou o registro. A passagem continua aberta para futuras expedições."
         from discoveries import BY_CONTACT
-        replies={"happidoh":"Vou observar as trilhas e procurar uma passagem segura.",
-                 "forty":"Precisamos proteger as famílias e os acessos.",
-                 "form":"Vou comparar esse relato com os registros da viagem."}
+        replies={"happidoh":"Obrigado por me contar. Prefiro verificar as passagens eu mesmo a mandar alguém por um caminho que não conheço.",
+                 "forty":"Entendo. Se houver gente precisando atravessar, quero que consiga chegar do outro lado em segurança.",
+                 "form":"Isso ajuda a entender o que encontrei pelo caminho. Posso comparar seu relato com os registros que carregamos."}
         lines=(Line(resident.key,message),Line(hero,replies.get(hero,"Vou escutar quem conhece estas rotas.")))
         secret=BY_CONTACT.get((self.id,resident.key))
         if secret:
@@ -86,12 +86,12 @@ SITES=(
         "Provisões, equipamento básico e troca de relatos. Primeiro ponto de apoio.",
         (Resident("merchant_forest","As famílias trocam o que conseguem reunir. Traga relatos e âmbar; posso oferecer equipamento.",
                   "As reservas são repartidas entre as tocas.", "As trilhas estão reabrindo. Ainda precisamos repor as reservas."),
-         Resident("tima","As reservas pertencem às comunidades. Procure as anotações nas passarelas e galerias.",
+         Resident("tima","O que guardamos aqui pertence às famílias que trouxeram os mantimentos. Quando a patrulha fechou as trilhas, algumas anotações ficaram nas passarelas e nas galerias. Se você encontrar alguma, traga notícias; precisamos conferir o que ainda temos.",
                   "Guarde kits para quando estiver ferido. Maçãs curam na hora.", "Agora podemos reorganizar os depósitos sem a pressão da guarnição.")), BASE_MARKET),
     Settlement("tocas_bosque","Tocas do Bosque",(435,205),2,"meadow",
         "Refúgio de famílias e ponto de troca de notícias nas margens interiores.",
-        (Resident("rima","Aurenval é abrigo e lugar de coleta. Quem conhece a passagem baixa pode ajudar os moradores.",
-                  "Maelis Varen conheceu nossas rotas em suas observações de 785. Os croquis dos baús apontam para as galerias.", "A trilha voltou a servir às famílias. Que siga assim."),
+        (Resident("rima","Se você olhar bem, o bosque é muito mais que uma estrada entre árvores. Tem lugares de coleta, pequenas câmaras sob as raízes e reservas para quem precisa esperar a chuva passar. Aprendi essas trilhas com moradores daqui; conhecê-las pode salvar uma família.",
+                  "Lembro de Maelis Varen percorrendo Aurenval comigo em 785. Os croquis que deixamos nos baús ajudam quem não conhece as galerias. Procure marcas nos troncos e mantenha o diário por perto, assim não esquece o que encontrou.", "A trilha voltou a servir às famílias. Que siga assim."),
          Resident("farmer","A chuva alimenta os cultivos, mas as passarelas se tornam difíceis. Procure patamares firmes.",
                   "Cuide dos escudos e das provisões antes de partir.", "As pequenas hortas voltam a receber trabalhadores."),
          Resident("ima","A coordenação das tocas depende de ouvir suas assembleias. Os acessos devem servir às famílias.",

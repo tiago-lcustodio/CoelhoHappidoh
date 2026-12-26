@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.1** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.2** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -149,6 +149,8 @@ A campanha apresenta fauna hostil, patrulhas de Nogard, combatentes com diferent
 
 ### Travessia e exploração vertical
 
+Placas com nomes dos lugares ajudam a reconhecer os trechos da campanha. Postes de madeira indicam ida e retorno; pequenas reservas de caixas, mantas e lanternas dão contexto aos caminhos e às galerias. Elas são referências visuais, não novos itens coletáveis nem garantias de que um abismo seja seguro.
+
 A rota principal convive com patamares elevados, galerias subterrâneas, câmaras e atalhos. Use S para olhar abaixo de bordas e identificar um possível caminho oculto. Nem toda queda é segura: alguns abismos são perigos reais.
 
 - Escadas: W/S para subir e descer; A/D permite soltar lateralmente; W+A/D ou Espaço+A/D permite saltar para o lado, quando há espaço livre. W sozinho não força uma saída pelo topo.
@@ -231,6 +233,8 @@ Na página de registros, selecione os filtros de **tipo, fase, situação e her�
 Os mapas ficam em uma página própria; pressione G ou clique na aba correspondente. Use ←/→ ou A/D para alternar entre os mapas descobertos.
 
 ### Conversas e documentos
+
+A conversa inicial ensina os comandos básicos dentro da história; as falas de campo explicam por que os moradores precisam de ajuda e como suas tarefas se encaixam na crise. Textos mais longos são divididos em páginas legíveis com Enter/Espaço, sem perder conteúdo.
 
 As conversas oferecem assuntos contextualizados e permitem escolher mais de uma resposta antes do encerramento. O jogo memoriza o que já foi discutido e prioriza novidades em reencontros. Os membros pertinentes das jornadas pessoais participam do diálogo mesmo quando outro protagonista é o líder.
 
