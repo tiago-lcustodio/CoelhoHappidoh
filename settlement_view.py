@@ -5,7 +5,7 @@ import pygame
 from constants import WIDTH, HEIGHT, GOLD, WHITE, UI_BG, UI_BORDER
 from assets import make_oleake_sprite, get_assets
 from levels import draw_background, draw_platform
-from npc_art import npc_sprite
+from npc_art import npc_sprite,world_size
 from quests import NPC_NAMES
 from animation import resting_pose
 
@@ -190,7 +190,7 @@ class SettlementView:
         for x,res in zip(ACTOR_X,site.residents):
             vx=round(x-cam)
             if not -110<vx<WIDTH+110:continue
-            img=npc_sprite(res.key,(75,100),time_s,res==nearby)
+            img=npc_sprite(res.key,world_size(res.key),time_s,res==nearby)
             d.ellipse(screen,(52,44,35),(vx-28,FLOOR-7,56,12))
             screen.blit(img,img.get_rect(midbottom=(vx,FLOOR+4)))
             from personal_quests import contact
@@ -250,7 +250,7 @@ class SettlementView:
         d.line(screen,(164,128,75),(630,163),(630,306),8)
         d.line(screen,(164,128,75),(503,235),(757,235),8)
         resident=street.house_resident()
-        img=npc_sprite(resident.key,(92,120),t,street.nearby() is not None)
+        img=npc_sprite(resident.key,world_size(resident.key),t,street.nearby() is not None)
         screen.blit(img,img.get_rect(midbottom=(795,533)))
         self.label(screen,NPC_NAMES[resident.key],(740,382),self.body,GOLD)
         sprite=get_assets().hero(hero,street.facing,street.state,t,street.state_t)
@@ -267,6 +267,7 @@ class SettlementView:
             for x in range(1055,1180,12):d.line(screen,(154,134,94),(x,390),(x,470))
             for y in range(390,470,12):d.line(screen,(154,134,94),(1055,y),(1175,y))
         self.label(screen,street.site.name+" • "+title,(35,32),self.title,GOLD)
-        if street.near_book():self.label(screen,"R • Ler "+book,(WIDTH//2-110,650),self.body,GOLD)
-        self.label(screen,"A/D caminhar • H/ESC sair • G grupo • R conversar",(35,75),self.body)
+        if street.x<=225:self.label(screen,"R • Sair pela porta",(WIDTH//2-95,650),self.body,GOLD)
+        elif street.near_book():self.label(screen,"R • Ler "+book,(WIDTH//2-110,650),self.body,GOLD)
+        self.label(screen,"A/D caminhar • R na porta / H / ESC sair • G grupo",(35,75),self.body)
         if street.nearby():self.label(screen,"R • Conversar",(WIDTH//2-70,650),self.body,GOLD)

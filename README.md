@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.7** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.8** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -106,7 +106,7 @@ No menu de pausa, o esquema **Clássico** permite trocar o ataque secundário pa
 
 ## A campanha e o mapa
 
-A jornada é dividida em seis setores de dificuldade crescente. O atlas revela novos destinos conforme o jogador conclui as fases ou encontra acessos secretos. As fases terrestres, marítimas e fortificadas têm estruturas e ambientes distintos. Bandeiras e torres identificam fases e fortalezas, sem numeração nos marcadores. A geografia permanente representa bosques, clareiras, prados, baixios, dunas, brejos, cursos hídricos e escarpas costeiras desde o início, incluindo o relevo da ilha de Nogard. Somente os marcadores de fases, localidades e conexões são revelados com o progresso; o detalhe do interior de Nogard aparece ao alcançar essa parte da jornada. A cartografia é uma representação esquemática dos biomas e não antecipa os segredos.
+A jornada é dividida em seis setores de dificuldade crescente. O atlas revela novos destinos conforme o jogador conclui as fases ou encontra acessos secretos. As fases terrestres, marítimas e fortificadas têm estruturas e ambientes distintos. Bandeiras e torres identificam fases e fortalezas, sem numeração nos marcadores. O atlas representa também Juu Daixo, Trogu, Thaelorien, Sularien e Lombonia como referências cartográficas, não locais jogáveis desta campanha. A geografia permanente representa bosques, clareiras, prados, baixios, dunas, brejos, cursos hídricos e escarpas costeiras desde o início, incluindo o relevo da ilha de Nogard. Somente os marcadores de fases, localidades e conexões são revelados com o progresso; o detalhe do interior de Nogard aparece ao alcançar essa parte da jornada. A cartografia é uma representação esquemática dos biomas e não antecipa os segredos.
 
 | Setor | Fases | Ambiente predominante |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ A campanha apresenta fauna hostil, patrulhas de Nogard, combatentes com diferent
 
 ### Travessia e exploração vertical
 
-Pequenas placas de madeira ajudam a reconhecer os trechos da campanha, sem texto permanente no cenário. Ícones de inscrição identificam nomes de lugares e dicas; setas identificam somente orientações de caminho. Aproxime-se de uma placa e pressione R para ler o nome do lugar, a orientação de ida ou retorno ou uma dica por alguns segundos; pequenas reservas de caixas, mantas e lanternas dão contexto aos caminhos e às galerias. Elas são referências visuais, não novos itens coletáveis nem garantias de que um abismo seja seguro. Observe também marcas de direção nos troncos, esculturas de madeira e santuários regionais. Alguns santuários permitem conhecer tradições locais e receber missões opcionais.
+Pequenas placas de madeira ajudam a reconhecer os trechos da campanha, sem texto permanente no cenário. Ícones de inscrição identificam nomes de lugares e dicas; setas identificam somente orientações de caminho. Aproxime-se de uma placa e pressione R para ler o nome do lugar, a orientação de ida ou retorno ou uma dica por alguns segundos; pequenas reservas de caixas, mantas e lanternas dão contexto aos caminhos e às galerias. Elas são referências visuais, não novos itens coletáveis nem garantias de que um abismo seja seguro. Observe também marcas de direção nos troncos, esculturas de madeira e santuários regionais. R junto a objetos notáveis abre uma inspeção e registra o contexto no Compêndio. Algumas entradas de campo são casas com acervo e retorno pela porta; os acessos possuem fachadas ou molduras. Alguns santuários permitem conhecer tradições locais e receber missões opcionais.
 
 A rota principal convive com patamares elevados, galerias subterrâneas, câmaras e atalhos. Use S para olhar abaixo de bordas e identificar um possível caminho oculto. Nem toda queda é segura: alguns abismos são perigos reais.
 
@@ -188,7 +188,7 @@ Itens guardados não são perdidos quando outro equipamento é utilizado. As arm
 
 ## Vilas, comércio e oficina
 
-Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis (H junto à porta) têm interiores de memória, oficinas, despensas e casas de pesca ou vigília, conforme o lugar. Use R junto ao morador para conversar ou junto ao caderno para abrir diretamente seu conteúdo; a leitura é independente da conversa e pode ser consultada no Diário.
+Vilas e entrepostos são locais pacíficos para conversar, investigar, reorganizar o grupo e preparar a próxima etapa. Alguns moradores introduzem missões que exigem voltar a uma região anterior ou procurar outra testemunha. Casas acessíveis (H junto à porta) têm interiores de memória, oficinas, despensas e casas de pesca ou vigília, conforme o lugar. Use R junto ao morador para conversar, junto à porta interna para sair, ou junto ao caderno para abrir diretamente seu conteúdo; a leitura é independente da conversa e pode ser consultada no Diário.
 
 ### Comércio (O)
 
@@ -230,6 +230,8 @@ O Diário (J) mede o progresso narrativo e as descobertas, sem revelar missões 
 | Mapas | Croquis e plantas de exploração recuperados |
 
 Na página de registros, selecione os filtros de **tipo, fase, situação e herói** diretamente na interface. O teclado também permite selecionar categorias (1–7), fases (A/D ou setas), situação (F), herói (H) e registros (W/S ou setas verticais). Enter fixa uma missão compatível, permitindo acompanhar seus objetivos no HUD. Page Up/Page Down ou a roda do mouse percorrem textos extensos.
+
+O Compêndio de Virtude, na aba B do Diário, reúne personagens, bestiário, geografia, povos, devoções e história que o grupo descobriu. Conversas, documentos, inspeções, visitas e encontros acrescentam informações; verbetes desconhecidos não são listados.
 
 Os mapas ficam em uma página própria; pressione G ou clique na aba correspondente. Use ←/→ ou A/D para alternar entre os mapas descobertos.
 

@@ -106,3 +106,10 @@ def _npc(key,size,gaze,gesture,blink,breath):
         d.rect(s,ink,(104,142,16,20),2,border_radius=2)
     result=pygame.transform.smoothscale(s,size)
     return result
+
+def world_size(key):
+    """Altura em pixels no mesmo espaço do herói (ground_y ~ 100)."""
+    h={"ima":91,"rima":86,"tima":90,"healer":87,"carrier":96,"refuge":79,
+       "tracker":91,"farmer":89,"carpenter":94,"fisher":91,
+       "nogard_fisher":115,"nogard_carpenter":126,"nogard_keeper":138,"nogard_sailor":122}.get(key,90)
+    return round(h*.75),h

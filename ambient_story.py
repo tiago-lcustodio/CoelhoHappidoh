@@ -42,6 +42,9 @@ def install(level):
     if level.get("room_id"):
         place(grounds[0],grounds[0].left+420,"sign",level.get("room_name","Câmara de passagem"),240,83)
         place(grounds[-1],grounds[-1].centerx+200,"shelter","",100,47)
+        if level.get("field_house"):
+            # Caderno longe do baú e da porta de regresso.
+            marks.append(Landmark(920,550,"house_book","Caderno da casa",stage.theme))
         level["landmarks"]=tuple(marks);return
     first=grounds[0]
     # O nome vem do atlas, sem revelar destinos secretos antes da descoberta.
@@ -104,6 +107,11 @@ def nearby_civil(level,player):
     if player.hp<=0 or player.attachment is not None:return None
     return next((m for m in level.get("landmarks",()) if m.kind=="civil" and abs(m.x-player.rect.centerx)<=65 and abs(m.feet-player.rect.bottom)<=40),None)
 
+def nearby_inspection(level,player):
+    from compendium import INSPECTIONS
+    if player.hp<=0 or player.attachment is not None:return None
+    return min((m for m in level.get("landmarks",()) if m.kind in (*INSPECTIONS,"house_book","culture") and abs(m.x-player.rect.centerx)<=55 and abs(m.feet-player.rect.bottom)<=38),key=lambda m:abs(m.x-player.rect.centerx),default=None)
+
 def nearby_sign(level,player):
     """Apenas placas ao alcance, no mesmo nível; nunca reservas decorativas."""
     if player.hp<=0 or player.attachment is not None:return None
@@ -160,6 +168,9 @@ def draw(screen,level,cam_x,cam_y,time_s=0):
                 d.line(screen,(214,182,116),(x-12,yy),(x+12,yy),3)
                 dx=1 if yy==y-61 else -1
                 d.lines(screen,(214,182,116),False,[(x+5*dx,yy-6),(x+12*dx,yy),(x+5*dx,yy+6)],3)
+        elif mark.kind=="house_book":
+            # Acervo já desenhado junto à escrivaninha do interior.
+            pass
         elif mark.kind=="rabbit_carving":
             d.rect(screen,(79,56,35),(x-26,y-13,52,13),border_radius=3)
             d.ellipse(screen,(151,107,62),(x-17,y-39,34,28))
@@ -181,8 +192,9 @@ def draw(screen,level,cam_x,cam_y,time_s=0):
                     d.rect(screen,ink,(x+dx-10,y-66,20,31),border_radius=5)
                     d.rect(screen,gold,(x+dx-5,y-60,10,18),border_radius=4)
                 # Guardiã/guardião junto do lugar do pedido.
-                from npc_art import npc_sprite
-                img=npc_sprite("healer" if level["stage_id"]<19 else "nogard_keeper",(48,68),time_s)
+                from npc_art import npc_sprite,world_size
+                key="healer" if level["stage_id"]<19 else "nogard_keeper"
+                img=npc_sprite(key,world_size(key),time_s)
                 screen.blit(img,img.get_rect(midbottom=(x+55,y)))
             else:
                 d.rect(screen,stone,(x-35,y-16,70,16),border_radius=4)

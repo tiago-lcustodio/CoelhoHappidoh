@@ -62,12 +62,10 @@ class DialogueView:
             active = actor == speaker
             pygame.draw.rect(screen, (40, 50, 54) if active else (26, 34, 39), rect, border_radius=12)
             pygame.draw.rect(screen, GOLD if active else (75, 80, 78), rect, 2, border_radius=12)
-            if actor == "vigia":
-                sprite = self.watchman
-            elif actor in NPC_NAMES:
-                sprite = npc_sprite(actor,(174,232),time_s,active)
-            else:
-                sprite = get_assets().profile(actor, (min(240,rect.w-12),rect.h-32))
+            from portrait_view import bust
+            h=rect.h-24;w=min(rect.w-16,round(h*.83))
+            sprite=bust(actor,(max(16,w),h))
+            if sprite is None:sprite=self.watchman
             if not active:
                 sprite = sprite.copy()
                 sprite.set_alpha(112)

@@ -119,10 +119,10 @@ class JournalView:
 
     def reset(self,stage=1):
         self.category=0;self.stage_filter=0;self.status_filter=0;self.hero_filter=0;self.index=0
-        self.page="records";self.map_index=0;self.dropdown=None;self.detail_scroll=0;self.detail_id=None;self.detail_max=0
+        self.page="records";self.map_index=0;self.codex_category=0;self.codex_index=0;self.codex_cache=None;self.dropdown=None;self.detail_scroll=0;self.detail_id=None;self.detail_max=0
         self.rows=[pygame.Rect(32,222+i*76,462,68) for i in range(5)]
         self.back=pygame.Rect(32,646,164,44)
-        self.tabs={"records":pygame.Rect(875,24,173,42),"maps":pygame.Rect(1058,24,184,42)}
+        self.tabs={"records":pygame.Rect(718,24,154,42),"maps":pygame.Rect(882,24,150,42),"codex":pygame.Rect(1042,24,200,42)}
         self.filters={"stage":pygame.Rect(32,147,350,40),"status":pygame.Rect(396,147,270,40),"hero":pygame.Rect(680,147,278,40)}
         self.clear=pygame.Rect(972,147,270,40)
         self.pin=pygame.Rect(530,550,350,40)
@@ -176,8 +176,19 @@ class JournalView:
 
     def handle_key(self,key,c):
         self._ensure()
+        if key==pygame.K_b:
+            self._set_page("records" if self.page=="codex" else "codex");return
         if key==pygame.K_g:
             self._set_page("maps" if self.page=="records" else "records");return
+        if self.page=="codex":
+            from compendium import CATEGORIES
+            if key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
+                self.codex_category=(self.codex_category+(-1 if key in (pygame.K_LEFT,pygame.K_a) else 1))%len(CATEGORIES);self.codex_index=0
+            elif pygame.K_1<=key<=pygame.K_7:self.codex_category=key-pygame.K_1;self.codex_index=0
+            elif key in (pygame.K_PAGEUP,pygame.K_PAGEDOWN):self.scroll_detail(-100 if key==pygame.K_PAGEUP else 100)
+            elif key in (pygame.K_UP,pygame.K_w,pygame.K_DOWN,pygame.K_s):
+                self.codex_index=(self.codex_index+(-1 if key in (pygame.K_UP,pygame.K_w) else 1))%max(1,len(self.codex_rows(c)))
+            return
         if self.page=="maps":
             if key in (pygame.K_LEFT,pygame.K_a,pygame.K_RIGHT,pygame.K_d):
                 self.map_index=(self.map_index+(-1 if key in (pygame.K_LEFT,pygame.K_a) else 1))%max(1,len(self.maps(c)))
@@ -219,6 +230,16 @@ class JournalView:
             self.dropdown=None
         for page,rect in self.tabs.items():
             if rect.collidepoint(pos):self._set_page(page);return
+        if self.page=="codex":
+            for i,r in self.codex_buttons():
+                if r.collidepoint(pos):self.codex_category=i;self.codex_index=0;return
+            rows=self.codex_rows(c)
+            if self.prev_rows.collidepoint(pos):self.codex_index=max(0,self.codex_index-5);return
+            if self.next_rows.collidepoint(pos):self.codex_index=min(max(0,len(rows)-1),self.codex_index+5);return
+            for i,r in enumerate(self.rows):
+                idx=self.codex_index//5*5+i
+                if r.collidepoint(pos) and idx<len(rows):self.codex_index=idx;return
+            return
         if self.page=="maps":
             if self.prev_map.collidepoint(pos):self.handle_key(pygame.K_LEFT,c)
             elif self.next_map.collidepoint(pos):self.handle_key(pygame.K_RIGHT,c)
@@ -268,13 +289,57 @@ class JournalView:
         self._button(screen,self.next_map,"Próximo >")
         self.text(screen,"A/D ou setas: mudar mapa   G: voltar ao diário   ESC/J: fechar",410,659,self.small)
 
+    def codex_buttons(self):
+        return [(i,pygame.Rect(32+i*174,86,166,39)) for i in range(7)]
+
+    def codex_rows(self,c):
+        from compendium import articles,CATEGORIES
+        signature=(id(c),len(c.inventory._claimed),tuple(c.story.party),len(c.completed),len(c.journal.accepted))
+        if not getattr(self,"codex_cache",None) or self.codex_cache[0]!=signature:
+            self.codex_cache=(signature,articles(c))
+        return [a for a in self.codex_cache[1] if not self.codex_category or a.category==CATEGORIES[self.codex_category]]
+
+    def draw_codex(self,screen,c):
+        from compendium import CATEGORIES
+        from portrait_view import bust
+        for i,r in self.codex_buttons():self._button(screen,r,CATEGORIES[i],i==self.codex_category)
+        rows=self.codex_rows(c)
+        self.text(screen,f"{len(rows)} verbetes descobertos • A/D: categoria • W/S: navegar",32,152,self.small,GOLD)
+        if rows:
+            self.codex_index%=len(rows);start=self.codex_index//5*5
+            for i,a in enumerate(rows[start:start+5]):
+                r=self.rows[i];active=start+i==self.codex_index
+                pygame.draw.rect(screen,(43,53,62) if active else UI_BG,r,border_radius=7)
+                pygame.draw.rect(screen,GOLD if active else UI_BORDER,r,1,border_radius=7)
+                self.text(screen,a.category,r.x+10,r.y+6,self.small,GOLD)
+                title=a.title
+                while self.body.size(title)[0]>r.w-20 and len(title)>4:title=title[:-4]+"…"
+                self.text(screen,title,r.x+10,r.y+30,self.body)
+            a=rows[self.codex_index]
+            panel=pygame.Rect(510,182,732,426)
+            pygame.draw.rect(screen,UI_BG,panel,border_radius=9);pygame.draw.rect(screen,UI_BORDER,panel,1,border_radius=9)
+            self.text(screen,a.category,530,200,self.small,GOLD)
+            y=self.wrap(screen,a.title,530,225,688,self.head,GOLD)
+            if self.detail_id!=("codex",a.title):self.detail_id=("codex",a.title);self.detail_scroll=0
+            clip=screen.get_clip();screen.set_clip(pygame.Rect(525,y+12,700,600-y-12))
+            if a.portrait:
+                img=bust(a.portrait,(160,194))
+                if img:screen.blit(img,(1054,y+10))
+                end=self.wrap(screen,a.body,530,y+20-self.detail_scroll,500 if img else 680,self.body)
+            else:end=self.wrap(screen,a.body,530,y+20-self.detail_scroll,680,self.body)
+            self.detail_max=max(0,end+self.detail_scroll-595);screen.set_clip(clip)
+        else:self.text(screen,"Nenhum verbete desta categoria descoberto.",44,222,self.body)
+        self._button(screen,self.back,"ESC/J • Voltar")
+        self._button(screen,self.prev_rows,"< Página");self._button(screen,self.next_rows,"Página >")
+
     def draw(self,screen,campaign,selected=1,discoveries=False):
         from journal_entries import CATEGORIES,STATUS,entries
         from stage_catalog import STAGE_BY_ID
         from constants import CHARACTERS
         self._ensure();c=campaign;screen.fill((20,26,34))
-        self.text(screen,"Diário • Missões e descobertas",32,25,self.title,GOLD)
-        for page,rect in self.tabs.items():self._button(screen,rect,"Registros" if page=="records" else "Mapas [G]",self.page==page)
+        self.text(screen,"Compêndio de Virtude" if self.page=="codex" else "Diário • Missões e descobertas",32,25,self.title,GOLD)
+        for page,rect in self.tabs.items():self._button(screen,rect,{"records":"Registros","maps":"Mapas [G]","codex":"Compêndio [B]"}[page],self.page==page)
+        if self.page=="codex":self.draw_codex(screen,c);return
         if self.page=="maps":self._map_page(screen,c);return
         colors={"active":(237,192,105),"ready":(139,197,231),"complete":(145,207,165),"known":(186,189,201)}
         all_rows=entries(c)

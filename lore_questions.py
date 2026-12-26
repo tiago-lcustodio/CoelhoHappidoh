@@ -13,7 +13,7 @@ TOPICS=(
  ("olek",r"\bEomundus\b","De onde vieram os Olek?","Os ancestrais dos oleakes vieram de Eomundus na transição entre a I e a II Eras, consolidando corpos materiais nas terras baixas de Virtude. Os detalhes dessa materialização ainda são discutidos."),
 )
 BY_ID={key:(question,answer) for key,_,question,answer in TOPICS}
-def questions(text):
+def questions(text,speaker=None):
     for key,pattern,question,answer in TOPICS:
         if re.search(pattern,text,re.I):
-            yield key,question,answer.replace("comigo","com Rima Vel")
+            yield key,question,answer if speaker=="rima" else answer.replace("comigo","com Rima Vel")

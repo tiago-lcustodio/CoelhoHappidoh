@@ -34,7 +34,7 @@ import underworld
 import hero_gear
 from journey_view import JourneyView
 from performance import Performance
-from npc_art import npc_sprite
+from npc_art import npc_sprite,world_size
 from story import Scene, Line
 from item_art import item_symbol
 from campaign_view import CampaignView
@@ -212,6 +212,8 @@ class Game:
             self.checkpoint_snapshot = None
             self.level = expeditions.build(expeditions.BY_ID[bonus],self.campaign.seed_for_stage(stage_meta["id"])) if bonus else build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages, classic=stage_meta["id"] in self.campaign.classic_stages)
             self.respawn_pos = self.level["spawn"]
+            from compendium import mark as codex_mark
+            if not bonus:codex_mark(self.campaign,stage_meta["id"],"stage:"+str(stage_meta["id"]))
             if getattr(self,"revisit_middle",False) and not bonus and self.campaign.node_for_stage(stage_meta["id"]) in self.campaign.completed:
                 cp=self.level["checkpoint"]
                 self.respawn_pos=(cp.x,cp.bottom-Player.STAND_H)
@@ -337,6 +339,10 @@ class Game:
         self.dialogue_closed=False
         self.dialogue_original=scene
         self.state=state if scene else continuation
+        if self.dialogue:
+            from compendium import observe_text
+            first=self.dialogue.lines[0]
+            observe_text(self.campaign,stage,first.text,first.speaker)
         if self.dialogue and scene.id.startswith(("site:","house:","civil:","group:")) and self.dialogue.lines[0].text==narrative.NO_NEWS:
             if not self.dialogue_choice():
                 self.save_notice="Não há novos assuntos por enquanto.";self.save_notice_timer=3
@@ -417,6 +423,8 @@ class Game:
         self.sounds.play("select")
         import narrative
         line=self.dialogue.lines[self.dialogue_index]
+        from compendium import observe_text
+        observe_text(self.campaign,self.dialogue_stage,line.text,line.speaker)
         original=getattr(self,"dialogue_original",self.dialogue)
         narrative.remember(self.campaign,self.dialogue_stage,line.speaker,original.id+":"+line.text)
         narrative.remember(self.campaign,self.dialogue_stage,line.speaker,line.text)
@@ -737,6 +745,24 @@ class Game:
         self.save_campaign()
         return True
 
+    def inspect_landmark(self):
+        from ambient_story import nearby_inspection
+        from compendium import INSPECTIONS,mark
+        from field_documents import Document
+        obj=nearby_inspection(self.level,self.player)
+        if not obj:return False
+        sid=self.level["stage_id"]
+        if obj.kind=="house_book":
+            from culture import culture
+            title="Caderno • "+self.level["room_name"];body=culture(sid)[1]+"\n\n"+culture(sid)[5]
+        elif obj.kind=="culture":
+            from culture import culture
+            title="Costume local";body=culture(sid)[5]
+        else:title,body=INSPECTIONS[obj.kind]
+        mark(self.campaign,sid,"inspect:"+obj.kind)
+        self.queue_document(Document("Inspeção",title,body))
+        return True
+
     def read_sign(self):
         if self.state!="PLAY":return False
         from ambient_story import nearby_sign
@@ -803,6 +829,9 @@ class Game:
 
     def queue_document(self,doc):
         if not hasattr(self,"document_queue"):self.document_queue=[]
+        from compendium import observe_text
+        sid=self.street.site.anchor if self.street and (self.state=="SETTLEMENT" or getattr(self,"document_return","")=="SETTLEMENT") else self.level["stage_id"]
+        observe_text(self.campaign,sid,doc.title+" "+doc.text)
         self.document_queue.append(doc)
         if self.state in ("PLAY","SETTLEMENT"):
             self.document_return=self.state
@@ -930,6 +959,10 @@ class Game:
 
     def interact_settlement(self):
         if self.state!="SETTLEMENT" or self.street is None:return False
+        if self.street.inside and self.street.x<=225:
+            return self.street.toggle_house()
+        if not self.street.inside and self.street.door() is not None and not self.street.nearby():
+            return self.street.toggle_house()
         if self.street.near_book():
             from house_culture import details
             from field_documents import Document
@@ -1436,7 +1469,7 @@ class Game:
                             self.spawn_dust(self.player.rect.centerx, self.player.rect.bottom - 2, 5)
                     elif ev.key == pygame.K_r:
                         if not self.open_camp() and not self.interact_exploration() and not self.talk_to_npc() and not self.talk_to_civil() and not self.interact_devotion():
-                            self.read_sign()
+                            if not self.inspect_landmark():self.read_sign()
                     elif ev.key == pygame.K_j:
                         self.open_journal()
                     elif ev.key == pygame.K_i:
@@ -1777,6 +1810,13 @@ class Game:
             return
         if self.state != "PLAY":
             return
+
+        # Only encounters actually within the visible viewport enter the bestiary.
+        from compendium import encounter
+        viewport=pygame.Rect(round(self.cam_x),round(self.cam_y),WIDTH,HEIGHT)
+        for enemy in self.level["enemies"]:
+            if getattr(enemy,"targetable",True) and viewport.colliderect(enemy.rect):
+                encounter(self.campaign,self.level["stage_id"],enemy)
 
         if self.hitstop_timer > 0:
             self.hitstop_timer -= dt
@@ -2150,7 +2190,10 @@ class Game:
         cam_y = self.cam_y + self.camera_look_y
 
         if self.room_return is not None:
-            draw_room_background(self.screen, cam_y, st["theme"])
+            if self.level.get("field_house"):
+                from field_houses import room_decor
+                room_decor(self.screen,cam_y)
+            else:draw_room_background(self.screen, cam_y, st["theme"])
         else:
             if self.level.get("bonus_mode")=="storm":
                 from maritime_art import draw_sea
@@ -2195,7 +2238,7 @@ class Game:
             if status not in ("active","ready"):continue
             r=rect.move(-round(shake_cam),-round(cam_y))
             if -80<r.centerx<WIDTH+80:
-                image=npc_sprite("carrier" if q.kind=="rescue" else "refuge",(76,104),self.time_s)
+                image=npc_sprite("carrier" if q.kind=="rescue" else "refuge",world_size("carrier" if q.kind=="rescue" else "refuge"),self.time_s)
                 self.screen.blit(image,image.get_rect(midbottom=r.midbottom))
                 if q.kind=="rescue" and status=="active":
                     pygame.draw.rect(self.screen,(71,61,52),r.inflate(16,4),3)
@@ -2205,7 +2248,7 @@ class Game:
             r=contact.rect.move(-round(shake_cam),-round(cam_y))
             if not r.colliderect(self.screen.get_rect().inflate(100,100)):continue
             status=contact.status(self.campaign,self.level["stage_id"])
-            image=npc_sprite("carrier" if contact.kind=="rescue" else "refuge",(76,104),self.time_s)
+            image=npc_sprite("carrier" if contact.kind=="rescue" else "refuge",world_size("carrier" if contact.kind=="rescue" else "refuge"),self.time_s)
             self.screen.blit(image,image.get_rect(midbottom=r.midbottom))
             if contact.kind=="rescue" and status!="complete":
                 pygame.draw.rect(self.screen,(99,92,84),r.inflate(12,4),3)
@@ -2249,7 +2292,8 @@ class Game:
             if -100<r.centerx<WIDTH+100:
                 # Pequena lanterna de acampamento e personagem sem colisão.
                 pygame.draw.ellipse(self.screen,(43,39,33),(r.x-20,r.bottom-6,r.width+40,12))
-                self.screen.blit(npc_sprite(npc["key"],(68,90),self.time_s,self.nearby_npc()),(r.centerx-34,r.bottom-90))
+                image=npc_sprite(npc["key"],world_size(npc["key"]),self.time_s,self.nearby_npc())
+                self.screen.blit(image,image.get_rect(midbottom=(r.centerx,r.bottom)))
                 state=self.campaign.journal.status(self.level["stage_id"])
                 marker=self.f_ui.render("!" if state=="open" else "✓" if state=="complete" else "…",True,GOLD)
                 self.screen.blit(marker,(r.centerx-marker.get_width()//2,r.top-28))
@@ -2501,9 +2545,11 @@ class Game:
             if contact and p.attachment is None:hint="R • "+caverns.CONTACTS[contact.kind]+" (missão secundária)"
             if in_camp(self.level,p):hint="R • Acampamento do grupo"
             if not hint and not self.nearby_npc():
-                from ambient_story import nearby_sign,nearby_civil,nearby_devotion
+                from ambient_story import nearby_sign,nearby_civil,nearby_devotion,nearby_inspection
                 if nearby_devotion(self.level,p):hint="R • Visitar "+nearby_devotion(self.level,p).label
                 elif nearby_civil(self.level,p):hint="R • Conversar com morador"
+                elif nearby_inspection(self.level,p):
+                    mark=nearby_inspection(self.level,p);hint="R • Inspecionar "+(mark.label[:55] or "reserva")
                 elif nearby_sign(self.level,p):hint="R • Ler placa"
             if hint:
                 label = self.f_ui.render(hint, True, GOLD)

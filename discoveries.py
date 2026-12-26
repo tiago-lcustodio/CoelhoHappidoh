@@ -91,6 +91,9 @@ class HiddenDoor(Portal):
             for dx in (-53,53):
                 pygame.draw.line(surf,(85,63,43),(x+dx,y+22),(x+dx,y+202),7)
                 pygame.draw.line(surf,(127,97,60),(x+dx,y+22),(x+dx//2,y+80),4)
+        from field_houses import draw_facade
+        from stage_catalog import STAGE_BY_ID
+        draw_facade(surf,x,y,STAGE_BY_ID[s.stage].theme)
         r=pygame.Rect(x-27,y-72,54,72)
         pygame.draw.rect(surf,(55,53,48),r,border_radius=20)
         pygame.draw.rect(surf,color,r,3,border_radius=20)
