@@ -43,7 +43,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertTrue(g.enter_settlement(s.site))
             g.street.x=ACTOR_X[0]
             self.assertTrue(g.interact_settlement())
-            self.assertEqual(g.dialogue.lines[-1].text,s.clue)
+            self.assertIn(s.clue,[line.text for line in g.dialogue.lines])
             self.assertFalse(s.known(c))
             while g.state=="SETTLEMENT_DIALOGUE":g.advance_dialogue()
             self.assertTrue(s.known(c))

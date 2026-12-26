@@ -1,5 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.6)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.7)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.7 — Atlas geográfico permanente
+- Florestas, clareiras, baixios, dunas, brejos, escarpas e recursos hídricos representados como regiões permanentes na arte do atlas de Oleakia e Nogard. O detalhe da ilha acompanha o mesmo estilo.
+- Fases, localidades, rotas e segredos continuam revelados apenas pelo progresso. Não há mudanças nas posições, rotas, saves ou geometria das fases; a decoração cartográfica é uma aproximação dos biomas de gameplay, não novos topônimos canônicos.
+- Adequados dois testes de diálogo da 0.90.6: a pista precisa continuar presente e as opções antigas permanecem verificadas, mesmo com falas dos companheiros e perguntas de lore adicionais.
 
 ## v0.90.6 — Companhia, devoções e ficha de personagem
 - Grupo em viagem no HUD com retratos, líder, comandos e recargas; companheiros aparecem somente ao abrir o acampamento ou pedir apoio. Apoios de 1,15 s, posicionamento à frente com verificação de piso e paredes, golpes/projéteis diferenciados; a cobertura de Forty conserva sua janela de proteção.

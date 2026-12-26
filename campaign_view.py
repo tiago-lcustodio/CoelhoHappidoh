@@ -95,32 +95,33 @@ class CampaignView:
             y += font.get_linesize() + 3
         return y
 
-    def geography(self,screen,campaign):
+    def draw_nogard_detail(self, screen):
+        """Recorte do atlas, com relevo fixo atrás dos marcadores descobertos."""
         d=pygame.draw
-        points=[self.point(n.position) for k,n in campaign.nodes.items() if campaign.available(k)]
-        points += [self.point(project(site.position)) for site in visible_sites(campaign) if site.available(campaign)]
-        for key,node in campaign.nodes.items():
-            if not campaign.available(key):continue
-            x,y=self.point(node.position);theme=self.stage_info[node.stage_id]["theme"]
-            for dx,dy in ((-25,-24),(26,22),(-28,22)):
-                px,py=x+dx,y+dy
-                if not self.rect.inflate(-24,-24).collidepoint(px,py) or any((px-a)**2+(py-b)**2<20**2 for a,b in points):continue
-                if theme=="deep_forest":
-                    for j in (-7,7):
-                        d.line(screen,(92,78,47),(px+j,py),(px+j,py+10),2)
-                        d.polygon(screen,(72,111,69),[(px+j,py-11),(px+j-7,py+5),(px+j+7,py+5)])
-                elif theme=="desert":
-                    d.arc(screen,(176,129,66),(px-15,py-7,28,14),.25,2.95,2);d.arc(screen,(176,129,66),(px-5,py+1,20,12),.25,2.95,2)
-                elif theme=="ships":
-                    for j in (-5,4):d.lines(screen,(70,119,145),False,[(px-11,py+j),(px-5,py+j-3),(px+1,py+j),(px+7,py+j-3),(px+13,py+j)],2)
-                elif theme=="wetland":
-                    for j in (-7,0,7):
-                        d.line(screen,(95,120,81),(px+j,py+7),(px+j-2,py-8),2);d.line(screen,(95,120,81),(px+j,py),(px+j+5,py-6),2)
-                elif theme=="meadow":
-                    for j in (-6,0,6):d.line(screen,(143,136,74),(px+j,py+5),(px+j+5,py-6),2)
-                else:
-                    d.rect(screen,(111,100,82),(px-8,py-4,16,12),2)
-                    for j in (-7,0,7):d.rect(screen,(111,100,82),(px+j-2,py-8,4,5))
+        inset=pygame.Rect(*self.point((610,230)),274,164)
+        d.rect(screen,(214,194,147),inset,border_radius=10)
+        # As manchas regionais não dependem de quais fases estão disponíveis.
+        def poly(col, vertices):
+            d.polygon(screen,col,[self.point(v) for v in vertices])
+        poly((202,174,116),[(620,262),(687,261),(700,278),(694,309),(658,330),(620,319)])
+        poly((145,170,138),[(699,262),(764,261),(782,284),(766,318),(721,321),(690,306)])
+        poly((169,153,115),[(776,260),(870,262),(877,300),(842,326),(790,310)])
+        poly((123,151,109),[(774,323),(832,316),(876,330),(876,378),(817,382),(777,365)])
+        poly((194,176,136),[(629,329),(685,318),(750,319),(779,345),(769,380),(639,380)])
+        for x,y in ((628,280),(674,267),(637,307),(678,316)):
+            d.arc(screen,(157,113,63),pygame.Rect(*self.point((x-11,y-5)),24,16),.25,2.95,2)
+        for x,y in ((716,270),(749,271),(701,309),(746,310)):
+            for j in (-4,3):
+                d.line(screen,(74,112,80),self.point((x+j,y+5)),self.point((x+j-1,y-6)),2)
+            d.arc(screen,(91,139,141),pygame.Rect(*self.point((x-10,y+4)),20,5),0,3.14,1)
+        for x,y in ((783,269),(849,277),(865,307),(781,309),(650,350)):
+            poly((137,119,88),[(x-11,y+6),(x,y-8),(x+13,y+6)])
+            d.line(screen,(217,200,155),self.point((x-1,y-5)),self.point((x-5,y+3)),2)
+        for x,y in ((786,334),(848,333),(854,364),(796,372),(827,378)):
+            d.line(screen,(83,75,49),self.point((x,y)),self.point((x,y+7)),2)
+            poly((65,94,65),[(x,y-9),(x-8,y+5),(x+8,y+5)])
+        d.rect(screen,(91,77,50),inset,2,border_radius=10)
+        self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
 
     def draw(self, screen, campaign, site_focus=None):
         screen.fill((20, 26, 34))
@@ -141,12 +142,8 @@ class CampaignView:
         pygame.draw.rect(screen, UI_BORDER, self.rect, 2)
         # A ilha é pequena na escala do atlas: detalhe cartográfico com os
         # cinco pontos interiores, sem sobrepor os portos e segredos existentes.
-        inset=pygame.Rect(*self.point((610,230)),274,164)
         if any(n.stage_id>=26 and campaign.available(k) for k,n in campaign.nodes.items()):
-            pygame.draw.rect(screen,(198,180,133),inset,border_radius=10)
-            pygame.draw.rect(screen,(91,77,50),inset,2,border_radius=10)
-            self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
-        self.geography(screen,campaign)
+            self.draw_nogard_detail(screen)
         for route in campaign.routes:
             if not campaign.available(route.source) or not campaign.available(route.target):continue
             points = [self.point(p) for p in (campaign.nodes[route.source].position, *route.bends, campaign.nodes[route.target].position)]

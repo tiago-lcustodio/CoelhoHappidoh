@@ -50,3 +50,8 @@ item_scroll e item_berry são regiões independentes, reutilizadas no cenário/H
 ## Tropas de Nogard (0.13.0)
 
 O atlas vetorial inclui armaduras, armas e peças articuladas de montaria. Os rigs `nogard_lancer_013`, `nogard_heavy_013` e `nogard_cavalry_013` têm poses de ataque e recuperação; o rig de comandante possui clipes específicos para varredura, investida e rajada.
+
+## Atlas da campanha (Oleakia e Nogard)
+- `oleakia.svg` é a fonte cartográfica de 900 × 600; `oleakia.png` é a exportação utilizada pelo jogo. A geografia é estática; os marcadores e caminhos são desenhados separadamente por campaign_view.py.
+- Para reexportar: `inkscape art/oleakia.svg --export-filename=art/oleakia.png --export-width=900 --export-height=600`.
+- As manchas vegetais, hachuras e cursos hídricos representam os biomas de gameplay de forma esquemática e não definem novos lugares canônicos.
