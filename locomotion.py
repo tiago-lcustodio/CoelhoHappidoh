@@ -31,7 +31,7 @@ def gait_spec(actor,state):
     # Marcha ereta dos heróis: retorno do pé rente ao chão, sem puxar
     # os joelhos para cima como no salto/agachamento.
     if state=="walk" and ALIASES.get(actor,actor) in ("happidoh","form","forty"):
-        return d,min(stance,.23 if ALIASES.get(actor,actor)!="forty" else .24),lift*.38
+        return d,.5,lift*.38
     return d,stance,lift
 
 
@@ -89,8 +89,51 @@ def constrain_pose(rig,state,phase,local,actor):
     """
     distance,stance,lift=gait_spec(actor,state)
     if "near_thigh" in rig.bones:
+        if state=="walk" and actor in ("happidoh","form","forty"):
+            return _upright_walk(rig,phase,local)
         return _biped(rig,state,phase,local,distance,stance,lift,actor)
     return _creature(rig,phase,local,distance,stance,lift,actor)
+
+
+def _upright_walk(rig,phase,local):
+    """Passada pendular: pernas quase estendidas, sem IK de agachamento.
+
+    A fase continua vinculada ao deslocamento. A passada tem duas metades
+    simétricas e a altura segue a sola mais baixa. Isso troca a antiga
+    marcha com longa suspensão por alternância visual de apoio e balanço.
+    """
+    bx,by,ba=local["body"]
+    ba*=.60
+    local["body"]=(bx,by,ba)
+    root=_root(rig,local)
+    scales=rig.part_scales
+    soles=[]
+    neutral=rig.clips["idle"]["frames"][0]["pose"]
+    for side,offset in (("near",0.),("far",.5)):
+        thigh,boot=side+"_thigh",side+"_boot"
+        # Conservar a articulação do quadril na posição neutra do rig.
+        px,py,_=neutral.get(thigh,(0,0,0))
+        local[thigh]=(px,py,0.)
+        hx,hy=_joint(rig,local,thigh,root)
+        p=(phase+offset)%1.
+        # Pernas em oposição exata: uma vai à frente enquanto a outra
+        # retorna. O pé em apoio recua durante meia fase, não só 23%.
+        swing=0. if p<.5 else math.sin(2*math.pi*(p-.5))
+        knee=-math.radians(3.+22.*swing)
+        l1=math.hypot(*rig.bones[boot]["offset"])
+        l2=19.5*scales.get(boot,(1.,1.))[1]
+        # Dois segmentos com flexão pequena e definida, como um pêndulo.
+        vx=l2*math.sin(knee)
+        vy=l1+l2*math.cos(knee)
+        length=math.hypot(vx,vy)
+        reach=min(16.,length*.48)
+        dx=reach*math.cos(2*math.pi*p)
+        a=math.asin(_clamp(dx/length,-.86,.86))-math.atan2(vx,vy)
+        local[thigh]=(px,py,math.degrees(a)-ba)
+        local[boot]=(0.,0.,math.degrees(knee))
+        soles.append(hy+length*math.cos(a+math.atan2(vx,vy)))
+    local["body"]=(bx,by+rig.ground_y-1-max(soles),ba)
+    return local
 
 
 def _biped(rig,state,phase,local,distance,stance,lift,actor):
@@ -110,47 +153,19 @@ def _biped(rig,state,phase,local,distance,stance,lift,actor):
         hx,hy=_joint(rig,local,thigh,root)
         targets.append((thigh,boot,center+x+(2 if side=="far" else -2),
                         rig.ground_y-1+l,l1,l2,hx,hy))
-    # Ajusta a pelve ao alcance das pernas. A marcha ereta e as posturas
-    # compactas têm limites diferentes; a trajetória dos pés é preservada.
-    upright=state=="walk" and actor in ("happidoh","form","forty")
-    grounded=[target for target in targets if target[3]>=rig.ground_y-2]
-    if upright:
-        # A perna de apoio deve ficar quase estendida. A antiga restrição
-        # aceitava apenas baixar a pelve, mantendo os dois joelhos dobrados.
-        # Permite elevar o quadril também e usa o pé mais baixo durante
-        # a breve suspensão entre apoios, sem alterar a trajetória do pé.
-        support=grounded or targets
-        corrections=[]
-        for _,__,x,y,l1,l2,hx,hy in support:
-            reach=max(1.,l1+l2-.65)
-            available=math.sqrt(max(0.,reach*reach-(x-hx)**2))
-            corrections.append(y-hy-available)
-        down=_clamp(max(corrections),-7.,8.)
-    else:
-        down=0.
-        for _,__,x,y,l1,l2,hx,hy in grounded:
+    # A postura compacta e a IA conservam o IK original de apoio.
+    down=0.
+    for _,__,x,y,l1,l2,hx,hy in targets:
+        if y>=rig.ground_y-2:
             reach=max(1.,l1+l2-.8)
             available=math.sqrt(max(0.,reach*reach-(x-hx)**2))
             down=max(down,y-hy-available)
-        down=_clamp(down,0.,8.)
-    if upright:
-        # O atlas pintado usa bota e canela numa única peça. Flexões
-        # extremas da perna que retorna ao apoio parecem um agachamento
-        # mesmo com o tronco elevado. Limita também esse joelho e ajusta
-        # a pelve antes de resolver as duas pernas.
-        knee_limit=math.radians(52.)
-        for _,__,x,_,l1,l2,hx,hy in targets:
-            min_reach=math.sqrt(l1*l1+l2*l2+2*l1*l2*math.cos(knee_limit))
-            min_dy=math.sqrt(max(0.,min_reach*min_reach-(x-hx)**2))
-            down=min(down,rig.ground_y-1-hy-min_dy)
+    down=_clamp(down,0.,8.)
     bx,by,ba=local["body"]
     local["body"]=(bx,by+down,ba)
     for thigh,boot,x,y,l1,l2,hx,hy in targets:
         hy+=down
         dx,dy=x-hx,y-hy
-        if upright:
-            min_reach=math.sqrt(l1*l1+l2*l2+2*l1*l2*math.cos(knee_limit))
-            dy=max(dy,math.sqrt(max(0.,min_reach*min_reach-dx*dx)))
         dist=_clamp(math.hypot(dx,dy),abs(l1-l2)+.2,l1+l2-.15)
         theta=_angle(dx,dy)
         # Joelho avança naturalmente, enquanto a sola retorna ao piso.
