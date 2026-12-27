@@ -94,8 +94,11 @@ def organic_pose(rig,state,t,local):
         step=math.sin(phase)
         weight=(1-math.cos(phase*2))/2
         compact=.55 if state in ("crouch_walk","guard_walk") else 1.
-        lean={"happidoh":-7.,"form":-5.,"forty":-4.}.get(actor,0.) if state=="walk" else 0.
-        add("body", .7*step*compact, bob*weight*compact, sway*.55*step*compact+lean)
+        upright=state=="walk" and actor in ("happidoh","form","forty")
+        # A inclinação do tronco já está no clipe personalizado; não
+        # duplicá-la na marcha ereta. Respiração/transferência mais leves.
+        add("body", .7*step*compact, bob*weight*compact*(.35 if upright else 1.),
+            sway*.55*step*compact*(.40 if upright else 1.))
         # Cabeça responde com atraso e compensa parte do giro do tronco.
         add("head", .6*math.sin(phase-.45), -.75*weight*compact,
             -sway*.55*step + follow*.62*math.sin(phase-.55))
