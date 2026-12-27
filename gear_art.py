@@ -18,6 +18,14 @@ def draw(surf,style,x,y,angle,scale):
         poly([(-2,-1),(-2,-29),(0,-33),(3,-29),(3,-1)],(188,202,202))
         line([(0,-31),(0,-1)],(236,237,217),.7)
         line([(-7,0),(7,0)],(196,158,88),3);line([(0,1),(0,10)],(99,69,42),4)
+    elif style=="staff_melee":
+        # Bastão de trilha de Néria: madeira, ponteiras e empunhadura.
+        # Diferente do cajado arcano de Form. O pivô continua na mão.
+        line([(0,-29),(0,21)],(53,37,25),5)
+        line([(0,-28),(0,20)],(156,113,65),3)
+        line([(-.7,-25),(-.7,17)],(209,163,100),.8)
+        for yy in (-26,-23,-2,1,17,20):
+            line([(-1.6,yy),(1.6,yy)],(91,66,42),1.5)
     elif style=="staff":
         line([(0,-27),(0,22)],(54,38,29),5);line([(0,-27),(0,22)],(147,109,68),2.5)
         poly([(-5,-25),(0,-33),(6,-25),(0,-19)],(139,188,215))

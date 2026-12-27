@@ -149,3 +149,18 @@ túnica verde-oliva, capa curta bordada e aljava. A altura élfica e a
 identidade canônica foram preservadas; trata-se de um novo figurino de
 jogo, não de uma alteração biográfica no Registro Geral. O retrato
 canônico de diálogo continua sendo utilizado.
+
+## 0.90.15 — Identidade visual de Virtude
+
+A direção de arte do conceito A de Liana passa ao restante do elenco: pintura
+digital em tons naturais, distinção de biotipos, pelagem, cabelos, escamas,
+cristas, roupas e funções. Happidoh conserva a constituição leve e o lenço
+azul-petróleo; Forty, o porte robusto, pelagem ruiva, escudo e orelha dobrada;
+Form, os pelos claros e vestes azuis de estudioso; Néria, o cabelo escuro,
+manto ameixa e bastão de trilha de madeira. Os civis nogards incluem
+fisionomias mais humanoides e dracônicas; Thessari mantém a trança verde,
+traje terracota e rede de pesca. Os retratos, nomes, vínculos narrativos e
+biografias anteriores não foram substituídos. Animais, cavalo e combatentes
+recebem peças pintadas, preservando os apoios, armas, telegráficos, proporções
+relativas e escalas de combate. São adaptações visuais originais, não novos
+fatos canônicos nem alterações de dificuldade.

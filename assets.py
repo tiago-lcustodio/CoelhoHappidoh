@@ -10,6 +10,7 @@ import sprites as legacy
 from animation import Rig, rotate_offset, add_resting_clip
 from hero_motion import personalize_rig
 from organic_motion import configure_motion
+import character_art
 
 ART_DIR = Path(__file__).resolve().parent / "art"
 LOG = logging.getLogger(__name__)
@@ -71,6 +72,8 @@ class AssetManager:
         self._profiles = {}
         from liana_art import load
         self.liana_atlas = load(self.directory)
+        self.paint_atlases = {k:character_art.load(self.directory,k) for k in (*character_art.HEROES,"nogard","fauna")}
+        self._paint_pieces = {}
         self._load()
         self._load_scenery()
 
@@ -175,16 +178,19 @@ class AssetManager:
 
     def _rig_sprite(self, rig_name, facing, state, sample, boss_stage=None, weapon_style=None, bow_frame=0, native_resolution=False, phenotype=None):
         rig = self.rigs[rig_name]
+        actor=getattr(rig,"secret_actor",None) or getattr(rig,"organic_actor",None)
         scale = rig.render_scale
         surf = pygame.Surface(tuple(n*scale for n in rig.size), pygame.SRCALPHA)
         # Ordem de pintura independente da ordem hierárquica.
         bow=None;weapon=None
+        if actor=="neria" and self.paint_atlases.get("neria") is not None and weapon_style is None and state not in ("climb","hang","victory"):
+            weapon_style="staff_melee"
         if weapon_style=="bow":
             from bow_motion import pose
             world,*bow=pose(rig,state,sample,bow_frame)
         elif weapon_style in ("sword","staff","staff_melee","fireball"):
             from weapon_motion import pose
-            world,grip,angle=pose(rig,state,sample,"sword" if weapon_style=="staff_melee" else weapon_style)
+            world,grip,angle=pose(rig,state,sample,weapon_style)
             weapon=(grip,angle)
         else:world = rig.world_pose(state, sample)
         hidden = rig.clip(state).get("hide", ())
@@ -196,6 +202,11 @@ class AssetManager:
             if name=="dagger" and weapon_style in ("staff","staff_melee","fireball"):continue
             bone = rig.bones[name]
             x,y,angle = world[name]
+            if name=="spear" and actor in ("nogard_scout","nogard_lancer","nogard_heavy","nogard_boss","nogard_cavalry") and (
+                    state in ("idle","patrol","chase","retreat") or state.endswith("_start")):
+                # Lança/maça levemente à frente no repouso, não diante
+                # dos olhos. A antecipação e a trajetória do golpe não mudam.
+                angle=-22+angle*.3
             region = rig.state_regions.get(state, {}).get(name, bone["region"])
             original = self.region(region)
             secret=getattr(rig,"secret_actor",None)
@@ -217,16 +228,37 @@ class AssetManager:
                         draw(surf,"bow",bx+gx,by+gy,angle-23,scale)
                         extra=pygame.Rect(round((bx-46)*scale),round((by-37)*scale),70*scale,74*scale).clip(surf.get_rect())
                         dirty=extra if dirty is None else dirty.union(extra)
-            if secret and custom_liana is None:
+            painted=False
+            if custom_liana is None:
+                key=(actor,name,region,phenotype,boss_stage)
+                if key not in self._paint_pieces:
+                    piece=None
+                    if actor in character_art.HEROES:
+                        sheet=self.paint_atlases.get(actor)
+                        if sheet is not None:
+                            piece=character_art.hero_part(sheet,name,region,original,actor)
+                    elif actor in ("wolf","scorpion") or region.startswith("mount_"):
+                        sheet=self.paint_atlases.get("fauna")
+                        if sheet is not None:
+                            piece=character_art.fauna_part(sheet,name,region,original,actor)
+                    elif actor and actor.startswith("nogard_"):
+                        sheet=self.paint_atlases.get("nogard")
+                        if sheet is not None:
+                            piece=character_art.nogard_part(sheet,name,region,original,actor,phenotype,boss_stage)
+                    self._paint_pieces[key]=piece
+                new=self._paint_pieces[key]
+                if new is not None:
+                    original=new;painted=True
+            if secret and custom_liana is None and not painted:
                 from secret_art import part
                 original=self.part_cache.get(("secret_part",secret,region,name),lambda:part(original,secret,name,region))
-            if boss_stage is not None:
+            if boss_stage is not None and not painted:
                 from boss_art import part
                 custom = part(boss_stage,region,original.get_size())
                 if custom is not None:
                     original = custom
             face_variant=phenotype if name in ("head","rider_head") and region!="mount_head" else None
-            if face_variant is not None:
+            if face_variant is not None and not painted:
                 from nogard_art import head
                 original=head(original.get_size(),face_variant,boss_stage)
             ox,oy = (v*scale for v in bone["pivot"])
@@ -237,19 +269,19 @@ class AssetManager:
             if (sx,sy) != (1.,1.):
                 w,h = original.get_size()
                 size = (max(1, round(w*sx)), max(1, round(h*sy)))
-                original = self.part_cache.get(("body_part",rig_name,region,face_variant,boss_stage,size),
+                original = self.part_cache.get(("body_part",rig_name,region,name if painted else None,face_variant,boss_stage,size),
                     lambda: pygame.transform.smoothscale(original,size))
                 ox,oy = ox*size[0]/w, oy*size[1]/h
             # Rotação inteira em graus: diferença subpixel para as peças,
             # e muito mais reutilização entre quadros/atores.
             angle = round(angle/2)*2 if getattr(rig,"organic_actor",None) and getattr(rig,"organic_actor",None) not in ("happidoh","form","forty") else round(angle)
-            rotated = self.part_cache.get(("rot",secret,boss_stage,face_variant,region,name if custom_liana else None,original.get_size(),angle),
+            rotated = self.part_cache.get(("rot",secret,boss_stage,face_variant,region,(actor,name) if painted else name if custom_liana else None,original.get_size(),angle),
                 lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
             dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
             dest = rotated.get_rect(center=(round(x*scale+dx),round(y*scale+dy)))
-            if custom_liana is not None and name.endswith("_boot") and state in (
+            if (custom_liana is not None or (painted and actor in character_art.HEROES)) and name.endswith("_boot") and state in (
                     "idle","idle_front","idle_gear","walk","crouch","crouch_walk","attack","block"):
                 # A bota tem ponta humana, diferente da pata oleake. Corrigir
                 # a ultrapassagem visual do chão sem deslocar o corpo físico.
@@ -267,7 +299,7 @@ class AssetManager:
             if name=="far_fore" and weapon is not None:
                 from gear_art import draw
                 (gx,gy),wa=weapon
-                draw(surf,"staff" if weapon_style=="staff_melee" else weapon_style,gx,gy,wa,scale)
+                draw(surf,weapon_style,gx,gy,wa,scale)
                 extra=pygame.Rect(round((gx-45)*scale),round((gy-45)*scale),90*scale,90*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
         if scale != 1 and not native_resolution:
@@ -361,7 +393,7 @@ class AssetManager:
             if char_id=="liana" and rig:
                 # A altura maior fica no tronco, não na distância dos degraus.
                 return render(char_id,frame/36,(size[0],round(size[1]*1.32)),round(ground*1.32),cap)
-            return render(char_id,frame/36,size,ground,cap)
+            return render(char_id,frame/36,size,ground,cap,self.directory)
         def canonical():return self.hero_cache.get(key,create)
         return self.hero_cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
