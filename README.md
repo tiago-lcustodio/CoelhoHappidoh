@@ -4,11 +4,16 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.18** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.19** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
 O jogo combina a velocidade de um plataforma de ação com exploração vertical, combate de classes distintas, equipamentos individuais, missões e descobertas narrativas. A campanha tem **30 fases principais, três protagonistas centrais da história, dois personagens secretos jogáveis e quatro expedições opcionais**, além de vilas, entrepostos, galerias e localidades escondidas.
+
+## v0.90.19 — Caminhada com joelhos e transições mais naturais
+
+- Limite de flexão em ambas as pernas durante a caminhada normal, com compensação da pelve e apoio próximo ao chão; elimina a flexão exagerada da perna de retorno observada em jogo.
+- Caminhada amostrada a 48 quadros por segundo, inclusive com armas equipadas, mantendo o cache limitado e o sincronismo do arco. Física, velocidade, agachamento, ataques e saltos permanecem inalterados.
 
 ## v0.90.18 — Caminhada ereta dos protagonistas
 
