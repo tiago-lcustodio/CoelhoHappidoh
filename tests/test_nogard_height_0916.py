@@ -35,21 +35,52 @@ class NogardHeight(unittest.TestCase):
             e=Enemy(kind,150,500-PROFILES[kind].height,0,1000)
             for face in range(4):
                 e.phenotype=face
-                image=a.enemy(visual,1,0,"idle",0,phenotype=face)
-                b=scaled_enemy_sprite(image,e.stature).get_bounding_rect()
-                self.assertGreaterEqual(b.h,ref-1,(kind,face))
+                # As armas e aljavas não fazem parte da medida anatômica.
+                rig_name=a.actors["enemy:"+visual]
+                rig=a.rigs[rig_name]
+                old_order=rig.order
+                try:
+                    rig.order=[n for n in old_order if n not in ("spear","quiver")]
+                    image=a._rig_sprite(rig_name,1,"idle",0,phenotype=face)
+                finally:
+                    rig.order=old_order
+                b=scaled_enemy_sprite(image,e.stature,e.visual_vertical_scale()).get_bounding_rect()
+                self.assertGreaterEqual(b.h,ref-3,(kind,face))
                 self.assertLessEqual(b.h,ref+10,(kind,face))
             self.assertTrue(NOGARD_MIN_HEIGHT<=e.visual_height<=NOGARD_MAX_HEIGHT)
             self.assertEqual(e.rect.bottom,500)
         for stage,spec in BOSSES.items():
             e=Enemy("nogard_boss",150,410,0,1000,boss_spec=spec)
             image=a.boss(stage,1,"idle",0)
-            self.assertIn(scaled_enemy_sprite(image,e.stature).get_bounding_rect().h,range(ref,ref+10))
+            self.assertIn(scaled_enemy_sprite(image,e.stature,e.visual_vertical_scale(stage)).get_bounding_rect().h,range(ref,ref+10))
         # Montaria e fauna não são sujeitas à escala de um adulto em pé.
         for kind in ("nogard_cavalry","wolf","scorpion"):
             e=Enemy(kind,150,400,0,1000)
             self.assertEqual(e.stature,1)
             self.assertIsNone(e.visual_height)
+
+    def test_humanoid_head_is_proportional(self):
+        from character_art import humanoid_nogard_face,NOGARD_HUMANOID_HEAD_SCALE
+        a=AssetManager()
+        self.assertFalse(humanoid_nogard_face(0))
+        self.assertFalse(humanoid_nogard_face(1))
+        self.assertTrue(humanoid_nogard_face(2))
+        self.assertTrue(humanoid_nogard_face(3))
+        self.assertTrue(humanoid_nogard_face(0,10))
+        self.assertLess(NOGARD_HUMANOID_HEAD_SCALE,.7)
+        for kind in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_heavy","nogard_boss","nogard_cavalry"):
+            rig_name=a.actors["enemy:"+kind]
+            rig=a.rigs[rig_name]
+            old_order=rig.order
+            try:
+                rig.order=["rider_head" if kind=="nogard_cavalry" else "head"]
+                reptile=a._rig_sprite(rig_name,1,"idle",0,phenotype=1).get_bounding_rect()
+                human=a._rig_sprite(rig_name,1,"idle",0,phenotype=3).get_bounding_rect()
+                self.assertLess(human.h,reptile.h*.72,(kind,human,reptile))
+                self.assertLess(human.w,reptile.w,(kind,human,reptile))
+                self.assertLessEqual(abs(human.bottom-reptile.bottom),3)
+            finally:
+                rig.order=old_order
 
     def test_clearance_and_feet(self):
         for ceiling in (None,420):

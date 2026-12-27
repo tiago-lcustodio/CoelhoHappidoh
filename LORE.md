@@ -180,3 +180,10 @@ A robustez e o equipamento podem variar, sem gigantismo militar.
 A explicação mais detalhada da origem dessas feições fica reservada para
 uma futura revisão de lore; não se atribui uma genealogia nova nesta versão.
 A montaria não é medida de estatura do cavaleiro em pé.
+
+## 0.90.17 — Proporções dos Nogards humanoides
+
+Nos indivíduos de feições mais humanas, a cabeça e o corpo seguem
+proporções anatômicas humanas, sem ampliar a cabeça para acomodar cristas.
+As cristas e escamas mantêm seus traços próprios; fisionomias de focinho
+dracônico permanecem distintas. A estatura estabelecida em 0.90.16 não muda.

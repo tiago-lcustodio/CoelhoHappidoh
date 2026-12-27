@@ -273,6 +273,12 @@ class AssetManager:
             sx,sy = getattr(rig, "part_scales", {}).get(name, (1.,1.))
             if mounted_rider and name!="spear":
                 sx,sy=sx*rider_scale,sy*rider_scale
+            if (actor and actor.startswith("nogard_") and name in ("head","rider_head")
+                    and region!="mount_head" and character_art.humanoid_nogard_face(phenotype,boss_stage)):
+                # Reduz a cabeça junto do seu pivô de pescoço (não do
+                # centro do sprite), mantendo a conexão à armadura.
+                sx*=character_art.NOGARD_HUMANOID_HEAD_SCALE
+                sy*=character_art.NOGARD_HUMANOID_HEAD_SCALE
             if custom_liana is not None:
                 ox,oy=pivot
                 sx,sy=1.,1.
