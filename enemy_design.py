@@ -105,6 +105,14 @@ NOGARD_RIG_HEIGHT = {
     "nogard_mariner":72, "nogard_boss":86, "camouflage_guard":68,
 }
 
+# Medidas anatômicas dos rigs humanoides após reduzir a cabeça. Armas
+# e aljava não entram na altura do corpo: a haste pode passar da crista.
+NOGARD_HUMANOID_RIG_HEIGHT = {
+    "nogard_scout":59, "nogard_archer":61, "nogard_guard":60,
+    "nogard_lancer":62, "nogard_heavy":76, "nogard_boarder":62,
+    "nogard_mariner":61, "nogard_boss":75, "camouflage_guard":59,
+}
+
 def nogard_height(identity):
     return NOGARD_MIN_HEIGHT + sha256(str(identity).encode()).digest()[8] % (
         NOGARD_MAX_HEIGHT-NOGARD_MIN_HEIGHT+1)

@@ -8,7 +8,7 @@ import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
-from enemy_design import BOSSES, PROFILES, ADVANCED, NOGARD_RIG_HEIGHT, standing_height
+from enemy_design import BOSSES, PROFILES, ADVANCED, NOGARD_RIG_HEIGHT, NOGARD_HUMANOID_RIG_HEIGHT, standing_height
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
@@ -1198,8 +1198,9 @@ def contact_shadow(width):
 
 
 @lru_cache(maxsize=112)
-def scaled_enemy_sprite(sprite,factor):
-    return pygame.transform.smoothscale(sprite,(round(sprite.get_width()*factor*.85),round(sprite.get_height()*factor)))
+def scaled_enemy_sprite(sprite,factor,vertical_factor=None):
+    if vertical_factor is None:vertical_factor=factor
+    return pygame.transform.smoothscale(sprite,(round(sprite.get_width()*factor*.85),round(sprite.get_height()*vertical_factor)))
 
 
 class Enemy:
@@ -1502,6 +1503,13 @@ class Enemy:
             self.knockback_vx = knock_dir*knock_strength*resistance
         return self.hp <= 0
 
+    def visual_vertical_scale(self,boss_stage=None):
+        """Mantém a referência de altura corporal com uma cabeça humana menor."""
+        from character_art import humanoid_nogard_face
+        if self.visual_height is not None and humanoid_nogard_face(self.phenotype,boss_stage):
+            return self.visual_height/NOGARD_HUMANOID_RIG_HEIGHT[self.kind]
+        return self.stature
+
     def draw(self, surf, cam_x, cam_y=0):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
         if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
@@ -1517,15 +1525,16 @@ class Enemy:
             visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time,self.phenotype) if boss_stage
                else make_enemy_sprite(visual_kind, self.facing, int(self.anim_t) % 2, visual_state, visual_time,self.phenotype if self.kind.startswith("nogard") or self.kind=="camouflage_guard" else None))
+        vertical_scale=self.visual_vertical_scale(boss_stage)
         if self.stature!=1.:
-            spr=scaled_enemy_sprite(spr,self.stature)
+            spr=scaled_enemy_sprite(spr,self.stature,vertical_scale)
         if self.hit_flash > 0:
             flash = spr.copy()
             flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
             spr = flash
         ground_y = get_assets().enemy_ground_y(visual_kind)
         if ground_y is not None:
-            ground_y=round(ground_y*self.stature)
+            ground_y=round(ground_y*vertical_scale)
             # Cada silhueta tem uma âncora de pés/patas, inclusive em escala.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
             y = self.rect.bottom - ground_y-round(cam_y)

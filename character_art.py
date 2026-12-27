@@ -74,12 +74,21 @@ UNIT_TINT={
 BOSS_TINT={5:(205,237,188),10:(187,215,255),15:(255,185,153),20:(222,190,245),
            25:(178,232,217),28:(255,222,163),30:(244,166,168)}
 
+def nogard_face_index(phenotype=None,boss_stage=None):
+    return (boss_stage if boss_stage is not None else phenotype or 0)%4
+
+def humanoid_nogard_face(phenotype=None,boss_stage=None):
+    """As duas células humanoides do atlas, distintas dos focinhos dracônicos."""
+    return nogard_face_index(phenotype,boss_stage) in (2,3)
+
+NOGARD_HUMANOID_HEAD_SCALE=.60
+
 def nogard_part(sheet,name,region,old,actor,phenotype,boss_stage):
     if region.startswith("mount_"):return None
     key={"rider":"body","rider_head":"head","rider_leg":"thigh",
          "rider_boot":"boot","arm":"upper","forearm":"fore"}.get(name,name.split("_")[-1])
     if key=="head":
-        index=((boss_stage or 0) if boss_stage is not None else (phenotype if phenotype is not None else 0))%4
+        index=nogard_face_index(phenotype,boss_stage)
         # Um soldado mantém o mesmo rosto em toda a animação e ao espelhar.
         result=fit(tile(sheet,index,4),old,head=True)
         if result is not None and boss_stage:

@@ -1,5 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.16)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.17)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.17 — Proporções dos Nogards humanoides
+
+- Reduzida a cabeça dos combatentes de fisionomia humana junto ao pivô do pescoço, preservando cristas, armaduras, armas e animações. A altura do corpo é compensada em relação à referência de Liana, sem mudanças nas colisões, atributos ou nos Nogards reptilianos.
 
 ## v0.90.16 — Estatura padronizada dos Nogards
 
