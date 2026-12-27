@@ -1,5 +1,6 @@
 """Perfis e distribuição de inimigos em terreno de Oleakia."""
 from dataclasses import dataclass
+from hashlib import sha256
 from stage_catalog import CAVALRY_STAGES, STAGE_BY_ID
 
 
@@ -92,43 +93,73 @@ def forced_unit(stage, index, cavalry_index):
         return "nogard_heavy"
     return None
 
-def resize_patrols(level):
-    """Variantes de estatura em corredores com teto livre, sem mudar IDs."""
+# Altura visual de Liana em repouso: 105 px acima do apoio. Todos os
+# Nogards adultos compartilham essa referência, sem relação com a face,
+# o ofício, a armadura ou a patente. Armas/cristas podem exceder a medida.
+NOGARD_MIN_HEIGHT = 106
+NOGARD_MAX_HEIGHT = 112
+# Altura pintada do rig em repouso antes da normalização, sem a margem.
+NOGARD_RIG_HEIGHT = {
+    "nogard_scout":68, "nogard_archer":72, "nogard_guard":70,
+    "nogard_lancer":73, "nogard_heavy":87, "nogard_boarder":73,
+    "nogard_mariner":72, "nogard_boss":86, "camouflage_guard":68,
+}
+
+def nogard_height(identity):
+    return NOGARD_MIN_HEIGHT + sha256(str(identity).encode()).digest()[8] % (
+        NOGARD_MAX_HEIGHT-NOGARD_MIN_HEIGHT+1)
+
+def standing_height(kind, x, patrol_left):
+    if kind not in NOGARD_RIG_HEIGHT:return None
+    return nogard_height(f"{kind}:{int(x)}:{int(patrol_left)}")
+
+def fit_nogard_hitbox(e, platforms):
+    """Aumenta a zona atingível sem mudar o apoio, largura ou a passagem.
+
+    Túneis existentes podem ter um teto mais baixo que o desenho ereto;
+    nesses casos a colisão conserva a folga anterior. A estatura visual
+    não é reduzida, nem usada para decidir atributos ou fisionomia.
+    """
+    if e.visual_height is None:return
+    desired=max(e.rect.h,e.visual_height-6)
+    corridor=e.rect.copy()
+    corridor.left=e.patrol_left
+    corridor.width=e.patrol_right-e.patrol_left
+    corridor.height=desired
+    corridor.bottom=e.rect.bottom
+    for p in platforms:
+        if corridor.colliderect(p):
+            desired=min(desired,max(e.rect.h,e.rect.bottom-p.bottom))
+    feet=e.rect.midbottom
+    e.rect.height=desired
+    e.rect.midbottom=feet
+    e.pos_x=float(e.rect.x)
+
+def resize_patrols(level, veterans=True):
+    """Conserva a progressão dos veteranos, agora sem gigantes visuais."""
     import random
     import pygame
     sid=level["stage_id"]
-    if sid<2:return
     rng=random.Random(level["seed"]^0xF870)
     def on_main_ground(e):
         return any(g.left<=e.rect.centerx<g.right and g.top==e.rect.bottom for g in level["ground"])
     candidates=[e for e in level["enemies"] if e.kind in ("nogard_guard","nogard_heavy","nogard_lancer")
-                and e.xp_key.startswith("enemy:") and e.rect.centerx>level["width"]*.18 and on_main_ground(e)]
+                and getattr(e,"xp_key","").startswith("enemy:") and e.rect.centerx>level["width"]*.18 and on_main_ground(e)]
     rng.shuffle(candidates)
-    count=0 if sid<9 else 1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
+    count=0 if not veterans or sid<9 else 1 if sid<15 else 2 if sid<21 else 3 if sid<26 else 5
     for e in candidates:
         if count<=0:break
-        factor=rng.choice((1.40,1.60,1.85)) if sid<19 else rng.choice((1.5,1.85,2.05))
-        if sid>=26 and count==5:factor=2.05
-        w,h=round(e.rect.w*factor*.85),round(e.rect.h*factor)
+        # Mesmos bônus e critério de seleção anteriores, não uma altura biológica.
+        bonus=rng.choice((1.40,1.60,1.85)) if sid<19 else rng.choice((1.5,1.85,2.05))
+        if sid>=26 and count==5:bonus=2.05
+        w,h=round(e.rect.w*bonus*.85),round(e.rect.h*bonus)
         corridor=pygame.Rect(e.patrol_left,e.rect.bottom-h,e.patrol_right-e.patrol_left,h)
         if corridor.w<w+60 or any(corridor.colliderect(p) for p in level["platforms"]):continue
         if corridor.colliderect(level["camp"].inflate(220,80)):continue
-        feet=e.rect.midbottom
-        e.rect.size=(w,h);e.rect.midbottom=feet
-        e.rect.x=max(e.patrol_left,min(e.patrol_right-w,e.rect.x));e.pos_x=float(e.rect.x)
-        e.stature=factor
-        e.max_hp=e.hp=round(e.hp*(1+.30*(factor-1)))
-        e.dmg=round(e.dmg*(1+.18*(factor-1)))
+        e.veteran=True
+        e.max_hp=e.hp=round(e.hp*(1+.30*(bonus-1)))
+        e.dmg=round(e.dmg*(1+.18*(bonus-1)))
         e.speed*=.94
         count-=1
-    # Pequenas variantes civis/étnicas entre soldados, sem alterar atributos de combate.
     for e in level["enemies"]:
-        if not on_main_ground(e) or e.stature!=1 or e.kind not in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_mariner","nogard_boarder","nogard_heavy"):continue
-        factor=(.92,1.,1.10,1.23)[e.phenotype]
-        if factor==1:continue
-        w,h=round(e.rect.w*factor),round(e.rect.h*factor)
-        corridor=pygame.Rect(e.patrol_left,e.rect.bottom-h,e.patrol_right-e.patrol_left,h)
-        if corridor.w<w+55 or any(corridor.colliderect(p) for p in level["platforms"]):continue
-        if corridor.colliderect(level["camp"].inflate(220,80)):continue
-        feet=e.rect.midbottom;e.rect.size=(w,h);e.rect.midbottom=feet
-        e.rect.x=max(e.patrol_left,min(e.patrol_right-w,e.rect.x));e.pos_x=float(e.rect.x);e.stature=factor
+        fit_nogard_hitbox(e,level["platforms"])

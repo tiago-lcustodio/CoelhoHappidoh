@@ -107,7 +107,7 @@ def install_actor(room,c):
     if room.get("room_id")!="depth":return
     from entities import Enemy
     import pygame
-    from enemy_design import PROFILES
+    from enemy_design import PROFILES,fit_nogard_hitbox
     quests=[q for q in QUESTS_FIELD if q.stage==room["stage_id"] and q.kind!="deliver" and q.status(c)=="active"]
     room["field_actors"]=[]
     for n,q in enumerate(quests):
@@ -119,6 +119,7 @@ def install_actor(room,c):
                 e=Enemy(kind,ex,y-PROFILES[kind].height,420+j*120,540+j*120)
                 e.xp_key=f"side:{q.id}:guard:{j}"
                 e.side_guard=q.id
+                fit_nogard_hitbox(e,room["platforms"])
                 room["enemies"].append(e)
 
 def nearby_actor(level,p,c):

@@ -128,5 +128,5 @@ def articles(c):
                     st=STAGE_BY_ID[sid];add(v+str(sid),"Povos e culturas",("Caderno • " if key=="house_book" else "Costume • ")+st.name,culture(sid)[1]+"\n\n"+culture(sid)[5])
         elif kind=="culture":
             if key=="oleakes":add(v,"Povos e culturas","Oleakes","Povo das tocas e comunidades de Oleakia, com biotipos e tradições variados.")
-            elif key=="nogards":add(v,"Povos e culturas","Nogards","Povo de Nogard com diversidade de estaturas, cristas e feições. Civis e tropas desempenham papéis distintos.")
+            elif key=="nogards":add(v,"Povos e culturas","Nogards","Povo de Nogard com cristas e feições dracônicas ou humanoides. Adultos têm estatura próxima à humana e élfica, com pequenas variações para cima, normalmente acima dos oleakes. A fisionomia não determina a altura nem o ofício.")
     return sorted(out.values(),key=lambda a:(a.category,a.title))

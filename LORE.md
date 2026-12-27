@@ -137,7 +137,9 @@ A representação de Liana privilegia a silhueta élfica mais alta, a pele
 acobreada, o cabelo escuro com mecha branca e a cicatriz no lábio inferior.
 Nos nogards, feições humanoides com escamas, cristas ou chifres discretos
 coexistem com morfologias mais dracônicas. Civis e militares compartilham
-essa diversidade, sem associar sua natureza à afiliação militar.
+essa diversidade, sem associar sua natureza à afiliação militar. A estatura
+adulta de ambas as fisionomias é próxima à humana e élfica, normalmente
+acima da oleake, com pequenas variações para cima.
 A heterogeneidade oleake foi incorporada por orientação autoral nesta
 entrega; as proporções e trajes específicos são interpretações de gameplay.
 
@@ -162,5 +164,19 @@ fisionomias mais humanoides e dracônicas; Thessari mantém a trança verde,
 traje terracota e rede de pesca. Os retratos, nomes, vínculos narrativos e
 biografias anteriores não foram substituídos. Animais, cavalo e combatentes
 recebem peças pintadas, preservando os apoios, armas, telegráficos, proporções
-relativas e escalas de combate. São adaptações visuais originais, não novos
-fatos canônicos nem alterações de dificuldade.
+relativas e escalas de combate da versão. A escala anterior de Nogard foi
+posteriormente substituída pelo padrão autoral de 0.90.16. São adaptações
+visuais originais, não alterações biográficas.
+
+
+## 0.90.16 — Estatura dos nogards (diretriz autoral)
+
+Adultos nogards apresentam estatura semelhante à dos humanos e elfos
+(referência visual: Liana Meywood), com pequenas variações para cima e
+normalmente acima dos oleakes. Esse padrão vale para civis e combatentes,
+incluindo oficiais. Feições de lagarto ou mais humanoides com cristas,
+escamas e chifres são diversidade do mesmo povo, não classes de altura.
+A robustez e o equipamento podem variar, sem gigantismo militar.
+A explicação mais detalhada da origem dessas feições fica reservada para
+uma futura revisão de lore; não se atribui uma genealogia nova nesta versão.
+A montaria não é medida de estatura do cavaleiro em pé.

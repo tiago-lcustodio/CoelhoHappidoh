@@ -4,11 +4,17 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.15** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.16** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
 O jogo combina a velocidade de um plataforma de ação com exploração vertical, combate de classes distintas, equipamentos individuais, missões e descobertas narrativas. A campanha tem **30 fases principais, três protagonistas centrais da história, dois personagens secretos jogáveis e quatro expedições opcionais**, além de vilas, entrepostos, galerias e localidades escondidas.
+
+## v0.90.16 — Estatura padronizada dos Nogards
+
+- Civis e combatentes adultos, com fisionomia dracônica ou humanoide, seguem a altura de Liana Meywood (106–112 px de referência em pé), ligeiramente acima dos Oleakes.
+- Oficiais, guardas e unidades pesadas variam em robustez e equipamentos, não em gigantismo. Os antigos bônus dos veteranos permanecem independentes da estatura; a montaria não é ampliada.
+- Compêndio, registros culturais e lore foram alinhados à diretriz autoral. Colisões são ampliadas apenas dentro da folga disponível de cada patrulha, preservando apoio e percurso.
 
 ## v0.90.15 — Grande revisão da identidade visual de Virtude
 
@@ -167,7 +173,7 @@ Os heróis em reserva não lutam automaticamente ao lado do jogador, mas podem p
 - Alguns equipamentos alteram o próprio estilo de combate, não apenas o dano. Ao utilizar arcos, agachar permite disparar mais baixo contra inimigos próximos ao chão.
 - Observe o HUD para acompanhar vida, stamina, experiência, habilidades, consumíveis e os apoios disponíveis.
 
-A campanha apresenta fauna hostil, patrulhas de Nogard, combatentes com diferentes portes, arqueiros, unidades pesadas, cavalaria e adversários especiais, como criaturas voadoras ou camufladas. Os chefes desenvolvem padrões progressivamente mais exigentes.
+A campanha apresenta fauna hostil, patrulhas de Nogard, combatentes com diferentes constituições e equipamentos, arqueiros, unidades pesadas, cavalaria e adversários especiais, como criaturas voadoras ou camufladas. Os chefes desenvolvem padrões progressivamente mais exigentes.
 
 ### Travessia e exploração vertical
 
@@ -271,7 +277,7 @@ As conversas oferecem assuntos contextualizados e permitem escolher mais de uma 
 
 Ao encontrar documentos narrativos relevantes, a leitura abre automaticamente e pausa a ação. Enter, Espaço ou Esc devolve o controle ao jogo. O texto recuperado permanece no Diário para consulta posterior.
 
-Livros, cartas, pergaminhos, registros e placas exploram as origens, ofícios e tradições oleakes e nogards ao longo das 30 fases. Pescadores, artesãos e outros moradores nogards neutros aparecem em contextos pertinentes, com fisionomias humanoides ou reptilianas, cristas e diferentes estaturas. Redes, estacas de maré, marcos e objetos domésticos reforçam o contexto sem acrescentar colisão. A narrativa distingue a crise militar das relações entre moradores e comunidades. As escolhas locais podem mudar testemunhos e descobertas, mas não reescrevem o desfecho histórico central.
+Livros, cartas, pergaminhos, registros e placas exploram as origens, ofícios e tradições oleakes e nogards ao longo das 30 fases. Pescadores, artesãos e outros moradores nogards neutros aparecem em contextos pertinentes, com fisionomias humanoides ou reptilianas, cristas e estatura próxima à humana e élfica, normalmente acima dos Oleakes. Redes, estacas de maré, marcos e objetos domésticos reforçam o contexto sem acrescentar colisão. A narrativa distingue a crise militar das relações entre moradores e comunidades. As escolhas locais podem mudar testemunhos e descobertas, mas não reescrevem o desfecho histórico central.
 
 ## Segredos e revisitas
 

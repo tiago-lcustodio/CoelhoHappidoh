@@ -13,7 +13,7 @@ def details(site, x):
     title,key,book,note=HOUSE_TYPES[idx]
     if site.theme=="ships" or site.anchor>=24:
         title,key,book,note=(
-          ("Casa da vigília","nogard_keeper","Memória da vigília","Minha avó não media prestígio pela altura ou pelas cristas. Na hora da refeição, cada pessoa trazia uma história de algo que aprendeu a cuidar."),
+          ("Casa da vigília","nogard_keeper","Memória da vigília","Minha avó não media prestígio pelo formato do focinho ou pelas cristas. Na hora da refeição, cada pessoa trazia uma história de algo que aprendeu a cuidar."),
           ("Oficina das amarras","nogard_carpenter","Livro de reparos","Uma peça reparada guarda uma marca do artífice. Se a madeira rachar, sabemos a quem pedir uma nova avaliação; não é uma insígnia de tropa."),
           ("Casa das redes","nogard_fisher","Caderno de pesca","As redes menores são remendadas por toda a família. A parte da pesca destinada à conserva é separada antes de levar a carga ao cais.")
         )[idx]

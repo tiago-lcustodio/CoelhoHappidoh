@@ -138,8 +138,11 @@ def _npc(key,size,gaze,gesture,blink,breath):
 def world_size(key):
     """Altura em pixels no mesmo espaço do herói (ground_y ~ 100)."""
     role=npc_cast.role_of(key)
+    if role.startswith("nogard_"):
+        from enemy_design import nogard_height
+        h=nogard_height(key)+4  # margem transparente da arte civil
+        return round(h*.85),h
     h={"ima":91,"rima":86,"tima":90,"healer":87,"carrier":96,"refuge":79,
-       "tracker":91,"farmer":89,"carpenter":94,"fisher":91,
-       "nogard_fisher":115,"nogard_carpenter":126,"nogard_keeper":138,"nogard_sailor":122}.get(role,90)
+       "tracker":91,"farmer":89,"carpenter":94,"fisher":91}.get(role,90)
     if key!=role:h+=sha256(key.encode()).digest()[8]%15-7
     return round(h*.75),h

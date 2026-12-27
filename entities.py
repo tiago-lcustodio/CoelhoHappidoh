@@ -8,7 +8,7 @@ import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
-from enemy_design import BOSSES, PROFILES, ADVANCED
+from enemy_design import BOSSES, PROFILES, ADVANCED, NOGARD_RIG_HEIGHT, standing_height
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
@@ -1206,7 +1206,9 @@ class Enemy:
     """IA reativa com escalonamento de dificuldade, knockback, arqueiros e chefe de 2 fases."""
     def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None,boss_spec=None):
         self.kind = kind
-        self.stature=1.
+        self.visual_height=standing_height(kind,x,patrol_left)
+        self.stature=self.visual_height/NOGARD_RIG_HEIGHT[kind] if self.visual_height is not None else 1.
+        self.veteran=False
         self.phenotype=(int(x)//37+int(patrol_left)//113)%4
         self.patrol_left = patrol_left
         self.patrol_right = patrol_right
@@ -1510,7 +1512,7 @@ class Enemy:
         if visual_state in ("patrol","chase","retreat") and not self.gait_moving:
             visual_state = "idle"
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
-        visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer"}.get(self.kind,self.kind)
+        visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer","camouflage_guard":"nogard_scout"}.get(self.kind,self.kind)
         if visual_state in GAIT_STATES:
             visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time,self.phenotype) if boss_stage
@@ -1524,7 +1526,7 @@ class Enemy:
         ground_y = get_assets().enemy_ground_y(visual_kind)
         if ground_y is not None:
             ground_y=round(ground_y*self.stature)
-            # Cada silhueta tem uma âncora de pés/patas; hitbox não muda.
+            # Cada silhueta tem uma âncora de pés/patas, inclusive em escala.
             x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
             y = self.rect.bottom - ground_y-round(cam_y)
         else:
@@ -1534,17 +1536,18 @@ class Enemy:
         surf.blit(shadow,(self.rect.centerx-round(cam_x)-shadow.get_width()//2,
                           self.rect.bottom-round(cam_y)-shadow.get_height()//2))
         surf.blit(spr, (x, y))
+        visual_top=self.rect.bottom-self.visual_height if self.visual_height is not None else self.rect.top
 
         if self.kind in ("nogard_boarder","nogard_mariner"):
-            cx=self.rect.centerx-round(cam_x); cy=self.rect.top-round(cam_y)+25
+            cx=self.rect.centerx-round(cam_x); cy=visual_top-round(cam_y)+25
             pygame.draw.line(surf,(54,45,38),(cx-13,cy-6),(cx+13,cy+3),5)
             pygame.draw.line(surf,(87,201,181) if self.kind=="nogard_boarder" else (223,179,88),(cx-13,cy-6),(cx+13,cy+3),3)
-        if self.elite:
-            cx=self.rect.centerx-round(cam_x);cy=self.rect.top-round(cam_y)+23
+        if self.elite or self.veteran:
+            cx=self.rect.centerx-round(cam_x);cy=visual_top-round(cam_y)+23
             pygame.draw.polygon(surf,(229,190,100),[(cx,cy-5),(cx+5,cy),(cx,cy+5),(cx-5,cy)])
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))
-            pygame.draw.circle(surf,GOLD,(cx,self.rect.y-16-round(cam_y)),6)
+            pygame.draw.circle(surf,GOLD,(cx,visual_top-16-round(cam_y)),6)
             if self.kind in ADVANCED:
                 distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210,"crossfire":210}.get(self.attack_pattern,50)
                 tip = cx+self.attack_facing*distance
@@ -1555,6 +1558,6 @@ class Enemy:
         if self.hp < self.max_hp:
             bw = self.rect.width + 10
             bx = self.rect.x - int(round(cam_x)) - 5
-            by = self.rect.y - 12-round(cam_y)
+            by = visual_top - 12-round(cam_y)
             pygame.draw.rect(surf, (30, 26, 26), (bx, by, bw, 6))
             pygame.draw.rect(surf, RED, (bx + 1, by + 1, int((bw - 2) * max(0, self.hp / self.max_hp)), 4))

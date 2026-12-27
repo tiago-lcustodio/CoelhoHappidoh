@@ -114,6 +114,8 @@ def build(e,seed):
             en=Enemy("nogard_boarder",r.centerx,r.top-PROFILES["nogard_boarder"].height,r.left+30,r.right-30,STAGE_INFO[e.anchor-1]["diff"])
             en.xp_key=e.event("patrol:"+str(i));enemies.append(en)
     last=ground[-1];width=last.right
+    from enemy_design import fit_nogard_hitbox
+    for enemy in enemies:fit_nogard_hitbox(enemy,ground)
     return dict(stage_id=e.anchor,bonus_id=e.id,bonus_mode=e.mode,bonus_clock=0.,flood_y=900.,scroll_front=0.,breath=5.,
                 width=width,ground_y=ground[0].top,seed=seed,fall_limit=max(r.top for r in ground)+500,
                 platforms=list(ground),ground=ground,segments=(),tunnels=[],lookouts=[],discovered_tunnels=set(),ledges=[],

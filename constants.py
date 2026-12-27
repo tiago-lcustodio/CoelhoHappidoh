@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.90.15"
+VERSION = "0.90.16"
 
 WIDTH = 1280
 HEIGHT = 720

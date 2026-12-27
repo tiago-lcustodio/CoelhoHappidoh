@@ -193,6 +193,10 @@ class AssetManager:
             world,grip,angle=pose(rig,state,sample,weapon_style)
             weapon=(grip,angle)
         else:world = rig.world_pose(state, sample)
+        # O cavaleiro segue a escala humana quando sentado, sem ampliar o
+        # cavalo nem modificar o alcance da lança. A sela é a âncora.
+        rider_names=("rider","rider_head","rider_leg","rider_boot","arm","forearm","spear")
+        rider_scale=1.18
         hidden = rig.clip(state).get("hide", ())
         dirty = None
         for name in rig.order:
@@ -202,6 +206,10 @@ class AssetManager:
             if name=="dagger" and weapon_style in ("staff","staff_melee","fireball"):continue
             bone = rig.bones[name]
             x,y,angle = world[name]
+            mounted_rider=actor=="nogard_cavalry" and name in rider_names
+            if mounted_rider:
+                rx,ry,_=world["rider"]
+                x,y=rx+(x-rx)*rider_scale,ry+(y-ry)*rider_scale
             if name=="spear" and actor in ("nogard_scout","nogard_lancer","nogard_heavy","nogard_boss","nogard_cavalry") and (
                     state in ("idle","patrol","chase","retreat") or state.endswith("_start")):
                 # Lança/maça levemente à frente no repouso, não diante
@@ -263,6 +271,8 @@ class AssetManager:
                 original=head(original.get_size(),face_variant,boss_stage)
             ox,oy = (v*scale for v in bone["pivot"])
             sx,sy = getattr(rig, "part_scales", {}).get(name, (1.,1.))
+            if mounted_rider and name!="spear":
+                sx,sy=sx*rider_scale,sy*rider_scale
             if custom_liana is not None:
                 ox,oy=pivot
                 sx,sy=1.,1.
