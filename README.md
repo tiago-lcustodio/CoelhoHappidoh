@@ -1,5 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.13)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.14)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.14 — Liana Meywood (conceito A)
+
+- Atlas articulado exclusivo: cabelo ondulado com mecha branca, orelhas élficas, túnica verde-oliva, capa bordada, aljava e botas; altura élfica preservada.
+- Arco guardado nas cenas de repouso; arte integrada a caminhada, tiro, agachamento, salto e escalada. Corrigida a ausência das articulações próximas no rig e conservado o retrato canônico.
 
 ## v0.90.13 — Inventário, cartografia e arte de Virtude
 

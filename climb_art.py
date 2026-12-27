@@ -68,6 +68,8 @@ def render(hero,phase,size=(144,122),ground=102,top_clearance=None):
     bob=.7*math.cos(phase*math.tau*2)
     torso_y=-48+bob
     hip_y=-29+bob
+    if hero=="liana":
+        torso_y-=12;hip_y-=6
     # As botas apontam para a escada. Solas e mãos são apoiadas em rungs.
     for s in (-1,1):
         fy,planted=contact(phase,s)
@@ -113,6 +115,17 @@ def render(hero,phase,size=(144,122),ground=102,top_clearance=None):
         poly([(-10,torso_y-4),(0,torso_y-7),(10,torso_y-4),(9,hip_y+1),(0,hip_y+9),(-9,hip_y+1)],(90,112,83))
         poly([(-7,torso_y-2),(0,torso_y-4),(7,torso_y-2),(6,hip_y),(0,hip_y+5),(-6,hip_y)],(114,134,101))
         ellipse(-3,torso_y+5,6,6,METAL)
+    elif hero=="liana":
+        # Capa curta bordada e aljava nas costas, em vez da bolsa oleake.
+        poly([(-12+sway,torso_y-11),(9+sway,torso_y-11),(11+sway,hip_y+9),
+              (1+sway,hip_y+12),(-13+sway,hip_y+8)],(72,82,45))
+        line([(-12+sway,torso_y-8),(-13+sway,hip_y+7),(1+sway,hip_y+10),(10+sway,hip_y+7)],(182,147,71),1.5)
+        for y in range(round(torso_y),round(hip_y+5),5):
+            line([(-12+sway,y),(-8+sway,y-2)],(163,132,65),1)
+        poly([(0+sway,torso_y-7),(6+sway,torso_y-9),(17+sway,hip_y+4),(10+sway,hip_y+8)],BELT)
+        line([(5+sway,torso_y-9),(15+sway,hip_y+5)],BOOT_LIGHT,2)
+        for k in range(3):
+            line([(2+k*2+sway,torso_y-8),(k*2+sway,torso_y-22+k)],(213,195,153),1.6)
     elif hero=="form":
         poly([(3,torso_y-6),(9,torso_y-7),(13,hip_y+5),(7,hip_y+6)],(126,103,71))
         for k in range(3):line([(5+k*2,torso_y-6),(4+k*2,torso_y-13)],(153,172,181),1.5)
@@ -122,22 +135,34 @@ def render(hero,phase,size=(144,122),ground=102,top_clearance=None):
         line([(1,torso_y+1),(8,torso_y-3)],METAL,2)
     # Cabeça e orelhas posteriores; sem olhos ou focinho voltados à câmera.
     hy=-65+bob; hx=sway*.7; ear_sway=.8*math.sin(phase*math.tau-.6)
+    if hero=="liana":
+        hy-=14
+        for sign in (-1,1):
+            poly([(hx+sign*8,hy-3),(hx+sign*17,hy-7),(hx+sign*12,hy+5)],fur)
+        ellipse(hx-12,hy-13,24,26,hair)
+        for sign in (-1,1):
+            for i in range(3):
+                x=hx+sign*(5+i*3); y=hy-5+i*4
+                ellipse(x-5,y,10,20,hair)
+                line([(x-1,y+1),(x+2,y+6),(x-2,y+11),(x+1,y+15)],(102,72,47),1.4)
+        line([(hx-8,hy-10),(hx-12,hy-5),(hx-10,hy+1)],hairlight,2)
     for s in (() if hero=="liana" else (-1,1)):
         ex=hx+s*7
         poly([(ex-4,hy-5),(ex-6+s*2+ear_sway,hy-earlen+5),
               (ex-4+s*2+ear_sway,hy-earlen),(ex+3+s*2+ear_sway,hy-earlen-1),
               (ex+5+s*2+ear_sway,hy-earlen+5),(ex+4,hy-5)],fur)
         line([(ex-2+s*2+ear_sway,hy-earlen+4),(ex-1,hy-9)],light,2)
-    ellipse(hx-headw,hy-11,headw*2,23,fur)
-    poly([(hx-headw,hy-4),(hx-headw+1,hy-10),(hx-8,hy-13),
-          (hx-5,hy-15),(hx,hy-12),(hx+5,hy-15),(hx+9,hy-11),
-          (hx+headw,hy-8),(hx+headw,hy+2),(hx+8,hy+8),
-          (hx+4,hy+5),(hx,hy+10),(hx-5,hy+5),(hx-9,hy+7),(hx-headw,hy+2)],hair)
-    line([(hx-9,hy-8),(hx-4,hy-10),(hx-6,hy-3),(hx+1,hy-8)],hairlight,1.5)
-    line([(hx+2,hy-9),(hx+6,hy-6),(hx+4,hy-1),(hx+10,hy-5)],hairlight,1.2)
-    poly([(hx-11,hy+8),(hx+11,hy+8),(hx+10,hy+15),(hx-10,hy+15)],scarf)
-    poly([(hx-7,hy+12),(hx+1,hy+13),(hx-4+sway,hy+31),(hx-12+sway,hy+27)],scarf)
-    line([(hx-7,hy+15),(hx-8+sway,hy+27)],(124,138,143),1)
+    if hero!="liana":
+        ellipse(hx-headw,hy-11,headw*2,23,fur)
+        poly([(hx-headw,hy-4),(hx-headw+1,hy-10),(hx-8,hy-13),
+              (hx-5,hy-15),(hx,hy-12),(hx+5,hy-15),(hx+9,hy-11),
+              (hx+headw,hy-8),(hx+headw,hy+2),(hx+8,hy+8),
+              (hx+4,hy+5),(hx,hy+10),(hx-5,hy+5),(hx-9,hy+7),(hx-headw,hy+2)],hair)
+        line([(hx-9,hy-8),(hx-4,hy-10),(hx-6,hy-3),(hx+1,hy-8)],hairlight,1.5)
+        line([(hx+2,hy-9),(hx+6,hy-6),(hx+4,hy-1),(hx+10,hy-5)],hairlight,1.2)
+        poly([(hx-11,hy+8),(hx+11,hy+8),(hx+10,hy+15),(hx-10,hy+15)],scarf)
+        poly([(hx-7,hy+12),(hx+1,hy+13),(hx-4+sway,hy+31),(hx-12+sway,hy+27)],scarf)
+        line([(hx-7,hy+15),(hx-8+sway,hy+27)],(124,138,143),1)
     # Dedos sobre a madeira; durante o avanço a mão se afasta discretamente.
     for x,y,planted in hands:
         ellipse(x-4,y-4,8,8,fur)

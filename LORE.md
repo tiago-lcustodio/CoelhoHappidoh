@@ -140,3 +140,12 @@ coexistem com morfologias mais dracônicas. Civis e militares compartilham
 essa diversidade, sem associar sua natureza à afiliação militar.
 A heterogeneidade oleake foi incorporada por orientação autoral nesta
 entrega; as proporções e trajes específicos são interpretações de gameplay.
+
+## 0.90.14 — Liana Meywood (conceito A)
+
+Sprite articulado independente inspirado no conceito A aprovado: cabelo
+castanho ondulado com mecha branca, orelhas élficas, pele acobreada,
+túnica verde-oliva, capa curta bordada e aljava. A altura élfica e a
+identidade canônica foram preservadas; trata-se de um novo figurino de
+jogo, não de uma alteração biográfica no Registro Geral. O retrato
+canônico de diálogo continua sendo utilizado.
