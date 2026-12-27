@@ -15,6 +15,7 @@ import character_art
 ART_DIR = Path(__file__).resolve().parent / "art"
 LOG = logging.getLogger(__name__)
 FRAME_RATE = 30
+WALK_FRAME_RATE = 48
 ENEMY_FRAME_RATE = 24
 
 
@@ -350,6 +351,10 @@ class AssetManager:
         duration = 10*math.pi/11.2 if state == "walk" else 12.0
         return int((max(0.0, time_s) % duration)*FRAME_RATE)
 
+    @staticmethod
+    def _hero_frame_rate(state):
+        return WALK_FRAME_RATE if state=="walk" else FRAME_RATE
+
     def _hero_key(self, char_id, facing, state, time_s, state_t):
         facing = self._facing(facing)
         rig_name = self.actors.get("hero:"+char_id)
@@ -358,7 +363,8 @@ class AssetManager:
             if state not in rig.clips:
                 state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state, "walk" if state.endswith("_start") else "idle")
             t = rig.sample_time(state, state_t if state_t is not None else time_s)
-            frame = round(t*FRAME_RATE/2)*2 if state.startswith("idle") else round(t*FRAME_RATE)
+            rate=self._hero_frame_rate(state)
+            frame = round(t*rate/2)*2 if state.startswith("idle") else round(t*rate)
             return ("rig", rig_name, facing, state, frame)
         state = {"crouch_walk":"crouch","guard_walk":"block","land":"idle"}.get(state,state)
         if state.endswith("_start"): state = "walk"
@@ -374,7 +380,7 @@ class AssetManager:
         key = self._hero_key(char_id, facing, state, time_s, state_t)
         kind, name, facing, state, frame = key
         if kind == "rig":
-            return self._cached_rig(self.hero_cache,name,facing,state,frame,FRAME_RATE)
+            return self._cached_rig(self.hero_cache,name,facing,state,frame,self._hero_frame_rate(state))
         return self.cache.get(key, lambda: legacy.make_oleake_sprite(name, facing, state, frame/FRAME_RATE))
 
     def armed_hero(self,char_id,facing,state,time_s,state_t,style,bow_frame=0):
@@ -383,7 +389,7 @@ class AssetManager:
         kind,name,facing,state,frame=key
         if kind!="rig" or state in ("climb","hang"):return self.hero(char_id,facing,state,time_s,state_t)
         k=("armed",name,state,frame,style,bow_frame if style=="bow" else 0)
-        def canonical():return self.hero_cache.get(k,lambda:self._rig_sprite(name,1,state,frame/FRAME_RATE,weapon_style=style,bow_frame=bow_frame))
+        def canonical():return self.hero_cache.get(k,lambda:self._rig_sprite(name,1,state,frame/self._hero_frame_rate(state),weapon_style=style,bow_frame=bow_frame))
         return self.hero_cache.get(("mirror",k),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
     def bow_origin(self, char_id, facing, state, time_s, state_t, bow_frame):
@@ -392,7 +398,7 @@ class AssetManager:
         if not name:return facing*24,-LOW_SHOT_OFFSET if state in ("crouch","crouch_walk") else -40
         _,name,_,state,frame=self._hero_key(char_id,facing,state,time_s,state_t)
         rig=self.rigs[name]
-        _,grip,*_=pose(rig,state,frame/FRAME_RATE,bow_frame)
+        _,grip,*_=pose(rig,state,frame/self._hero_frame_rate(state),bow_frame)
         return facing*(grip[0]-rig.size[0]/2+5),(grip[1]-rig.ground_y)*(1.32 if char_id=="liana" else 1.)
 
     def climb_hero(self,char_id,phase,facing=1,top_clearance=None):

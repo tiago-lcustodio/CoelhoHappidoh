@@ -53,11 +53,21 @@ class LocomotionTests(unittest.TestCase):
             # Deve sempre existir uma perna de apoio/retorno quase estendida.
             for p in walk:
                 self.assertLess(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])),30,actor)
+                # Nenhum joelho retorna à flexão extrema de agachamento.
+                self.assertLessEqual(max(abs(p["near_boot"][2]),abs(p["far_boot"][2])),52.01,actor)
                 self.assertLess(abs(p["body"][2]),11,actor)
             walk_mean=sum(p["body"][1] for p in walk)/len(walk)
             crouch_mean=sum(p["body"][1] for p in crouch)/len(crouch)
             self.assertGreater(crouch_mean-walk_mean,5,actor)
             self.assertGreater(max(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])) for p in crouch),65,actor)
+
+    def test_walk_has_more_visual_samples(self):
+        a=AssetManager()
+        r=a.rigs[a.actors["hero:happidoh"]]
+        duration=r.clip("walk")["duration"]
+        frames={a._hero_key("happidoh",1,"walk",duration*i/64,None)[-1] for i in range(64)}
+        self.assertGreaterEqual(len(frames),22)
+        self.assertEqual(a._hero_frame_rate("attack"),30)
 
     def test_player_phase_follows_distance_not_blocked_input(self):
         p=Player("happidoh",100,200)

@@ -133,11 +133,24 @@ def _biped(rig,state,phase,local,distance,stance,lift,actor):
             available=math.sqrt(max(0.,reach*reach-(x-hx)**2))
             down=max(down,y-hy-available)
         down=_clamp(down,0.,8.)
+    if upright:
+        # O atlas pintado usa bota e canela numa única peça. Flexões
+        # extremas da perna que retorna ao apoio parecem um agachamento
+        # mesmo com o tronco elevado. Limita também esse joelho e ajusta
+        # a pelve antes de resolver as duas pernas.
+        knee_limit=math.radians(52.)
+        for _,__,x,_,l1,l2,hx,hy in targets:
+            min_reach=math.sqrt(l1*l1+l2*l2+2*l1*l2*math.cos(knee_limit))
+            min_dy=math.sqrt(max(0.,min_reach*min_reach-(x-hx)**2))
+            down=min(down,rig.ground_y-1-hy-min_dy)
     bx,by,ba=local["body"]
     local["body"]=(bx,by+down,ba)
     for thigh,boot,x,y,l1,l2,hx,hy in targets:
         hy+=down
         dx,dy=x-hx,y-hy
+        if upright:
+            min_reach=math.sqrt(l1*l1+l2*l2+2*l1*l2*math.cos(knee_limit))
+            dy=max(dy,math.sqrt(max(0.,min_reach*min_reach-dx*dx)))
         dist=_clamp(math.hypot(dx,dy),abs(l1-l2)+.2,l1+l2-.15)
         theta=_angle(dx,dy)
         # Joelho avança naturalmente, enquanto a sola retorna ao piso.

@@ -1,5 +1,10 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.18)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.19)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.19 — Caminhada com joelhos e transições mais naturais
+
+- Limite de flexão em ambas as pernas durante a caminhada normal, com compensação da pelve e apoio próximo ao chão; elimina a flexão exagerada da perna de retorno observada em jogo.
+- Caminhada amostrada a 48 quadros por segundo, inclusive com armas equipadas, mantendo o cache limitado e o sincronismo do arco. Física, velocidade, agachamento, ataques e saltos permanecem inalterados.
 
 ## v0.90.18 — Caminhada ereta dos protagonistas
 
