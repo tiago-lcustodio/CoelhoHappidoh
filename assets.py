@@ -69,6 +69,8 @@ class AssetManager:
         self.scenery = None
         self.scenery_regions = {}
         self._profiles = {}
+        from liana_art import load
+        self.liana_atlas = load(self.directory)
         self._load()
         self._load_scenery()
 
@@ -117,7 +119,13 @@ class AssetManager:
                 if source:
                     rig=deepcopy(rigs[source]);rig.secret_actor=secret
                     if secret=="liana":
-                        rig.order=[n for n in rig.order if "ear" not in n and n!="tail"]
+                        rig.order=[n for n in rig.order if n not in ("near_ear","far_ear","tail")]
+                        if self.liana_atlas is not None and {"tail","scarf","dagger"} <= rig.bones.keys():
+                            rig.liana_art=True
+                            # Capa e aljava atrás das pernas e do tronco;
+                            # conservar a articulação da adaga para o IK do arco.
+                            rig.order=["scarf","tail"]+[n for n in rig.order if n!="scarf"]
+                            rig.bones["tail"]["offset"]=[-10,-7]
                     rigs["secret_"+secret]=rig
                     actors["hero:"+secret]="secret_"+secret
         except (OSError, ValueError, TypeError, KeyError, AttributeError, pygame.error) as exc:
@@ -191,7 +199,25 @@ class AssetManager:
             region = rig.state_regions.get(state, {}).get(name, bone["region"])
             original = self.region(region)
             secret=getattr(rig,"secret_actor",None)
-            if secret:
+            custom_liana=None
+            if getattr(rig,"liana_art",False):
+                if name=="dagger":continue
+                from liana_art import part as liana_part
+                custom_liana=liana_part(self.liana_atlas,name,region)
+                if custom_liana is not None:
+                    original,pivot=custom_liana
+                if name=="tail":
+                    # Aljava presa ao cinto/correia, sem a oscilação da cauda oleake.
+                    bx,by,angle=world["body"]
+                    dx,dy=rotate_offset(-12,-7,angle)
+                    x,y=bx+dx,by+dy
+                    if bow is None:
+                        from gear_art import draw
+                        gx,gy=rotate_offset(-20,-7,angle)
+                        draw(surf,"bow",bx+gx,by+gy,angle-23,scale)
+                        extra=pygame.Rect(round((bx-46)*scale),round((by-37)*scale),70*scale,74*scale).clip(surf.get_rect())
+                        dirty=extra if dirty is None else dirty.union(extra)
+            if secret and custom_liana is None:
                 from secret_art import part
                 original=self.part_cache.get(("secret_part",secret,region,name),lambda:part(original,secret,name,region))
             if boss_stage is not None:
@@ -205,6 +231,9 @@ class AssetManager:
                 original=head(original.get_size(),face_variant,boss_stage)
             ox,oy = (v*scale for v in bone["pivot"])
             sx,sy = getattr(rig, "part_scales", {}).get(name, (1.,1.))
+            if custom_liana is not None:
+                ox,oy=pivot
+                sx,sy=1.,1.
             if (sx,sy) != (1.,1.):
                 w,h = original.get_size()
                 size = (max(1, round(w*sx)), max(1, round(h*sy)))
@@ -214,12 +243,18 @@ class AssetManager:
             # Rotação inteira em graus: diferença subpixel para as peças,
             # e muito mais reutilização entre quadros/atores.
             angle = round(angle/2)*2 if getattr(rig,"organic_actor",None) and getattr(rig,"organic_actor",None) not in ("happidoh","form","forty") else round(angle)
-            rotated = self.part_cache.get(("rot",secret,boss_stage,face_variant,region,original.get_size(),angle),
+            rotated = self.part_cache.get(("rot",secret,boss_stage,face_variant,region,name if custom_liana else None,original.get_size(),angle),
                 lambda: pygame.transform.rotate(original,angle))
             # A rotação ocorre ao redor do centro da superfície. Corrigir para
             # o pivô definido pelo artista (ombro, joelho, orelha etc).
             dx,dy = rotate_offset(original.get_width()/2-ox, original.get_height()/2-oy, angle)
             dest = rotated.get_rect(center=(round(x*scale+dx),round(y*scale+dy)))
+            if custom_liana is not None and name.endswith("_boot") and state in (
+                    "idle","idle_front","idle_gear","walk","crouch","crouch_walk","attack","block"):
+                # A bota tem ponta humana, diferente da pata oleake. Corrigir
+                # a ultrapassagem visual do chão sem deslocar o corpo físico.
+                sole=dest.top+rotated.get_bounding_rect().bottom
+                dest.y-=max(0,sole-round(rig.ground_y*scale))
             rect = surf.blit(rotated, dest)
             if rect.w and rect.h:
                 dirty = rect.copy() if dirty is None else dirty.union(rect)
@@ -323,8 +358,10 @@ class AssetManager:
         cap=None if top_clearance is None or top_clearance>=42 else max(0,round(top_clearance/9)*9)
         key=("climb_rear",char_id,frame,size,cap)
         def create():
-            sprite=render(char_id,frame/36,size,ground,cap)
-            return pygame.transform.smoothscale(sprite,(sprite.get_width(),round(sprite.get_height()*1.32))) if char_id=="liana" and rig else sprite
+            if char_id=="liana" and rig:
+                # A altura maior fica no tronco, não na distância dos degraus.
+                return render(char_id,frame/36,(size[0],round(size[1]*1.32)),round(ground*1.32),cap)
+            return render(char_id,frame/36,size,ground,cap)
         def canonical():return self.hero_cache.get(key,create)
         return self.hero_cache.get(("mirror",key),lambda:pygame.transform.flip(canonical(),True,False)) if facing<0 else canonical()
 
