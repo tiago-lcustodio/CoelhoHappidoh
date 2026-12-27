@@ -26,9 +26,6 @@ PALETTES = {
 }
 def npc_sprite(key,size,time_s=0.0,attentive=False):
     role=npc_cast.role_of(key)
-    if role.startswith("nogard_"):
-        from nogard_art import civil_sprite
-        return civil_sprite(role,tuple(size),key if key!=role else "")
     # Desfasamento fixo por personagem, sem consumir RNG da fase.
     t=(max(0,time_s)+sum(map(ord,key))*.13)%12
     if attentive:
@@ -39,6 +36,12 @@ def npc_sprite(key,size,time_s=0.0,attentive=False):
         gesture=round(3*math.sin(math.pi*(t-9)/2)) if 9<t<11 else 0
     blink = int(t*5)%37==0
     breath = round((1-math.cos(t*math.pi/2))/2)
+    from character_art import civilian
+    painted=civilian(key,role,tuple(size),gaze,gesture,blink,breath)
+    if painted is not None:return painted
+    if role.startswith("nogard_"):
+        from nogard_art import civil_sprite
+        return civil_sprite(role,tuple(size),key if key!=role else "")
     return _npc(key,tuple(size),gaze,gesture,blink,breath)
 
 
