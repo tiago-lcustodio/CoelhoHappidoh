@@ -44,6 +44,21 @@ class LocomotionTests(unittest.TestCase):
                 self.assertAlmostEqual(y+oy,rig.ground_y-1,delta=2)
                 self.assertAlmostEqual(x+ox,rig.size[0]/2+tx-2,delta=2)
 
+    def test_upright_walk_is_distinct_from_crouch(self):
+        a=AssetManager()
+        for actor in ("happidoh","neria","form","forty","liana"):
+            rig=a.rigs[a.actors["hero:"+actor]]
+            walk=[rig.pose("walk",rig.clip("walk")["duration"]*i/64) for i in range(64)]
+            crouch=[rig.pose("crouch_walk",rig.clip("crouch_walk")["duration"]*i/64) for i in range(64)]
+            # Deve sempre existir uma perna de apoio/retorno quase estendida.
+            for p in walk:
+                self.assertLess(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])),30,actor)
+                self.assertLess(abs(p["body"][2]),11,actor)
+            walk_mean=sum(p["body"][1] for p in walk)/len(walk)
+            crouch_mean=sum(p["body"][1] for p in crouch)/len(crouch)
+            self.assertGreater(crouch_mean-walk_mean,5,actor)
+            self.assertGreater(max(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])) for p in crouch),65,actor)
+
     def test_player_phase_follows_distance_not_blocked_input(self):
         p=Player("happidoh",100,200)
         keys=defaultdict(bool,{pygame.K_d:True})

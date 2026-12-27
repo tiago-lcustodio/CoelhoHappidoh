@@ -28,6 +28,10 @@ def gait_spec(actor,state):
     d,stance,lift = GAITS[ALIASES.get(actor,actor)]
     if state in ("guard_walk","crouch_walk"):
         return d*.46,.65,lift*.38
+    # Marcha ereta dos heróis: retorno do pé rente ao chão, sem puxar
+    # os joelhos para cima como no salto/agachamento.
+    if state=="walk" and ALIASES.get(actor,actor) in ("happidoh","form","forty"):
+        return d,min(stance,.23 if ALIASES.get(actor,actor)!="forty" else .24),lift*.38
     return d,stance,lift
 
 
@@ -106,15 +110,29 @@ def _biped(rig,state,phase,local,distance,stance,lift,actor):
         hx,hy=_joint(rig,local,thigh,root)
         targets.append((thigh,boot,center+x+(2 if side=="far" else -2),
                         rig.ground_y-1+l,l1,l2,hx,hy))
-    # Baixa a pelve só o necessário para evitar esticar as pernas. O tronco
-    # conserva a oscilação original e acompanha a transferência de peso.
-    down=0.
-    for _,__,x,y,l1,l2,hx,hy in targets:
-        if y >= rig.ground_y-2:
+    # Ajusta a pelve ao alcance das pernas. A marcha ereta e as posturas
+    # compactas têm limites diferentes; a trajetória dos pés é preservada.
+    upright=state=="walk" and actor in ("happidoh","form","forty")
+    grounded=[target for target in targets if target[3]>=rig.ground_y-2]
+    if upright:
+        # A perna de apoio deve ficar quase estendida. A antiga restrição
+        # aceitava apenas baixar a pelve, mantendo os dois joelhos dobrados.
+        # Permite elevar o quadril também e usa o pé mais baixo durante
+        # a breve suspensão entre apoios, sem alterar a trajetória do pé.
+        support=grounded or targets
+        corrections=[]
+        for _,__,x,y,l1,l2,hx,hy in support:
+            reach=max(1.,l1+l2-.65)
+            available=math.sqrt(max(0.,reach*reach-(x-hx)**2))
+            corrections.append(y-hy-available)
+        down=_clamp(max(corrections),-7.,8.)
+    else:
+        down=0.
+        for _,__,x,y,l1,l2,hx,hy in grounded:
             reach=max(1.,l1+l2-.8)
             available=math.sqrt(max(0.,reach*reach-(x-hx)**2))
             down=max(down,y-hy-available)
-    down=_clamp(down,0.,8.)
+        down=_clamp(down,0.,8.)
     bx,by,ba=local["body"]
     local["body"]=(bx,by+down,ba)
     for thigh,boot,x,y,l1,l2,hx,hy in targets:

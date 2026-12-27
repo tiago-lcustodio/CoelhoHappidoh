@@ -1,5 +1,9 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.17)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.18)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.18 — Caminhada ereta dos protagonistas
+
+- Apoios com extensão natural dos joelhos, ajuste de altura do quadril nas duas direções, inclinação única do tronco e retorno dos pés mais próximo do piso. Happidoh, Néria, Form, Forty e a animação derivada de Liana preservam velocidade, colisões, saltos, agachamento e ataques.
 
 ## v0.90.17 — Proporções dos Nogards humanoides
 
