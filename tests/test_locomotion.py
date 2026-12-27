@@ -32,18 +32,24 @@ class LocomotionTests(unittest.TestCase):
 
     def test_hero_sole_reaches_ground(self):
         a=AssetManager()
-        for actor in ("happidoh","form","forty"):
+        for actor in ("happidoh","neria","form","forty","liana"):
             rig=a.rigs[a.actors["hero:"+actor]]
-            d,stance,lift=gait_spec(actor,"walk")
-            for p in (.05,.15,.25):
+            for i in range(64):
+                p=i/64
                 pose=rig.world_pose("walk",p*rig.clip("walk")["duration"])
-                x,y,angle=pose["near_boot"]
-                length=19.5*rig.part_scales.get("near_boot",(1,1))[1]
-                ox,oy=rotate_offset(0,length,angle)
-                tx,_=foot_path(p,d,stance,lift)
-                self.assertAlmostEqual(y+oy,rig.ground_y-1,delta=2)
-                self.assertAlmostEqual(x+ox,rig.size[0]/2+tx-2,delta=2)
-
+                soles=[]
+                offsets=[]
+                for side in ("near","far"):
+                    x,y,angle=pose[side+"_boot"]
+                    length=19.5*rig.part_scales[side+"_boot"][1]
+                    ox,oy=rotate_offset(0,length,angle)
+                    soles.append(y+oy)
+                    offsets.append(x+ox-pose[side+"_thigh"][0])
+                # A sola mais baixa continua no chão e os pés alternam
+                # para frente/trás em relação aos respectivos quadris.
+                self.assertAlmostEqual(max(soles),rig.ground_y-1,delta=.5)
+                self.assertAlmostEqual(sum(offsets),0,delta=1.5)
+                self.assertLessEqual(abs(offsets[0]),16.1)
     def test_upright_walk_is_distinct_from_crouch(self):
         a=AssetManager()
         for actor in ("happidoh","neria","form","forty","liana"):
@@ -54,7 +60,7 @@ class LocomotionTests(unittest.TestCase):
             for p in walk:
                 self.assertLess(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])),30,actor)
                 # Nenhum joelho retorna à flexão extrema de agachamento.
-                self.assertLessEqual(max(abs(p["near_boot"][2]),abs(p["far_boot"][2])),52.01,actor)
+                self.assertLessEqual(max(abs(p["near_boot"][2]),abs(p["far_boot"][2])),25.01,actor)
                 self.assertLess(abs(p["body"][2]),11,actor)
             walk_mean=sum(p["body"][1] for p in walk)/len(walk)
             crouch_mean=sum(p["body"][1] for p in crouch)/len(crouch)
@@ -68,6 +74,20 @@ class LocomotionTests(unittest.TestCase):
         frames={a._hero_key("happidoh",1,"walk",duration*i/64,None)[-1] for i in range(64)}
         self.assertGreaterEqual(len(frames),22)
         self.assertEqual(a._hero_frame_rate("attack"),30)
+
+    def test_actual_player_walk_does_not_use_crouch(self):
+        screen=pygame.Surface((400,230))
+        ground=pygame.Rect(0,200,3000,100)
+        for actor in ("happidoh","neria","form","forty","liana"):
+            p=Player(actor,100,128)
+            keys=defaultdict(bool,{pygame.K_d:True})
+            for _ in range(35):
+                p.update(1/60,keys,(False,False,False),[ground],[],[],0,SilentSounds(),[])
+                p.draw(screen,p.rect.centerx-200,0)
+            self.assertEqual(p.state,"walk",actor)
+            self.assertTrue(p.gait_moving,actor)
+            self.assertFalse(p.crouching,actor)
+            self.assertEqual(p.rect.bottom,ground.top,actor)
 
     def test_player_phase_follows_distance_not_blocked_input(self):
         p=Player("happidoh",100,200)
