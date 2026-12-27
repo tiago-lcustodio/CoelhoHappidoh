@@ -30,7 +30,7 @@ class AtmosphereTests(unittest.TestCase):
             self.assertIsNotNone(part(stage,"b_n_head",(80,66)))
             for state in ("idle","patrol","windup_charge","attack_sweep","windup_volley","recover"):
                 r=a.boss(stage,1,state,.15);l=a.boss(stage,-1,state,.15)
-                self.assertEqual(r.get_size(),(222,112))
+                self.assertEqual(r.get_size(),a.rigs[a.actors["enemy:nogard_boss"]].size)
                 self.assertEqual(pygame.image.tobytes(l,"RGBA"),pygame.image.tobytes(pygame.transform.flip(r,True,False),"RGBA"))
                 self.assertGreater(r.get_bounding_rect().height,60)
             sprites.append(pygame.image.tobytes(a.boss(stage,1,"idle",0),"RGBA"))

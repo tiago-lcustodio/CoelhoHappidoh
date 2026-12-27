@@ -18,6 +18,7 @@ from savegame import snapshot,restore
 from main import Game
 from assets import AssetManager
 from test_regressions import SilentSounds
+from bow_motion import RELEASE
 
 class HeroGearTests(unittest.TestCase):
     def test_distribution_and_curve(self):
@@ -53,7 +54,7 @@ class HeroGearTests(unittest.TestCase):
                 self.assertEqual(xp,g.campaign.progress.xp("happidoh"))
                 shots=[];self.assertTrue(p.try_attack(shots,SilentSounds()))
                 self.assertFalse(shots)
-                for _ in range(6):p.update(1/60,defaultdict(bool),(False,)*3,g.level["platforms"],[],[],0,SilentSounds(),shots)
+                for _ in range(RELEASE):p.update(1/60,defaultdict(bool),(False,)*3,g.level["platforms"],[],[],0,SilentSounds(),shots)
                 self.assertEqual(shots[0].visual_style,"arrow")
                 p.attack_timer=0;p.attack_active=0
                 shots.clear();self.assertTrue(p.try_secondary(shots,SilentSounds()))
@@ -83,7 +84,7 @@ class HeroGearTests(unittest.TestCase):
                 self.assertGreater(p.cfg["guard_bonus"],base.cfg["guard_bonus"])
             else:
                 if hero=="happidoh":
-                    for _ in range(6):p.update(1/60,defaultdict(bool),(False,)*3,[],[],[],0,SilentSounds(),shots)
+                    for _ in range(RELEASE):p.update(1/60,defaultdict(bool),(False,)*3,[],[],[],0,SilentSounds(),shots)
                 self.assertEqual(shots[0].visual_style,"arrow" if hero=="happidoh" else "orb")
             p.attack_timer=0;p.attack_active=0;shots.clear()
             self.assertTrue(p.try_secondary(shots,SilentSounds()))

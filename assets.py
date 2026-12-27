@@ -10,6 +10,7 @@ import sprites as legacy
 from animation import Rig, rotate_offset, add_resting_clip
 from hero_motion import personalize_rig
 from organic_motion import configure_motion
+from nogard_motion import humanize_rig, FOOT_SOLDIERS
 import character_art
 
 ART_DIR = Path(__file__).resolve().parent / "art"
@@ -114,6 +115,8 @@ class AssetManager:
                 if actor.startswith("hero:") and "near_fore" in rigs[name].bones:
                     add_resting_clip(rigs[name],actor.split(":")[1])
                     personalize_rig(rigs[name],actor.split(":")[1])
+                if actor.startswith("enemy:"):
+                    humanize_rig(rigs[name],actor.split(":")[1])
                 if name != "prototype_oleake":
                     configure_motion(rigs[name],actor.split(":")[1])
             self.atlas, self.regions, self.rigs, self.actors = image, regions, rigs, actors
@@ -275,11 +278,13 @@ class AssetManager:
             if mounted_rider and name!="spear":
                 sx,sy=sx*rider_scale,sy*rider_scale
             if (actor and actor.startswith("nogard_") and name in ("head","rider_head")
-                    and region!="mount_head" and character_art.humanoid_nogard_face(phenotype,boss_stage)):
+                    and region!="mount_head"):
                 # Reduz a cabeça junto do seu pivô de pescoço (não do
                 # centro do sprite), mantendo a conexão à armadura.
-                sx*=character_art.NOGARD_HUMANOID_HEAD_SCALE
-                sy*=character_art.NOGARD_HUMANOID_HEAD_SCALE
+                head_scale=(character_art.NOGARD_HUMANOID_HEAD_SCALE if character_art.humanoid_nogard_face(phenotype,boss_stage)
+                            else character_art.NOGARD_REPTILIAN_HEAD_SCALE)
+                sx*=head_scale
+                sy*=head_scale
             if custom_liana is not None:
                 ox,oy=pivot
                 sx,sy=1.,1.
@@ -509,8 +514,9 @@ class AssetManager:
             if rig.clip(state) is rig.clip("patrol"):
                 state="patrol"
             duration=rig.clip(state)["duration"]
-            rate=14/duration
-            return state,round(rig.sample_time(state,time_s)*rate)%14,rate
+            samples=24 if getattr(rig,"organic_actor",None) in FOOT_SOLDIERS else 14
+            rate=samples/duration
+            return state,round(rig.sample_time(state,time_s)*rate)%samples,rate
         return state,round(rig.sample_time(state,time_s)*ENEMY_FRAME_RATE),ENEMY_FRAME_RATE
 
     def boss(self,stage,facing,state,time_s,phenotype=None):

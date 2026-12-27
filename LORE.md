@@ -187,3 +187,13 @@ Nos indivíduos de feições mais humanas, a cabeça e o corpo seguem
 proporções anatômicas humanas, sem ampliar a cabeça para acomodar cristas.
 As cristas e escamas mantêm seus traços próprios; fisionomias de focinho
 dracônico permanecem distintas. A estatura estabelecida em 0.90.16 não muda.
+
+### Padrão anatômico Nogard — v0.90.21
+Conferido na Wikia de Virtude v0.62 (entrada **Nogards**, seção *Escamas e
+feições*, e ilustração `v36-nogards.webp`, RG211 cap. 46 / RC-PO11).
+As fisionomias variam de focinhos dracônicos a rostos mais próximos dos
+humanos com cristas; ambas pertencem ao mesmo povo bípede. A referência
+visual do jogo adota proporções corporais humanas nas duas fisionomias,
+com cristas e focinhos podendo alterar a silhueta, sem definir a estatura.
+Mantém-se a altura adulta de referência próxima à dos elfos e acima dos
+oleakes. Armaduras e compleições individuais não constituem subespécies.

@@ -3,8 +3,8 @@ import math
 from animation import rotate_offset
 
 RATE=60
-RELEASE=6
-END=12
+RELEASE=9
+END=13
 LOW_CROUCH_HEIGHT=38
 LOW_SHOT_OFFSET=23
 
@@ -41,7 +41,8 @@ def pose(rig,state,sample,step):
     """Mantém pernas do clipe de movimento; resolve os braços em espaço do rig."""
     if state in ("idle_front","idle_gear"):state="idle"
     step=max(0,min(END,step))
-    power=smooth(step/(RELEASE-1)) if step<RELEASE else 1-smooth((step-RELEASE)/(END-RELEASE))
+    power=smooth(step/(RELEASE-2)) if step<RELEASE else 1-smooth((step-RELEASE)/(END-RELEASE))
+    draw=smooth((step-2)/(RELEASE-4)) if step<RELEASE else power
     recoil=math.sin(math.pi*(step-RELEASE)/(END-RELEASE)) if step>=RELEASE else 0.
     local=rig.pose(state,sample)
     x,y,a=local["body"];local["body"]=(x-1.1*power+.9*recoil,y+.5*power,a+3*power-4*recoil)
@@ -67,7 +68,9 @@ def pose(rig,state,sample,step):
     # Uma pequena flexão permanece mesmo completamente estendido.
     far=world["far_upper"];near=world["near_upper"]
     carry=(far[0]+6,far[1]+22)
-    aim=(far[0]+24,by-8)
+    aim_y=far[1]-1.5
+    reach=ux+fx-.35
+    aim=(far[0]+math.sqrt(max(1.,reach*reach-(aim_y-far[1])**2)),aim_y)
     if low:
         carry=(far[0]+6,min(far[1]+22,rig.ground_y-26))
         aim=(far[0]+21,rig.ground_y-LOW_SHOT_OFFSET)
@@ -77,7 +80,7 @@ def pose(rig,state,sample,step):
     drawn=(bx+3,grip[1])
     follow=(bx-2,grip[1]-1)
     if step<RELEASE:
-        target=mix(rest,drawn,power)
+        target=mix(rest,drawn,draw)
     else:
         target=mix(rest,follow,power)
     # Em repouso a mão próxima fica solta, sem fingir que há flecha armada.

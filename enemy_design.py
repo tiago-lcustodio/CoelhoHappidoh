@@ -99,18 +99,17 @@ def forced_unit(stage, index, cavalry_index):
 NOGARD_MIN_HEIGHT = 106
 NOGARD_MAX_HEIGHT = 112
 # Altura pintada do rig em repouso antes da normalização, sem a margem.
+# Altura medida sem armas/aljavas, sobre o rig humanoide de pernas longas.
 NOGARD_RIG_HEIGHT = {
-    "nogard_scout":68, "nogard_archer":72, "nogard_guard":70,
-    "nogard_lancer":73, "nogard_heavy":87, "nogard_boarder":73,
-    "nogard_mariner":72, "nogard_boss":86, "camouflage_guard":68,
+    "nogard_scout":75, "nogard_archer":76, "nogard_guard":76,
+    "nogard_lancer":78, "nogard_heavy":94, "nogard_boarder":78,
+    "nogard_mariner":76, "nogard_boss":94, "camouflage_guard":75,
 }
 
-# Medidas anatômicas dos rigs humanoides após reduzir a cabeça. Armas
-# e aljava não entram na altura do corpo: a haste pode passar da crista.
 NOGARD_HUMANOID_RIG_HEIGHT = {
-    "nogard_scout":59, "nogard_archer":61, "nogard_guard":60,
-    "nogard_lancer":62, "nogard_heavy":76, "nogard_boarder":62,
-    "nogard_mariner":61, "nogard_boss":75, "camouflage_guard":59,
+    "nogard_scout":74, "nogard_archer":75, "nogard_guard":76,
+    "nogard_lancer":77, "nogard_heavy":94, "nogard_boarder":77,
+    "nogard_mariner":75, "nogard_boss":93, "camouflage_guard":74,
 }
 
 def nogard_height(identity):

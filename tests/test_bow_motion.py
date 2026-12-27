@@ -92,6 +92,20 @@ class BowTests(unittest.TestCase):
         for _ in range(RELEASE):self.tick()
         self.assertGreater(self.floor.top-self.shots[0].pos_y,40)
 
+    def test_full_extension_and_draw(self):
+        a=AssetManager();rig=a.rigs[a.actors["hero:happidoh"]]
+        for state in ("idle","walk","jump","crouch","crouch_walk"):
+            world,grip,nock,tilt,tension,loaded=pose(rig,state,0,RELEASE-1)
+            shoulder=world["far_upper"][:2]
+            if not state.startswith("crouch"):
+                upper=rig.bones["far_fore"]["offset"][1]
+                fore=rig.bones["dagger"]["offset"][1]
+                self.assertGreater(math.dist(shoulder,grip)/(upper+fore),.96)
+            self.assertGreater(grip[0]-nock[0],10)
+            self.assertTrue(loaded)
+            self.assertEqual(tension,1)
+        self.assertLessEqual(END/60,self.p.cfg["attack_cd"])
+        
     def test_art_joint_lengths_mirror_and_cache(self):
         a=AssetManager();rig=a.rigs[a.actors["hero:happidoh"]]
         for state in ("idle","walk","crouch","crouch_walk","jump"):

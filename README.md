@@ -4,11 +4,17 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.20** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.90.21** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
 O jogo combina a velocidade de um plataforma de ação com exploração vertical, combate de classes distintas, equipamentos individuais, missões e descobertas narrativas. A campanha tem **30 fases principais, três protagonistas centrais da história, dois personagens secretos jogáveis e quatro expedições opcionais**, além de vilas, entrepostos, galerias e localidades escondidas.
+
+## v0.90.21 — Arco, fluidez e anatomia Nogard
+
+- Preparação do arco em duas etapas: braço de sustentação quase totalmente estendido, mão de tração recuando até a face e soltura sincronizada à flecha aos 150 ms. Mantida a cadência de disparo e a mira baixa.
+- Caminhada ereta homologada refinada com transferência de peso, elevação suave da perna em retorno e oposição dos braços. Soldados Nogards usam marcha pendular e 24 amostras por ciclo; locomoção de lobos e cavalaria preservada.
+- Proporções humanas para ambas as fisionomias Nogards: cabeça, cintura, ombros, coxas e canelas ajustados juntos; altura adulta preservada. Referência: Wikia de Virtude v0.62, entrada Nogards e ilustração v36-nogards.webp. Física, alcance e hitboxes mantidos.
 
 ## v0.90.20 — Nova passada pendular dos heróis
 
