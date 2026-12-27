@@ -60,14 +60,15 @@ class NogardHeight(unittest.TestCase):
             self.assertIsNone(e.visual_height)
 
     def test_humanoid_head_is_proportional(self):
-        from character_art import humanoid_nogard_face,NOGARD_HUMANOID_HEAD_SCALE
+        from character_art import humanoid_nogard_face,NOGARD_HUMANOID_HEAD_SCALE,NOGARD_REPTILIAN_HEAD_SCALE
         a=AssetManager()
         self.assertFalse(humanoid_nogard_face(0))
         self.assertFalse(humanoid_nogard_face(1))
         self.assertTrue(humanoid_nogard_face(2))
         self.assertTrue(humanoid_nogard_face(3))
         self.assertTrue(humanoid_nogard_face(0,10))
-        self.assertLess(NOGARD_HUMANOID_HEAD_SCALE,.7)
+        self.assertLess(NOGARD_HUMANOID_HEAD_SCALE,.60)
+        self.assertLess(NOGARD_REPTILIAN_HEAD_SCALE,.60)
         for kind in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_heavy","nogard_boss","nogard_cavalry"):
             rig_name=a.actors["enemy:"+kind]
             rig=a.rigs[rig_name]
@@ -76,8 +77,14 @@ class NogardHeight(unittest.TestCase):
                 rig.order=["rider_head" if kind=="nogard_cavalry" else "head"]
                 reptile=a._rig_sprite(rig_name,1,"idle",0,phenotype=1).get_bounding_rect()
                 human=a._rig_sprite(rig_name,1,"idle",0,phenotype=3).get_bounding_rect()
-                self.assertLess(human.h,reptile.h*.72,(kind,human,reptile))
-                self.assertLess(human.w,reptile.w,(kind,human,reptile))
+                self.assertGreaterEqual(human.h,reptile.h*.75,(kind,human,reptile))
+                self.assertLessEqual(human.h,reptile.h+1,(kind,human,reptile))
+                self.assertLessEqual(human.w,reptile.w,(kind,human,reptile))
+                if kind!="nogard_cavalry":
+                    rig.order=[n for n in old_order if n not in ("spear","quiver")]
+                    body=a._rig_sprite(rig_name,1,"idle",0,phenotype=1).get_bounding_rect()
+                    self.assertLessEqual(reptile.h/body.h,.23,(kind,reptile,body))
+                    self.assertGreater(rig.part_scales["near_thigh"][1],1.5)
                 self.assertLessEqual(abs(human.bottom-reptile.bottom),3)
             finally:
                 rig.order=old_order

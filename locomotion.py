@@ -4,6 +4,7 @@ O ciclo é finito e normalizado. A animação ainda usa o cache de quadros;
 nenhum alvo de IK individual é conservado a cada frame.
 """
 import math
+from nogard_motion import FOOT_SOLDIERS, shin_length
 
 # Distância (px) percorrida em um ciclo completo, fração de apoio, altura da passada.
 GAITS = {
@@ -90,12 +91,14 @@ def constrain_pose(rig,state,phase,local,actor):
     distance,stance,lift=gait_spec(actor,state)
     if "near_thigh" in rig.bones:
         if state=="walk" and actor in ("happidoh","form","forty"):
-            return _upright_walk(rig,phase,local)
+            return _upright_walk(rig,phase,local,actor)
+        if actor in FOOT_SOLDIERS and state in ("patrol","chase","retreat"):
+            return _upright_walk(rig,phase,local,actor)
         return _biped(rig,state,phase,local,distance,stance,lift,actor)
     return _creature(rig,phase,local,distance,stance,lift,actor)
 
 
-def _upright_walk(rig,phase,local):
+def _upright_walk(rig,phase,local,actor):
     """Passada pendular: pernas quase estendidas, sem IK de agachamento.
 
     A fase continua vinculada ao deslocamento. A passada tem duas metades
@@ -103,7 +106,10 @@ def _upright_walk(rig,phase,local):
     marcha com longa suspensão por alternância visual de apoio e balanço.
     """
     bx,by,ba=local["body"]
-    ba*=.60
+    enemy=actor in FOOT_SOLDIERS
+    ba*=.72 if enemy else .60
+    # Alternância discreta de peso, sem baixar os dois joelhos.
+    bx+=.55*math.sin(2*math.pi*phase)
     local["body"]=(bx,by,ba)
     root=_root(rig,local)
     scales=rig.part_scales
@@ -119,14 +125,18 @@ def _upright_walk(rig,phase,local):
         # Pernas em oposição exata: uma vai à frente enquanto a outra
         # retorna. O pé em apoio recua durante meia fase, não só 23%.
         swing=0. if p<.5 else math.sin(2*math.pi*(p-.5))
+        # Flexão progressiva e elevação curta só no pé em retorno.
         knee=-math.radians(3.+22.*swing)
+        py-=2.4*swing
+        local[thigh]=(px,py,0.)
+        hx,hy=_joint(rig,local,thigh,root)
         l1=math.hypot(*rig.bones[boot]["offset"])
-        l2=19.5*scales.get(boot,(1.,1.))[1]
+        l2=(shin_length(actor) if enemy else 19.5)*scales.get(boot,(1.,1.))[1]
         # Dois segmentos com flexão pequena e definida, como um pêndulo.
         vx=l2*math.sin(knee)
         vy=l1+l2*math.cos(knee)
         length=math.hypot(vx,vy)
-        reach=min(16.,length*.48)
+        reach=min((gait_spec(actor,"patrol")[0]*.28 if enemy else 16.),length*.48)
         dx=reach*math.cos(2*math.pi*p)
         a=math.asin(_clamp(dx/length,-.86,.86))-math.atan2(vx,vy)
         local[thigh]=(px,py,math.degrees(a)-ba)

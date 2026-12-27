@@ -1,5 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.20)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.21)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.21 — Arco, fluidez e anatomia Nogard
+
+- Preparação do arco em duas etapas: braço de sustentação quase totalmente estendido, mão de tração recuando até a face e soltura sincronizada à flecha aos 150 ms. Mantida a cadência de disparo e a mira baixa.
+- Caminhada ereta homologada refinada com transferência de peso, elevação suave da perna em retorno e oposição dos braços. Soldados Nogards usam marcha pendular e 24 amostras por ciclo; locomoção de lobos e cavalaria preservada.
+- Proporções humanas para ambas as fisionomias Nogards: cabeça, cintura, ombros, coxas e canelas ajustados juntos; altura adulta preservada. Referência: Wikia de Virtude v0.62, entrada Nogards e ilustração v36-nogards.webp. Física, alcance e hitboxes mantidos.
 
 ## v0.90.20 — Nova passada pendular dos heróis
 

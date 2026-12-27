@@ -5,6 +5,7 @@ continua eficaz mesmo com vários inimigos da mesma espécie na tela.
 """
 import math
 from locomotion import constrain_pose
+from nogard_motion import FOOT_SOLDIERS
 
 # Peso, balanço e inclinação individuais (em pixels/graus lógicos).
 PROFILES = {
@@ -118,8 +119,15 @@ def organic_pose(rig,state,t,local):
         else:
             add("near_thigh",0,-.65*max(0.,step),-sway*.72*step)
             add("far_thigh",0,-.65*max(0.,-step),-sway*.72*step)
-            add("near_upper",0,0,-sway*.6*step)
-            add("far_upper",0,0,-sway*.6*step)
+            if actor in FOOT_SOLDIERS:
+                # Ombros contrapostos às pernas; mão armada tem arco menor.
+                add("near_upper",0,0,-8*math.cos(phase))
+                add("far_upper",0,0,5*math.cos(phase))
+                add("near_fore",0,0,3*math.sin(phase-.4))
+                add("far_fore",0,0,-2*math.sin(phase-.4))
+            else:
+                add("near_upper",0,0,-sway*.6*step)
+                add("far_upper",0,0,sway*.6*step)
         for bone,delay,factor in (("near_ear",.7,1.),("far_ear",1.05,.8),
                                   ("scarf",1.3,1.45),("cape",1.1,1.4),("tail",1.2,.6)):
             add(bone,0,0,follow*factor*math.sin(phase-delay)*compact)

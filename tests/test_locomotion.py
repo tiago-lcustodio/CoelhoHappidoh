@@ -67,6 +67,31 @@ class LocomotionTests(unittest.TestCase):
             self.assertGreater(crouch_mean-walk_mean,5,actor)
             self.assertGreater(max(min(abs(p["near_boot"][2]),abs(p["far_boot"][2])) for p in crouch),65,actor)
 
+    def test_nogard_walk_support_and_sampling(self):
+        from nogard_motion import FOOT_SOLDIERS,shin_length
+        a=AssetManager()
+        for actor in FOOT_SOLDIERS:
+            rig=a.rigs[a.actors["enemy:"+actor]]
+            for state in ("patrol","chase","retreat"):
+                duration=rig.clip(state)["duration"]
+                frames=set()
+                for i in range(48):
+                    t=duration*i/48
+                    world=rig.world_pose(state,t)
+                    soles=[]
+                    for side in ("near","far"):
+                        key=side+"_boot"
+                        x,y,angle=world[key]
+                        _,dy=rotate_offset(0,shin_length(actor)*rig.part_scales[key][1],angle)
+                        soles.append(y+dy)
+                    self.assertAlmostEqual(max(soles),rig.ground_y-1,delta=.5)
+                    frames.add(a._enemy_frame(rig,state,t)[1])
+                self.assertEqual(len(frames),24)
+        for actor in ("wolf","nogard_cavalry"):
+            rig=a.rigs[a.actors["enemy:"+actor]]
+            t=rig.clip("patrol")["duration"]
+            self.assertEqual(len({a._enemy_frame(rig,"patrol",t*i/56)[1] for i in range(56)}),14)
+
     def test_walk_has_more_visual_samples(self):
         a=AssetManager()
         r=a.rigs[a.actors["hero:happidoh"]]
