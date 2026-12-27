@@ -106,6 +106,9 @@ class FieldEnemy(Enemy):
             d.ellipse(surf,(105,102,78),(r.x,r.bottom-8,r.w,8),2)
             if self.kind=="camouflage_guard":d.rect(surf,(102,125,101),r,1,border_radius=7)
             return
+        if self.kind=="camouflage_guard":
+            super().draw(surf,cam_x,cam_y)
+            return
         if self.kind=="cliff_bird":
             wing=round(12*math.sin(self.anim_t*2.4))
             d.polygon(surf,(49,43,42),[(x-25,y+wing),(x-10,y-7),(x,y+4),(x+10,y-7),(x+25,y+wing),(x,y+12)])

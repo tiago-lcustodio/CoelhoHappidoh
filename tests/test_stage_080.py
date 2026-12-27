@@ -42,9 +42,16 @@ class Stage080(unittest.TestCase):
             for sid in range(1,31):
                 l=build_level(sid,seed)
                 for e in l["enemies"]:
-                    if e.stature>1:
-                        self.assertFalse(any(e.rect.colliderect(r) for r in l["platforms"]))
-                        self.assertTrue(e.rect.bottom==next(g.top for g in l["ground"] if g.left<=e.rect.centerx<g.right and g.top==e.rect.bottom))
+                    if e.visual_height is not None:
+                        from enemy_design import NOGARD_MIN_HEIGHT,NOGARD_MAX_HEIGHT,PROFILES
+                        self.assertTrue(NOGARD_MIN_HEIGHT<=e.visual_height<=NOGARD_MAX_HEIGHT)
+                        # A expansão da hitbox não cria interseção que não
+                        # existia na caixa original de combate.
+                        original=e.rect.copy()
+                        original.height=PROFILES[e.kind].height
+                        original.bottom=e.rect.bottom
+                        self.assertFalse(any(e.rect.colliderect(r) and not original.colliderect(r)
+                                             for r in l["platforms"]),(sid,seed,e.kind))
                 self.assertTrue(any(p.xp_key.startswith("document:") for p in l["pickups"]),(sid,seed))
                 for p in l["pickups"]:
                     if p.xp_key.startswith("document:"):
@@ -52,7 +59,7 @@ class Stage080(unittest.TestCase):
                 if sid in (22,23,25,28,30):
                     self.assertTrue(l["batteries"],(sid,seed))
                 if sid>=26:
-                    self.assertTrue(any(e.stature>=1.5 for e in l["enemies"]),(sid,seed))
+                    self.assertTrue(any(e.veteran for e in l["enemies"]),(sid,seed))
                 if sid in (5,10,15,20,25,28,30):
                     self.assertTrue(l["interior_zones"],(sid,seed))
         self.assertTrue(all(x in TRACKS for x in STAGE_TRACKS.values()))

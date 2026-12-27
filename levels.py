@@ -368,8 +368,8 @@ def build_level(stage_id, seed=None, legacy=False, classic=False):
     if not legacy:
         from siege import install as install_siege
         install_siege(level,theme,diff)
-        from enemy_design import resize_patrols
-        resize_patrols(level)
+    from enemy_design import resize_patrols
+    resize_patrols(level,veterans=not legacy)
     from field_documents import install as install_documents
     install_documents(level)
     from field_houses import install as install_houses
