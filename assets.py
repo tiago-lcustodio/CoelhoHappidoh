@@ -203,6 +203,7 @@ class AssetManager:
         rider_scale=1.18
         hidden = rig.clip(state).get("hide", ())
         dirty = None
+        foot_bottom = None
         for name in rig.order:
             if name in hidden:
                 continue
@@ -279,10 +280,13 @@ class AssetManager:
                 sx,sy=sx*rider_scale,sy*rider_scale
             if (actor and actor.startswith("nogard_") and name in ("head","rider_head")
                     and region!="mount_head"):
-                # Reduz a cabeça junto do seu pivô de pescoço (não do
-                # centro do sprite), mantendo a conexão à armadura.
+                # Escala anatômica em torno do encaixe do pescoço,
+                # não do centro do sprite.
                 head_scale=(character_art.NOGARD_HUMANOID_HEAD_SCALE if character_art.humanoid_nogard_face(phenotype,boss_stage)
                             else character_art.NOGARD_REPTILIAN_HEAD_SCALE)
+                # A correção da anatomia em pé não altera o cavaleiro.
+                if mounted_rider:
+                    head_scale=.48 if character_art.humanoid_nogard_face(phenotype,boss_stage) else .52
                 sx*=head_scale
                 sy*=head_scale
             if custom_liana is not None:
@@ -309,6 +313,9 @@ class AssetManager:
                 # a ultrapassagem visual do chão sem deslocar o corpo físico.
                 sole=dest.top+rotated.get_bounding_rect().bottom
                 dest.y-=max(0,sole-round(rig.ground_y*scale))
+            if actor in FOOT_SOLDIERS and name.endswith("_boot"):
+                sole=dest.top+rotated.get_bounding_rect().bottom
+                foot_bottom=sole if foot_bottom is None else max(foot_bottom,sole)
             rect = surf.blit(rotated, dest)
             if rect.w and rect.h:
                 dirty = rect.copy() if dirty is None else dirty.union(rect)
@@ -324,6 +331,15 @@ class AssetManager:
                 draw(surf,weapon_style,gx,gy,wa,scale)
                 extra=pygame.Rect(round((gx-45)*scale),round((gy-45)*scale),90*scale,90*scale).clip(surf.get_rect())
                 dirty=extra if dirty is None else dirty.union(extra)
+        if foot_bottom is not None and not state.startswith(("jump","fall")):
+            # Todo o rig acompanha o apoio pintado, sem deslocar peças
+            # isoladamente, sem afundar botas no cenário ou mover a hitbox.
+            lift=max(0,foot_bottom-round(rig.ground_y*scale))
+            if lift:
+                adjusted=pygame.Surface(surf.get_size(),pygame.SRCALPHA)
+                adjusted.blit(surf,(0,-lift))
+                surf=adjusted
+                if dirty is not None:dirty=dirty.move(0,-lift).clip(surf.get_rect())
         if scale != 1 and not native_resolution:
             # Reduz apenas a região ocupada (alinhada a pixels lógicos).
             # A superfície final conserva dimensões e âncora do rig.

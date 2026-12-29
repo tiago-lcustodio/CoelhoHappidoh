@@ -101,15 +101,15 @@ NOGARD_MAX_HEIGHT = 112
 # Altura pintada do rig em repouso antes da normalização, sem a margem.
 # Altura medida sem armas/aljavas, sobre o rig humanoide de pernas longas.
 NOGARD_RIG_HEIGHT = {
-    "nogard_scout":75, "nogard_archer":76, "nogard_guard":76,
-    "nogard_lancer":78, "nogard_heavy":94, "nogard_boarder":78,
-    "nogard_mariner":76, "nogard_boss":94, "camouflage_guard":75,
+    "nogard_scout":77, "nogard_archer":78, "nogard_guard":78,
+    "nogard_lancer":81, "nogard_heavy":98, "nogard_boarder":81,
+    "nogard_mariner":78, "nogard_boss":97, "camouflage_guard":77,
 }
 
 NOGARD_HUMANOID_RIG_HEIGHT = {
-    "nogard_scout":74, "nogard_archer":75, "nogard_guard":76,
-    "nogard_lancer":77, "nogard_heavy":94, "nogard_boarder":77,
-    "nogard_mariner":75, "nogard_boss":93, "camouflage_guard":74,
+    "nogard_scout":76, "nogard_archer":78, "nogard_guard":78,
+    "nogard_lancer":80, "nogard_heavy":98, "nogard_boarder":80,
+    "nogard_mariner":78, "nogard_boss":97, "camouflage_guard":76,
 }
 
 def nogard_height(identity):

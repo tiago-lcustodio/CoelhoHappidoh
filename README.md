@@ -1,5 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.21)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.22)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.22 — Equilíbrio anatômico dos combatentes Nogards
+
+- Ajuste fino das duas fisionomias em relação à Liana: cabeça e pescoço mais visíveis, cintura e ombros mais estreitos, pernas e braços proporcionais. Armadura pesada conserva volume e função, sem dominar a figura.
+- Recuperação após o ataque termina em postura ereta. A sola pintada não afunda no chão; o esqueleto e o equipamento se deslocam juntos na correção visual.
+- Mantidos o intervalo de estatura de 106–112 px, hitboxes, regras de combate, cadência, heróis, civis, lobos e cavalaria.
 
 ## v0.90.21 — Arco, fluidez e anatomia Nogard
 

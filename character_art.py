@@ -81,8 +81,8 @@ def humanoid_nogard_face(phenotype=None,boss_stage=None):
     """As duas células humanoides do atlas, distintas dos focinhos dracônicos."""
     return nogard_face_index(phenotype,boss_stage) in (2,3)
 
-NOGARD_HUMANOID_HEAD_SCALE=.48
-NOGARD_REPTILIAN_HEAD_SCALE=.52
+NOGARD_HUMANOID_HEAD_SCALE=.66
+NOGARD_REPTILIAN_HEAD_SCALE=.68
 
 def nogard_part(sheet,name,region,old,actor,phenotype,boss_stage):
     if region.startswith("mount_"):return None
