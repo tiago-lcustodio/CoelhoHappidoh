@@ -334,7 +334,10 @@ class AssetManager:
         if foot_bottom is not None and not state.startswith(("jump","fall")):
             # Todo o rig acompanha o apoio pintado, sem deslocar peças
             # isoladamente, sem afundar botas no cenário ou mover a hitbox.
-            lift=max(0,foot_bottom-round(rig.ground_y*scale))
+            delta=foot_bottom-round(rig.ground_y*scale)
+            # No ciclo de caminhada a sola pintada deve tocar o piso,
+            # inclusive quando o desenho da ponta da bota é mais curto.
+            lift=delta if state in ("patrol","chase","retreat","guard_walk") else max(0,delta)
             if lift:
                 adjusted=pygame.Surface(surf.get_size(),pygame.SRCALPHA)
                 adjusted.blit(surf,(0,-lift))
@@ -526,7 +529,7 @@ class AssetManager:
     def _enemy_frame(self,rig,state,time_s):
         # Uma quantidade fixa de fases de apoio evita que marchas lentas
         # lotem o cache; clipes idênticos compartilham a mesma chave.
-        if state in ("patrol","chase","retreat"):
+        if state in ("patrol","chase","retreat","guard_walk"):
             if rig.clip(state) is rig.clip("patrol"):
                 state="patrol"
             duration=rig.clip(state)["duration"]

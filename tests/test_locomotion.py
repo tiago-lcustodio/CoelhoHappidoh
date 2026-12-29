@@ -28,7 +28,8 @@ class LocomotionTests(unittest.TestCase):
                 self.assertEqual((y,ny),(0,0))
             self.assertLess(foot_path((1+stance)/2,d,stance,lift)[1],0)
             p=advance_phase(actor,"walk",.2,0,-1,1)
-            self.assertAlmostEqual(p,.3)
+            from nogard_motion import FOOT_SOLDIERS
+            self.assertAlmostEqual(p,stance-.2 if actor in FOOT_SOLDIERS else .3)
 
     def test_hero_sole_reaches_ground(self):
         a=AssetManager()
@@ -72,7 +73,7 @@ class LocomotionTests(unittest.TestCase):
         a=AssetManager()
         for actor in FOOT_SOLDIERS:
             rig=a.rigs[a.actors["enemy:"+actor]]
-            for state in ("patrol","chase","retreat"):
+            for state in ("patrol","chase","retreat","guard_walk"):
                 duration=rig.clip(state)["duration"]
                 frames=set()
                 for i in range(48):

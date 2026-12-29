@@ -1,5 +1,11 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.23)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.24)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.24 — Reconstrução da caminhada Nogard
+
+- Novo ciclo de apoio independente das poses antigas de patrulha: trajetória linear da sola durante o apoio, flexão verdadeira dos joelhos, transferência de peso e compensação do olhar.
+- Passada por classe, sincronizada à distância percorrida e à escala horizontal renderizada; inclui recuo em guarda e os soldados marítimos/camuflados. O apoio pintado permanece no chão.
+- Preservados o arco homologado, os heróis, a fauna, a cavalaria, a estatura, os atributos, a IA e os tempos de combate.
 
 ## v0.90.23 — Polimento da animação e do grupo
 
