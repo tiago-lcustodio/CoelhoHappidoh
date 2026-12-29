@@ -41,12 +41,12 @@ def pose(rig,state,sample,step):
     """Mantém pernas do clipe de movimento; resolve os braços em espaço do rig."""
     if state in ("idle_front","idle_gear"):state="idle"
     step=max(0,min(END,step))
-    power=smooth(step/(RELEASE-2)) if step<RELEASE else 1-smooth((step-RELEASE)/(END-RELEASE))
-    draw=smooth((step-2)/(RELEASE-4)) if step<RELEASE else power
+    power=smooth(step/(RELEASE-3)) if step<RELEASE else 1-smooth((step-RELEASE-1)/(END-RELEASE-1))
+    draw=smooth((step-1)/(RELEASE-3)) if step<RELEASE else power
     recoil=math.sin(math.pi*(step-RELEASE)/(END-RELEASE)) if step>=RELEASE else 0.
     local=rig.pose(state,sample)
-    x,y,a=local["body"];local["body"]=(x-1.1*power+.9*recoil,y+.5*power,a+3*power-4*recoil)
-    x,y,a=local["head"];local["head"]=(x,y,a-3*power+2*recoil)
+    x,y,a=local["body"];local["body"]=(x-1.1*power+.9*recoil,y+.5*power,a+4*power-3*recoil)
+    x,y,a=local["head"];local["head"]=(x,y,a-4*power+2*recoil)
     low=state in ("crouch","crouch_walk")
     if low:
         # Baixa o quadril e a cabeça mantendo os apoios do clipe de agachamento.
@@ -68,7 +68,9 @@ def pose(rig,state,sample,step):
     # Uma pequena flexão permanece mesmo completamente estendido.
     far=world["far_upper"];near=world["near_upper"]
     carry=(far[0]+6,far[1]+22)
-    aim_y=far[1]-1.5
+    head_x,head_y,_=world["head"]
+    # O pivô da cabeça é a base do pescoço; a mão ancora junto à mandíbula.
+    aim_y=head_y-3.5
     reach=ux+fx-.35
     aim=(far[0]+math.sqrt(max(1.,reach*reach-(aim_y-far[1])**2)),aim_y)
     if low:
@@ -77,8 +79,11 @@ def pose(rig,state,sample,step):
     grip=solve_arm(world,"far",mix(carry,aim,power),ux,fx,1)
     # Mão próxima acompanha a corda, recuando até perto da face.
     rest=(grip[0]-11,grip[1]+2)
-    drawn=(bx+3,grip[1])
-    follow=(bx-2,grip[1]-1)
+    drawn=(head_x-1.,head_y-3.)
+    follow=(head_x-6.,head_y-3.)
+    if low:
+        drawn=(bx+3,grip[1])
+        follow=(bx-2,grip[1]-1)
     if step<RELEASE:
         target=mix(rest,drawn,draw)
     else:

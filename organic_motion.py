@@ -121,10 +121,22 @@ def organic_pose(rig,state,t,local):
             add("far_thigh",0,-.65*max(0.,-step),-sway*.72*step)
             if actor in FOOT_SOLDIERS:
                 # Ombros contrapostos às pernas; mão armada tem arco menor.
-                add("near_upper",0,0,-8*math.cos(phase))
-                add("far_upper",0,0,5*math.cos(phase))
+                # Exploradores são mais soltos; pesados economizam o balanço.
+                arm_swing={"nogard_scout":12., "nogard_archer":7.,
+                           "nogard_guard":8., "nogard_lancer":6.,
+                           "nogard_heavy":5., "nogard_boss":7.}[actor]
+                add("near_upper",0,0,-arm_swing*math.cos(phase-.18))
+                add("far_upper",0,0,arm_swing*.55*math.cos(phase-.18))
                 add("near_fore",0,0,3*math.sin(phase-.4))
                 add("far_fore",0,0,-2*math.sin(phase-.4))
+            elif upright:
+                # Contrabalanço dos braços em relação à perna próxima,
+                # com pequena defasagem de ombro e antebraço.
+                swing=sway*1.05*math.cos(phase-.18)
+                add("near_upper",0,0,-swing*compact)
+                add("far_upper",0,0,swing*.70*compact)
+                add("near_fore",0,0,3*math.sin(phase-.5)*compact)
+                add("far_fore",0,0,-2*math.sin(phase-.5)*compact)
             else:
                 add("near_upper",0,0,-sway*.6*step)
                 add("far_upper",0,0,sway*.6*step)
