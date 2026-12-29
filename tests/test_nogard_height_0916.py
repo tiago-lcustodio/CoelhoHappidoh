@@ -59,35 +59,64 @@ class NogardHeight(unittest.TestCase):
             self.assertEqual(e.stature,1)
             self.assertIsNone(e.visual_height)
 
-    def test_humanoid_head_is_proportional(self):
-        from character_art import humanoid_nogard_face,NOGARD_HUMANOID_HEAD_SCALE,NOGARD_REPTILIAN_HEAD_SCALE
+    def test_both_faces_have_balanced_anatomy(self):
+        from character_art import humanoid_nogard_face
+        from nogard_motion import FOOT_SOLDIERS
         a=AssetManager()
-        self.assertFalse(humanoid_nogard_face(0))
-        self.assertFalse(humanoid_nogard_face(1))
-        self.assertTrue(humanoid_nogard_face(2))
-        self.assertTrue(humanoid_nogard_face(3))
+        self.assertEqual([humanoid_nogard_face(i) for i in range(4)],
+                         [False,False,True,True])
         self.assertTrue(humanoid_nogard_face(0,10))
-        self.assertLess(NOGARD_HUMANOID_HEAD_SCALE,.60)
-        self.assertLess(NOGARD_REPTILIAN_HEAD_SCALE,.60)
-        for kind in ("nogard_scout","nogard_archer","nogard_guard","nogard_lancer","nogard_heavy","nogard_boss","nogard_cavalry"):
+        for kind in FOOT_SOLDIERS:
             rig_name=a.actors["enemy:"+kind]
             rig=a.rigs[rig_name]
             old_order=rig.order
             try:
-                rig.order=["rider_head" if kind=="nogard_cavalry" else "head"]
-                reptile=a._rig_sprite(rig_name,1,"idle",0,phenotype=1).get_bounding_rect()
-                human=a._rig_sprite(rig_name,1,"idle",0,phenotype=3).get_bounding_rect()
-                self.assertGreaterEqual(human.h,reptile.h*.75,(kind,human,reptile))
-                self.assertLessEqual(human.h,reptile.h+1,(kind,human,reptile))
-                self.assertLessEqual(human.w,reptile.w,(kind,human,reptile))
-                if kind!="nogard_cavalry":
-                    rig.order=[n for n in old_order if n not in ("spear","quiver")]
-                    body=a._rig_sprite(rig_name,1,"idle",0,phenotype=1).get_bounding_rect()
-                    self.assertLessEqual(reptile.h/body.h,.23,(kind,reptile,body))
-                    self.assertGreater(rig.part_scales["near_thigh"][1],1.5)
-                self.assertLessEqual(abs(human.bottom-reptile.bottom),3)
+                for face in range(4):
+                    def bounds(parts):
+                        rig.order=parts
+                        return a._rig_sprite(rig_name,1,"idle",0,phenotype=face).get_bounding_rect()
+                    head=bounds(["head"])
+                    trunk=bounds(["body"])
+                    shoulders=bounds(["near_upper","far_upper"])
+                    body=bounds([n for n in old_order if n not in ("spear","quiver","cape")])
+                    # A silhueta inclui crista/focinho, mas não pode ter
+                    # cabeça minúscula ou ombreiras dominando o corpo.
+                    self.assertGreaterEqual(head.h/body.h,.20,(kind,face,head,body))
+                    self.assertLessEqual(head.h/body.h,.29,(kind,face,head,body))
+                    self.assertLessEqual(shoulders.w/body.h,.38,(kind,face))
+                    self.assertGreaterEqual(head.bottom,trunk.top,(kind,face))
+                    self.assertLessEqual(head.bottom-trunk.top,body.h*.13,(kind,face))
             finally:
                 rig.order=old_order
+        # O cavaleiro não sofre a correção destinada aos soldados em pé.
+        n=a.actors["enemy:nogard_cavalry"];r=a.rigs[n];old=r.order
+        try:
+            r.order=["rider_head"]
+            reptile=a._rig_sprite(n,1,"idle",0,phenotype=1).get_bounding_rect()
+            human=a._rig_sprite(n,1,"idle",0,phenotype=3).get_bounding_rect()
+            self.assertGreaterEqual(human.h,reptile.h*.75)
+            self.assertLessEqual(human.h,reptile.h+1)
+        finally:r.order=old
+
+    def test_grounded_soles_and_upright_recovery(self):
+        from nogard_motion import FOOT_SOLDIERS
+        a=AssetManager()
+        for kind in FOOT_SOLDIERS:
+            name=a.actors["enemy:"+kind];rig=a.rigs[name]
+            old_order=rig.order
+            try:
+                rig.order=["near_boot","far_boot"]
+                for state in ("idle","patrol","chase","retreat","guard","recover","attack"):
+                    if state not in rig.clips:continue
+                    duration=rig.clip(state)["duration"]
+                    for i in range(16):
+                        b=a._rig_sprite(name,1,state,duration*i/16,phenotype=1).get_bounding_rect()
+                        self.assertLessEqual(b.bottom,rig.ground_y,(kind,state,i))
+                if "recover" in rig.clips:
+                    frames=rig.clip("recover")["frames"]
+                    self.assertLessEqual(abs(frames[0]["pose"]["body"][2]),7)
+                    self.assertEqual(frames[-1]["pose"]["body"],[0,0,0])
+            finally:rig.order=old_order
 
     def test_clearance_and_feet(self):
         for ceiling in (None,420):

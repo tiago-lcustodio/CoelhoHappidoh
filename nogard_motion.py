@@ -13,12 +13,12 @@ def humanize_rig(rig, actor):
     if actor not in FOOT_SOLDIERS:
         return
     bulky=actor in ("nogard_heavy", "nogard_boss")
-    # Coxas e canelas compridas, pés estreitos, cintura e braços humanos.
-    profile={"body": (.91 if bulky else .83, 1.15),
-             "thigh": (.83 if bulky else .76, 1.65),
-             "boot": (.80 if bulky else .74, 1.45),
-             "upper": (.90 if bulky else .80, 1.12),
-             "fore": (.90 if bulky else .82, 1.10)}
+    # Silhueta humana: ombros e braços menos largos, pernas proporcionais.
+    profile={"body": (.74 if bulky else .68, 1.15),
+             "thigh": (.84 if bulky else .79, 1.52),
+             "boot": (.82 if bulky else .77, 1.38),
+             "upper": (.77 if bulky else .71, 1.12),
+             "fore": (.82 if bulky else .76, 1.10)}
     rig.part_scales = {n:profile.get(n.removeprefix("near_").removeprefix("far_"),(1.,1.))
                        for n in rig.bones}
     hip_y=rig.bones["near_thigh"]["offset"][1]
@@ -30,6 +30,25 @@ def humanize_rig(rig, actor):
             sx,sy=rig.part_scales[bone["parent"]]
             x,y=bone["offset"]
             bone["offset"]=[x*sx,y*sy]
+    # O pescoço fica acima das ombreiras, em vez de enterrado na couraça.
+    # A largura do tronco também corrige a distância entre as articulações.
+    rig.bones["head"]["offset"][1]-=1.8 if bulky else 1.5
+    # A recuperação não é uma postura de agachamento permanente. Conservar
+    # a antecipação e os golpes, mas endireitar o tronco depois do ataque.
+    if "recover" in rig.clips:
+        clip=rig.clips["recover"]
+        for frame in clip["frames"]:
+            pose=frame["pose"]
+            progress=frame["t"]/clip["duration"]
+            settle=progress*progress*(3-2*progress)
+            x,y,a=pose.get("body",(0,0,0))
+            pose["body"]=[x*(1-settle),y*.55*(1-settle),a*.5*(1-settle)]
+            hx,hy,ha=pose.get("head",(0,0,0))
+            pose["head"]=[hx,hy,(ha-a*.25)*(1-settle)]
+            # O braço retorna à posição de repouso sem mudar o golpe.
+            for bone in ("near_upper","near_fore","far_upper","far_fore"):
+                if bone in pose:
+                    pose[bone]=[v*(1-settle) for v in pose[bone]]
     # Espaço para crista e armas em todos os clipes, com a sola na mesma
     # âncora relativa ao mundo; não aumenta a hitbox.
     padding=26
