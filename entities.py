@@ -1465,9 +1465,14 @@ class Enemy:
                 if self.ai_state in ("retreat","attack"):self._set_state("patrol")
         self.state_t = self.state_t + dt if self.ai_state == previous_state else 0.0
         dx=self.pos_x-gait_origin
-        self.gait_moving=bool(self.ai_state in GAIT_STATES and abs(dx)>.05)
+        gait_state=("guard_walk" if self.ai_state=="guard" and self.visual_height is not None
+                    else self.ai_state)
+        self.gait_moving=bool(gait_state in GAIT_STATES and abs(dx)>.05)
         if self.gait_moving:
-            self.gait_phase=advance_phase(self.kind,self.ai_state,self.gait_phase,dx,self.facing,self.gait_facing)
+            # A trajetória é em pixels do rig; a largura renderizada
+            # dos Nogards é escalada pela estatura, não pela hitbox.
+            scale=self.stature*.85 if self.visual_height is not None else 1.
+            self.gait_phase=advance_phase(self.kind,gait_state,self.gait_phase,dx,self.facing,self.gait_facing,scale)
             self.gait_facing=self.facing
 
     @property
@@ -1524,6 +1529,8 @@ class Enemy:
         elif self.ai_state == "recover" and self.kind not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
+        if visual_state=="guard" and self.gait_moving and self.visual_height is not None:
+            visual_state="guard_walk"
         if visual_state in ("patrol","chase","retreat") and not self.gait_moving:
             visual_state = "idle"
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None

@@ -11,17 +11,17 @@ GAITS = {
     "happidoh": (148., .26, 9.),
     "form": (145., .26, 8.),
     "forty": (140., .29, 6.),
-    "nogard_scout": (46., .57, 6.),
-    "nogard_archer": (38., .63, 4.),
-    "nogard_guard": (42., .64, 4.),
-    "nogard_lancer": (46., .59, 5.),
-    "nogard_heavy": (42., .68, 3.5),
-    "nogard_boss": (54., .62, 5.),
+    "nogard_scout": (64., .56, 8.),
+    "nogard_archer": (52., .60, 6.),
+    "nogard_guard": (60., .59, 6.),
+    "nogard_lancer": (62., .58, 7.),
+    "nogard_heavy": (72., .62, 7.),
+    "nogard_boss": (76., .58, 8.),
     "wolf": (44., .32, 6.),
     "scorpion": (22., .60, 3.),
     "nogard_cavalry": (74., .36, 9.),
 }
-ALIASES = {"neria":"happidoh","liana":"form","nogard_boarder":"nogard_lancer", "nogard_mariner":"nogard_archer"}
+ALIASES = {"neria":"happidoh","liana":"form","nogard_boarder":"nogard_lancer", "nogard_mariner":"nogard_archer","camouflage_guard":"nogard_scout"}
 GAIT_STATES = frozenset(("walk","patrol","chase","retreat","guard_walk","crouch_walk"))
 
 
@@ -36,12 +36,13 @@ def gait_spec(actor,state):
     return d,stance,lift
 
 
-def advance_phase(actor,state,phase,dx,facing,previous_facing):
+def advance_phase(actor,state,phase,dx,facing,previous_facing,horizontal_scale=1.):
     """Integra só a distância real relativa ao chão/plataforma, nunca a entrada."""
+    distance,stance,_=gait_spec(actor,state)
     if previous_facing != facing:
-        # Espelha a fase e troca a perna de apoio sem reiniciar a passada.
-        phase = (0.5-phase)%1
-    return (phase+dx*facing/gait_spec(actor,state)[0])%1
+        # Espelha a trajetória de apoio dos soldados no ponto correspondente.
+        phase = ((stance if ALIASES.get(actor,actor) in FOOT_SOLDIERS else .5)-phase)%1
+    return (phase+dx*facing/(distance*horizontal_scale))%1
 
 
 def foot_path(phase,distance,stance,lift):
@@ -92,10 +93,60 @@ def constrain_pose(rig,state,phase,local,actor):
     if "near_thigh" in rig.bones:
         if state=="walk" and actor in ("happidoh","form","forty"):
             return _upright_walk(rig,phase,local,actor,state)
-        if actor in FOOT_SOLDIERS and state in ("patrol","chase","retreat"):
-            return _upright_walk(rig,phase,local,actor,state)
+        if actor in FOOT_SOLDIERS and state in ("patrol","chase","retreat","guard_walk"):
+            return _nogard_walk(rig,phase,local,actor,state)
         return _biped(rig,state,phase,local,distance,stance,lift,actor)
     return _creature(rig,phase,local,distance,stance,lift,actor)
+
+
+def _nogard_walk(rig,phase,local,actor,state):
+    """Ciclo humano de apoio duplo: cada sola tem alvo próprio no chão.
+
+    O alvo recua linearmente durante o apoio, passa pelo outro pé no
+    balanço e toca o chão adiante. O quadril acompanha o alcance dos
+    membros, em vez de levantar a coxa inteira ou deslizar a bota.
+    """
+    distance,stance,lift=gait_spec(actor,state)
+    theta=2*math.pi*phase
+    guarded=state=="guard_walk"
+    # Inclinação leve à frente e contrarrotação, nunca marcha agachada.
+    pitch=(5. if guarded else -3. if actor=="nogard_scout" else -1.8)
+    ba=pitch+1.7*math.sin(theta)
+    bx=.65*math.sin(theta)
+    local["body"]=(bx,0.,ba)
+    root=_root(rig,local)
+    neutral=rig.clips["idle"]["frames"][0]["pose"]
+    targets=[]
+    for side,offset in (("near",0.),("far",.5)):
+        thigh,boot=side+"_thigh",side+"_boot"
+        px,py,_=neutral.get(thigh,(0,0,0))
+        local[thigh]=(px,py,0.)
+        hx,hy=_joint(rig,local,thigh,root)
+        l1=math.hypot(*rig.bones[boot]["offset"])
+        l2=shin_length(actor)*rig.part_scales[boot][1]
+        x,y=foot_path(phase+offset,distance,stance,lift)
+        # O centro da trajetória não segue a oscilação do quadril.
+        tx=rig.bones["body"]["offset"][0]+rig.bones[thigh]["offset"][0]+px+x
+        ty=rig.ground_y-1+y
+        targets.append((thigh,boot,px,py,hx,hy,tx,ty,l1,l2))
+    # A perna mais estendida define a altura da pelve. Nos contatos
+    # duplos as duas solas permanecem apoiadas; no balanço a outra
+    # perna dobra o joelho de verdade, sem transladar o encaixe.
+    down=max(ty-hy-math.sqrt(max(1.,(l1+l2-.25)**2-(tx-hx)**2))
+             for _,__,px,py,hx,hy,tx,ty,l1,l2 in targets)
+    local["body"]=(bx,down,ba)
+    for thigh,boot,px,py,hx,hy,tx,ty,l1,l2 in targets:
+        dx,dy=tx-hx,ty-hy-down
+        dist=_clamp(math.hypot(dx,dy),abs(l1-l2)+.1,l1+l2-.05)
+        angle=_angle(dx,dy)
+        bend=math.degrees(math.acos(_clamp((l1*l1+dist*dist-l2*l2)/(2*l1*dist),-1.,1.)))
+        a=angle+bend
+        kx,ky=_rotate(0,l1,a)
+        fx,fy=_rotate(0,dist,angle)
+        b=_angle(fx-kx,fy-ky)
+        local[thigh]=(px,py,a-ba)
+        local[boot]=(0.,0.,b-a)
+    return local
 
 
 def _upright_walk(rig,phase,local,actor,state):

@@ -46,6 +46,10 @@ def configure_motion(rig, actor):
         rig.clips["chase"] = rig.clips["patrol"]
     if "patrol" in rig.clips and "retreat" not in rig.clips:
         rig.clips["retreat"] = rig.clips["patrol"]
+    if actor in FOOT_SOLDIERS and "guard" in rig.clips:
+        rig.clips["guard_walk"]={**rig.clips["guard"],"loop":True}
+        if "guard" in rig.state_regions:
+            rig.state_regions["guard_walk"]=rig.state_regions["guard"]
     # Transições curtas e pré-amostradas; não interferem nos tempos de ataques.
     for moving in ("walk", "patrol", "chase", "retreat"):
         if moving not in rig.clips:
@@ -89,6 +93,29 @@ def organic_pose(rig,state,t,local):
         if bone in local:
             a,b,c=local[bone]
             local[bone]=(a+x,b+y,c+angle)
+    if actor in FOOT_SOLDIERS and state in ("patrol","chase","retreat","guard_walk"):
+        guarded=state=="guard_walk"
+        if not guarded:
+            # Um único motor de marcha: não empilhar o antigo clipe de
+            # patrulha com a cinemática dos pés. Partir da pose de repouso.
+            idle=rig.clips["idle"]["frames"][0]["pose"]
+            for bone in local:
+                local[bone]=tuple(idle.get(bone,(0,0,0)))
+            # A mão que carrega a arma tem arco menor; o braço livre
+            # acompanha a perna oposta com amplitude própria da classe.
+            arm={"nogard_scout":(9.,22.),"nogard_archer":(6.,12.),
+                 "nogard_guard":(6.,11.),"nogard_lancer":(5.,18.),
+                 "nogard_heavy":(6.,15.),"nogard_boss":(7.,17.)}[actor]
+            swing=math.cos(phase-.12)
+            add("near_upper",0,0,-arm[0]*swing)
+            add("far_upper",0,0,arm[1]*swing)
+            add("near_fore",0,0,3*math.sin(phase-.35))
+            add("far_fore",0,0,-5*math.sin(phase-.35))
+            add("cape",0,0,follow*1.3*math.sin(phase-.8))
+        constrain_pose(rig,state,t/duration,local,actor)
+        # Cabeça estabiliza o olhar ao invés de balançar junto à armadura.
+        add("head",0,0,-local["body"][2]*.8+.8*math.sin(phase-.5))
+        return local
     if state in LOCOMOTION:
         # Dois apoios por ciclo, alternância do ombro/pelve a cada passo.
         # Afundamento positivo mantém orelhas e armas dentro do canvas.
