@@ -91,14 +91,14 @@ def constrain_pose(rig,state,phase,local,actor):
     distance,stance,lift=gait_spec(actor,state)
     if "near_thigh" in rig.bones:
         if state=="walk" and actor in ("happidoh","form","forty"):
-            return _upright_walk(rig,phase,local,actor)
+            return _upright_walk(rig,phase,local,actor,state)
         if actor in FOOT_SOLDIERS and state in ("patrol","chase","retreat"):
-            return _upright_walk(rig,phase,local,actor)
+            return _upright_walk(rig,phase,local,actor,state)
         return _biped(rig,state,phase,local,distance,stance,lift,actor)
     return _creature(rig,phase,local,distance,stance,lift,actor)
 
 
-def _upright_walk(rig,phase,local,actor):
+def _upright_walk(rig,phase,local,actor,state):
     """Passada pendular: pernas quase estendidas, sem IK de agachamento.
 
     A fase continua vinculada ao deslocamento. A passada tem duas metades
@@ -114,6 +114,9 @@ def _upright_walk(rig,phase,local,actor):
     root=_root(rig,local)
     scales=rig.part_scales
     soles=[]
+    distance,stance,lift=gait_spec(actor,state)
+    # Heróis mantêm a alternância homologada; soldados prolongam o apoio
+    # conforme o peso da armadura. A trajetória de retorno é arredondada.
     neutral=rig.clips["idle"]["frames"][0]["pose"]
     for side,offset in (("near",0.),("far",.5)):
         thigh,boot=side+"_thigh",side+"_boot"
@@ -124,10 +127,11 @@ def _upright_walk(rig,phase,local,actor):
         p=(phase+offset)%1.
         # Pernas em oposição exata: uma vai à frente enquanto a outra
         # retorna. O pé em apoio recua durante meia fase, não só 23%.
-        swing=0. if p<.5 else math.sin(2*math.pi*(p-.5))
+        u=max(0.,(p-stance)/(1-stance))
+        swing=math.sin(math.pi*u) if p>=stance else 0.
         # Flexão progressiva e elevação curta só no pé em retorno.
-        knee=-math.radians(3.+22.*swing)
-        py-=2.4*swing
+        knee=-math.radians(3.+(min(22.,12.+lift*1.5) if enemy else 22.)*swing)
+        py-=min(4.,lift)*swing
         local[thigh]=(px,py,0.)
         hx,hy=_joint(rig,local,thigh,root)
         l1=math.hypot(*rig.bones[boot]["offset"])
@@ -137,7 +141,17 @@ def _upright_walk(rig,phase,local,actor):
         vy=l1+l2*math.cos(knee)
         length=math.hypot(vx,vy)
         reach=min((gait_spec(actor,"patrol")[0]*.28 if enemy else 16.),length*.48)
-        dx=reach*math.cos(2*math.pi*p)
+        # Trajeto mais próximo de velocidade constante no apoio, com
+        # transição desacelerada nas extremidades (sem trancos).
+        if p<stance:
+            u=p/stance
+            travel=1-2*u
+            rounded=math.cos(math.pi*u)
+        else:
+            u=(p-stance)/(1-stance)
+            travel=2*u-1
+            rounded=-math.cos(math.pi*u)
+        dx=reach*(.65*travel+.35*rounded)
         a=math.asin(_clamp(dx/length,-.86,.86))-math.atan2(vx,vy)
         local[thigh]=(px,py,math.degrees(a)-ba)
         local[boot]=(0.,0.,math.degrees(knee))

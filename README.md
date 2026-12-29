@@ -1,5 +1,12 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.22)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.90.23)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.90.23 — Polimento da animação e do grupo
+
+- Arqueiros: ancoragem junto à mandíbula, braço de sustentação estendido e breve continuidade após a soltura; mantidos os 150 ms até o disparo, a cadência e a mira baixa.
+- Caminhada dos heróis com contrabalanço dos braços e passada de apoio mais regular; soldados Nogards com apoio, flexão e balanço próprios de cada classe. Refinadas as proporções do torso e das pernas sem alterar a altura padrão ou hitboxes.
+- Barra compacta de apoio com retratos, teclas 3–6, custo, recarga e detalhes ao passar o cursor; sem duplicar o herói ativo.
+- Efeito de dano preserva toda a máscara de transparência, evitando o retângulo branco.
 
 ## v0.90.22 — Equilíbrio anatômico dos combatentes Nogards
 

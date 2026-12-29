@@ -2526,21 +2526,11 @@ class Game:
         if self.state == "PLAY":
             slots=self.support_slots()
             if slots:
-                box=pygame.Rect(16,HEIGHT-20-(28+(len(slots)+1)*32),340,28+(len(slots)+1)*32)
-                pygame.draw.rect(self.screen,UI_BG,box,border_radius=8)
-                pygame.draw.rect(self.screen,UI_BORDER,box,1,border_radius=8)
-                self.screen.blit(self.f_sm.render("Grupo em viagem",True,GOLD),(box.x+10,box.y+5))
-                for i,hero in enumerate((p.char_id,*slots)):
-                    y=box.y+27+i*32
-                    self.screen.blit(make_portrait(hero,27),(box.x+9,y))
-                    name=CHARACTERS[hero]["name"].split()[0]
-                    if i==0:label=name+" • Em campo";ready=True
-                    else:
-                        spec=SUPPORT[hero];remaining=self.party_session.remaining(hero)
-                        label=f"{i+2} {name} • {spec.name} ("+(f"{math.ceil(remaining)}s" if remaining>0 else str(spec.cost))+")"
-                        ready=remaining<=0 and p.stamina>=spec.cost
-                    while self.f_sm.size(label)[0]>box.w-48 and len(label)>4:label=label[:-4]+"…"
-                    ability(label,ready,box.x+42,y+5)
+                from party_hud import draw_support_hud
+                blocked=(p.hp<=0 or self.room_return is not None or in_camp(self.level,p)
+                         or p.attachment is not None or p.dash_timer>0)
+                draw_support_hud(self.screen,self.f_sm,make_portrait,slots,self.party_session,p,
+                                 pygame.mouse.get_pos(),blocked)
             obj = self.nearby_exploration()
             hint = None
             if p.attachment is not None:

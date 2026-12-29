@@ -36,6 +36,13 @@ def _pickup_glow(kind):
     return s
 
 
+def damage_flash(sprite):
+    """Ilumina só RGB, preservando a máscara alfa inclusive nas bordas."""
+    flash=sprite.copy()
+    flash.fill((150,150,150),special_flags=pygame.BLEND_RGB_ADD)
+    return flash
+
+
 class FloatingText:
     def __init__(self, x, y, text, color, life=0.85):
         self.x = float(x)
@@ -1529,9 +1536,7 @@ class Enemy:
         if self.stature!=1.:
             spr=scaled_enemy_sprite(spr,self.stature,vertical_scale)
         if self.hit_flash > 0:
-            flash = spr.copy()
-            flash.fill((255, 255, 255, 160), special_flags=pygame.BLEND_RGBA_ADD)
-            spr = flash
+            spr = damage_flash(spr)
         ground_y = get_assets().enemy_ground_y(visual_kind)
         if ground_y is not None:
             ground_y=round(ground_y*vertical_scale)

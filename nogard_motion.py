@@ -14,11 +14,11 @@ def humanize_rig(rig, actor):
         return
     bulky=actor in ("nogard_heavy", "nogard_boss")
     # Silhueta humana: ombros e braços menos largos, pernas proporcionais.
-    profile={"body": (.74 if bulky else .68, 1.15),
-             "thigh": (.84 if bulky else .79, 1.52),
-             "boot": (.82 if bulky else .77, 1.38),
-             "upper": (.77 if bulky else .71, 1.12),
-             "fore": (.82 if bulky else .76, 1.10)}
+    profile={"body": (.74 if bulky else .68, 1.20),
+             "thigh": (.84 if bulky else .79, 1.46),
+             "boot": (.82 if bulky else .77, 1.33),
+             "upper": (.75 if bulky else .71, 1.16),
+             "fore": (.80 if bulky else .76, 1.13)}
     rig.part_scales = {n:profile.get(n.removeprefix("near_").removeprefix("far_"),(1.,1.))
                        for n in rig.bones}
     hip_y=rig.bones["near_thigh"]["offset"][1]
@@ -32,7 +32,7 @@ def humanize_rig(rig, actor):
             bone["offset"]=[x*sx,y*sy]
     # O pescoço fica acima das ombreiras, em vez de enterrado na couraça.
     # A largura do tronco também corrige a distância entre as articulações.
-    rig.bones["head"]["offset"][1]-=1.8 if bulky else 1.5
+    rig.bones["head"]["offset"][1]-=1.3 if bulky else 1.1
     # A recuperação não é uma postura de agachamento permanente. Conservar
     # a antecipação e os golpes, mas endireitar o tronco depois do ataque.
     if "recover" in rig.clips:
