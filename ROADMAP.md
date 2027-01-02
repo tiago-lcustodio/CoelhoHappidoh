@@ -12,8 +12,8 @@ cronologia e eventos canônicos antes de introduzir detalhes de lore.
 | Entrega | Escopo | Estado |
 | --- | --- | --- |
 | 0.91.0 | 10 novas técnicas secundárias, 8 equipamentos exclusivos das secretas, espaços de equipamento, armaduras com tradeoffs e arsenal selecionável | Homologado |
-| 0.92.0 | Atributos naturais por classe, curva XP até 26.750, recomendação de nível por fase, diagnóstico de combate e treino de regresso limitado. Migração preserva nível; não há bloqueio artificial. | Implementado; homologação em campanha pendente |
-| 0.93.0 | Aumentar em aproximadamente 50% a variedade de perfis de inimigos (medida contra o catálogo atual), respeitando lore; ampliar contrastes nos obstáculos e expedições opcionais; elevar ligeiramente a dificuldade das fases 26–30; validar chefes e testes de geração. | Planejado |
+| 0.92.0 | Atributos naturais por classe, curva XP até 26.750, recomendação de nível por fase, diagnóstico de combate e treino de regresso limitado. Migração preserva nível; não há bloqueio artificial. | Homologado |
+| 0.93.0 | Aumentar em aproximadamente 50% a variedade de perfis de inimigos (medida contra o catálogo atual), respeitando lore; ampliar contrastes nos obstáculos e expedições opcionais; elevar ligeiramente a dificuldade das fases 26–30; validar chefes e testes de geração. | Implementado; homologação em campanha pendente |
 | 1.0 | Homologação completa, correções pontuais, revisão de som, abertura TLC Software, instalador, documentação e inventário de lore para a Wikia. | Planejado |
 
 Critérios de homologação: cada classe viável em toda rota principal; personagens secretos com especialização sem invalidar os três principais; caminhos opcionais e revisitas relevantes para melhorar a preparação; progressão de nível e equipamento coerente com o desafio, sem obrigar repetições arbitrárias. Verificar a geração procedural de acessos secretos, animações novas e desempenho.

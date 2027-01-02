@@ -252,7 +252,7 @@ def coordinate(level,enemy,player):
         if other is enemy or not other.kind.startswith("nogard_") or other.ai_state!="patrol":continue
         if abs(other.rect.centerx-enemy.rect.centerx)<230 and abs(other.rect.bottom-enemy.floor)<50:
             other.facing=1 if player.rect.centerx>=other.rect.centerx else -1
-            if other.kind in ("nogard_archer","nogard_mariner"):other.shoot_cd=min(other.shoot_cd,.35)
+            if getattr(other,"archetype",other.kind) in ("nogard_archer","nogard_mariner"):other.shoot_cd=min(other.shoot_cd,.35)
 
 def damage(level,p,sounds):
     for pit in level.get("fatal_pits",()):

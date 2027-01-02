@@ -79,7 +79,8 @@ def difficulty(stage):
     # As primeiras três fases dão espaço para aprender; equipamento e
     # upgrades amortecem o crescimento nos setores posteriores.
     i=stage-1;early=min(i,4);late=max(0,i-4)
-    return {"level":recommended_level(stage),"hp":round(1+.045*early+.049*late+.0012*late*late,3),
+    island=max(0,stage-25)
+    return {"level":recommended_level(stage),"hp":round((1+.045*early+.049*late+.0012*late*late)*(1+.02*island),3),
             "spd":round(1+.014*i+.00022*i*i,3),
-            "dmg":round(1+.031*i+.00052*i*i,3),
+            "dmg":round((1+.031*i+.00052*i*i)*(1+.012*island),3),
             "windup":round(max(.72,1-.0095*i),3)}

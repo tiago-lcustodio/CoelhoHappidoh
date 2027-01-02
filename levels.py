@@ -12,7 +12,7 @@ from entities import Enemy, Pickup, MovingPlatform, CrumblePlatform, FallingHaza
 from exploration import install, Ladder
 from treasure import install_chests
 from discoveries import install as install_discoveries
-from enemy_design import PROFILES, roster, forced_unit, BOSSES
+from enemy_design import PROFILES, roster, forced_unit, BOSSES, varied_unit
 from quests import QUESTS
 from stage_layout import (make_layout, LEVEL_WIDTH, GROUND_Y, LOWER_Y, DECK_DEPTH,
                           RUNWAY, MIN_HEADROOM, MAX_STEP, MAX_GAP, MAX_ESCARPMENT, TUNNEL_NAMES, TUNNEL_DEPTH)
@@ -186,10 +186,12 @@ def build_level(stage_id, seed=None, legacy=False, classic=False):
                     n_en=4 if stage_id>=26 and seg.kind in ("ruins","terraces") else max(2,n_en)
             for j in range(n_en):
                 kind = forced if j==0 and forced else rng.choice(pool)
+                original_width=PROFILES[kind].width
+                if not (j==0 and forced):kind=varied_unit(kind,stage_id,seed,seg.index,j)
                 profile = PROFILES[kind]
                 # A cavalaria tem faixa livre, nunca nasce no porão/navio.
                 cell = (seg_w-120)//n_en
-                ex = x+60+j*cell+rng.randint(0,max(0,cell-profile.width-10))
+                ex = x+60+j*cell+rng.randint(0,max(0,cell-original_width-10))
                 en=Enemy(kind,ex,gy-profile.height,x+20,x+seg_w-20,diff=diff)
                 if stage_id>=26 and kind=="nogard_heavy" and j==0:
                     en.elite=True

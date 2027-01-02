@@ -1,5 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.92.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.93.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.93.0 — Bestiário, expedições e desafio final
+
+- Catálogo passa de 14 para 21 perfis (+50%): lobo corredor, escorpião couraçado, escaramuçador, atirador de vigília, escudeiro de muralha, alabardeiro e fundeiro naval. Distinções de cadência, alcance, defesa, recuo e trajetória de projéteis, com identificação visual e verbetes no Compêndio.
+- Introdução progressiva a partir da fase 3, por contexto e bioma, preservando as unidades obrigatórias das missões, o sorteio principal e as identidades de recompensa.
+- Quatro expedições recebem perigos adicionais anunciados: rocha em cisternas, carga e escaramuçador nos trilhos, rocha e atirador nas correntes, carga e fundeiro no farol.
+- Fases 26–30: aumento gradual de 2–10% na vida e 1,2–6% no dano em relação à curva anterior; Guardião das Torres com mais uma oportunidade de rajada na segunda fase e ligeiro ajuste de vida dos dois chefes finais. Sem aumento de velocidade.
+- Atributos, equipamento, XP, nível recomendado, treino de regresso e save da 0.92 preservados. Testes de comportamento, geração, expedições e desenho dos perfis adicionados.
+- Próxima etapa: homologação completa em campanha, correções pontuais e preparação da versão 1.0.
 
 ## v0.92.0 — Atributos, curva de níveis e treino de regresso
 

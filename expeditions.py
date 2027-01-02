@@ -83,12 +83,12 @@ def price(c,site,kind,base):
 def build(e,seed):
     """Mapas próprios, curtos e determinísticos; a fase-âncora só identifica o save."""
     import pygame
-    from entities import Enemy,MovingPlatform,Pickup
+    from entities import Enemy,MovingPlatform,Pickup,FallingHazard
     from enemy_design import PROFILES,BOSSES
     from constants import STAGE_INFO
     from dataclasses import replace
     def rect(x,y,w):return pygame.Rect(x,y,w,120)
-    movers=[];enemies=[];items=[]
+    movers=[];enemies=[];items=[];hazards=[]
     if e.mode=="cart":
         # Carrinhos atravessam vãos largos com uma plataforma de embarque em cada margem.
         ground=[rect(0,550,460),rect(1180,550,500),rect(2390,550,730)]
@@ -113,13 +113,29 @@ def build(e,seed):
         if e.mode=="storm" and i%2==0:
             en=Enemy("nogard_boarder",r.centerx,r.top-PROFILES["nogard_boarder"].height,r.left+30,r.right-30,STAGE_INFO[e.anchor-1]["diff"])
             en.xp_key=e.event("patrol:"+str(i));enemies.append(en)
+    # Perigos longe das bordas/embarques e pontos de aterrissagem.
+    diff=STAGE_INFO[e.anchor-1]["diff"]
+    if e.mode in ("cart","glide","storm"):
+        r=ground[1]
+        rock=FallingHazard(r.centerx-14,r.top-190,round(17*diff["dmg"]))
+        rock.context="carga" if e.mode in ("cart","storm") else "rocha"
+        hazards.append(rock)
+    if e.mode in ("cart","glide","storm"):
+        r=ground[-1] if e.mode=="cart" else ground[-2]
+        kind={"cart":"nogard_skirmisher","glide":"nogard_marksman","storm":"nogard_slinger"}[e.mode]
+        en=Enemy(kind,r.centerx-PROFILES[kind].width//2,r.top-PROFILES[kind].height,r.left+80,r.right-150,diff)
+        en.xp_key=e.event("challenge:patrol");enemies.append(en)
+    if e.mode=="flood":
+        r=ground[3]
+        rock=FallingHazard(r.centerx-14,r.top-170,round(14*diff["dmg"]))
+        rock.context="rocha";hazards.append(rock)
     last=ground[-1];width=last.right
     from enemy_design import fit_nogard_hitbox
     for enemy in enemies:fit_nogard_hitbox(enemy,ground)
     return dict(stage_id=e.anchor,bonus_id=e.id,bonus_mode=e.mode,bonus_clock=0.,flood_y=900.,scroll_front=0.,breath=5.,
                 width=width,ground_y=ground[0].top,seed=seed,fall_limit=max(r.top for r in ground)+500,
                 platforms=list(ground),ground=ground,segments=(),tunnels=[],lookouts=[],discovered_tunnels=set(),ledges=[],
-                transition_steps=[],moving_plats=movers,crumble_plats=[],hazards=[],props=[],enemies=enemies,pickups=items,
+                transition_steps=[],moving_plats=movers,crumble_plats=[],hazards=hazards,props=[],enemies=enemies,pickups=items,
                 npc=None,checkpoint=pygame.Rect(-1000,0,1,1),checkpoint_active=False,camp=pygame.Rect(-1000,0,1,1),
                 goal=pygame.Rect(last.right-145,last.top-90,55,90),spawn=(90,ground[0].top-72),
                 ladders=[],vines=[],sky_vines=[],portals=[],chests=[],caverns=[],maritime=e.mode=="storm")
