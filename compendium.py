@@ -35,6 +35,8 @@ BEASTS={
  "nogard_boarder":("Abordador nogard","Combatente empregado em abordagens e conveses."),
  "nogard_mariner":("Marinheiro militar nogard","Tripulante armado de uma patrulha naval."),
 }
+from enemy_design import VARIANTS
+BEASTS.update({k:(v[2],v[3]) for k,v in VARIANTS.items()})
 INSPECTIONS={
  "rabbit_carving":("Escultura de madeira","Os entalhes recordam os moradores das tocas. Artesãos usam madeira local para preservar memórias familiares; a figura não é necessariamente uma imagem religiosa."),
  "shelter":("Reserva de caminho","Caixas, mantas e ferramentas ficam em abrigos dispersos para que uma única perda não comprometa todos os recursos de uma comunidade."),

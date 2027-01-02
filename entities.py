@@ -8,7 +8,7 @@ import random
 import pygame
 from constants import GRAVITY, MAX_FALL, CHARACTERS, WHITE, RED, GOLD
 from assets import make_oleake_sprite, make_enemy_sprite, get_assets
-from enemy_design import BOSSES, PROFILES, ADVANCED, NOGARD_RIG_HEIGHT, NOGARD_HUMANOID_RIG_HEIGHT, standing_height
+from enemy_design import BOSSES, PROFILES, ADVANCED, NOGARD_RIG_HEIGHT, NOGARD_HUMANOID_RIG_HEIGHT, standing_height, archetype, VARIANTS
 from progression import hero_stats
 from item_art import item_symbol
 import forest_art
@@ -419,6 +419,7 @@ class Projectile:
     def update(self, dt, platforms):
         self.pos_x += self.vx * dt * 60
         self.pos_y += self.vy * dt * 60
+        self.vy += getattr(self,"gravity",0.) * dt * 60
         self.rect.centerx = round(self.pos_x)
         self.rect.centery = round(self.pos_y)
         self.life -= dt
@@ -1263,8 +1264,9 @@ class Enemy:
     """IA reativa com escalonamento de dificuldade, knockback, arqueiros e chefe de 2 fases."""
     def __init__(self, kind, x, y, patrol_left, patrol_right, diff=None,boss_spec=None):
         self.kind = kind
+        self.archetype = archetype(kind)
         self.visual_height=standing_height(kind,x,patrol_left)
-        self.stature=self.visual_height/NOGARD_RIG_HEIGHT[kind] if self.visual_height is not None else 1.
+        self.stature=self.visual_height/NOGARD_RIG_HEIGHT[self.archetype] if self.visual_height is not None else 1.
         self.veteran=False
         self.phenotype=(int(x)//37+int(patrol_left)//113)%4
         self.patrol_left = patrol_left
@@ -1327,7 +1329,7 @@ class Enemy:
 
     def _update_advanced(self, dt, player, projectiles, sounds, dist, dy, direction):
         """Ataques anunciados, direção travada e recuperação vulnerável."""
-        kind = self.kind
+        kind = self.archetype
         phase2 = kind == "nogard_boss" and self.boss_phase>=2
         phase3 = kind == "nogard_boss" and self.boss_phase==3
         self.ai_timer = max(0.0,self.ai_timer-dt)
@@ -1390,12 +1392,12 @@ class Enemy:
             return
 
         if dy < (100 if kind=="nogard_boss" else 78):
-            if kind in ("nogard_lancer","nogard_boarder") and dist < 120:
-                self._prepare("thrust",direction,.42 if kind=="nogard_boarder" else .50)
+            if kind in ("nogard_lancer","nogard_boarder") and dist < (150 if self.kind=="nogard_halberdier" else 120):
+                self._prepare("thrust",direction,.72 if self.kind=="nogard_halberdier" else .42 if kind=="nogard_boarder" else .50)
                 return
             if kind == "nogard_heavy" and dist < 125:
                 self.facing = direction
-                self._set_state("guard",.55)
+                self._set_state("guard",.92 if self.kind=="nogard_shieldbearer" else .55)
                 return
             if kind == "nogard_cavalry" and dist < 350:
                 self._prepare("charge",direction,.68)
@@ -1441,25 +1443,30 @@ class Enemy:
         dist = abs(dx)
         dir_to_player = 1 if dx >= 0 else -1
 
-        if self.kind in ADVANCED:
+        if self.archetype in ADVANCED:
             self._update_advanced(dt, player, projectiles, sounds, dist, dy, dir_to_player)
-        elif self.kind in ("nogard_archer","nogard_mariner"):
+        elif self.archetype in ("nogard_archer","nogard_mariner"):
             self.shoot_cd = max(0.0,self.shoot_cd-dt)
             self.ai_timer -= dt
             if self.ai_state == "windup":
                 if self.ai_timer <= 0:
                     self._set_state("attack",.25)
                     self.visual_attack_t = .25
-                    self.shoot_cd = (1.2 if self.kind=="nogard_mariner" else 1.55)*self.windup_mult
-                    projectiles.append(Projectile(self.rect.centerx+self.facing*16,self.rect.centery-8,self.facing*7.8,0,self.dmg,False,(242,198,72),1.6,5))
+                    marksman=self.kind=="nogard_marksman"
+                    slinger=self.kind=="nogard_slinger"
+                    self.shoot_cd = (2.1 if marksman else 1.85 if slinger else 1.2 if self.kind=="nogard_mariner" else 1.55)*self.windup_mult
+                    shot=Projectile(self.rect.centerx+self.facing*16,self.rect.centery-8,self.facing*(10.8 if marksman else 6.4 if slinger else 7.8),-5.6 if slinger else 0,self.dmg,False,(174,157,135) if slinger else (242,198,72),1.8 if marksman else 1.6,7 if slinger else 5)
+                    if slinger:shot.gravity=.23
+                    if marksman:shot.visual_style="arrow"
+                    projectiles.append(shot)
                     sounds.play("dart")
             elif self.ai_state == "attack":
                 if self.ai_timer <= 0:self._set_state("recover",.35)
             elif self.ai_state == "recover":
                 if self.ai_timer <= 0:self._set_state("patrol")
-            elif dist < 480 and dy < 100 and self.shoot_cd <= 0:
+            elif dist < (650 if self.kind=="nogard_marksman" else 480) and dy < (165 if self.kind=="nogard_slinger" else 100) and self.shoot_cd <= 0:
                 self.facing = dir_to_player
-                self._set_state("windup",.50*self.windup_mult)
+                self._set_state("windup",(.76 if self.kind=="nogard_marksman" else .68 if self.kind=="nogard_slinger" else .50)*self.windup_mult)
             else:
                 self.facing = dir_to_player if dist < 520 else self.facing
                 self.pos_x += self.facing*self.speed*.6*dt*60
@@ -1471,12 +1478,12 @@ class Enemy:
                 self.pos_x += self.facing * self.speed * dt * 60
                 if dist < 270 and dy < 110:
                     self.facing = dir_to_player
-                    if self.kind == "nogard_guard":
+                    if self.archetype == "nogard_guard":
                         self.ai_state = "guard"
                         self.ai_timer = 0.85 * self.windup_mult
                     else:
                         self.ai_state = "windup"
-                        self.ai_timer = 0.44 * self.windup_mult
+                        self.ai_timer = (.30 if self.kind=="wolf_runner" else .70 if self.kind=="scorpion_armored" else .35 if self.kind=="nogard_skirmisher" else .44) * self.windup_mult
             elif self.ai_state == "guard":
                 self.facing = dir_to_player
                 if dist < 95:
@@ -1488,12 +1495,12 @@ class Enemy:
                 self.facing = dir_to_player
                 if self.ai_timer <= 0:
                     self.ai_state = "attack"
-                    self.ai_timer = 0.42
+                    self.ai_timer = .32 if self.kind=="nogard_skirmisher" else .42
             elif self.ai_state == "attack":
                 self.pos_x += self.facing * (self.speed * 2.2) * dt * 60
                 if self.ai_timer <= 0:
                     self.ai_state = "retreat"
-                    self.ai_timer = 0.55
+                    self.ai_timer = .85 if self.kind in ("wolf_runner","nogard_skirmisher","scorpion_armored") else .55
             elif self.ai_state == "retreat":
                 self.pos_x -= self.facing * (self.speed * 1.1) * dt * 60
                 if self.ai_timer <= 0:
@@ -1505,7 +1512,7 @@ class Enemy:
         if self.rect.left <= self.patrol_left:
             self.rect.left = self.patrol_left
             self.pos_x = float(self.rect.x)
-            if (self.kind in ADVANCED or self.kind in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
+            if (self.archetype in ADVANCED or self.archetype in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
                 if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
             else:
                 self.facing = 1
@@ -1513,7 +1520,7 @@ class Enemy:
         elif self.rect.right >= self.patrol_right:
             self.rect.right = self.patrol_right
             self.pos_x = float(self.rect.x)
-            if (self.kind in ADVANCED or self.kind in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
+            if (self.archetype in ADVANCED or self.archetype in ("nogard_archer","nogard_mariner")) and self.ai_state in ("windup","attack","recover"):
                 if self.ai_state == "attack" and self.attack_pattern == "charge":self._set_state("recover",.83)
             else:
                 self.facing = -1
@@ -1527,20 +1534,20 @@ class Enemy:
             # A trajetória é em pixels do rig; a largura renderizada
             # dos Nogards é escalada pela estatura, não pela hitbox.
             scale=self.stature*.85 if self.visual_height is not None else 1.
-            self.gait_phase=advance_phase(self.kind,gait_state,self.gait_phase,dx,self.facing,self.gait_facing,scale)
+            self.gait_phase=advance_phase(self.archetype,gait_state,self.gait_phase,dx,self.facing,self.gait_facing,scale)
             self.gait_facing=self.facing
 
     @property
     def deals_contact_damage(self):
-        return self.ai_state == "attack" and self.kind not in ("nogard_archer","nogard_mariner") and self.attack_pattern not in ("volley","shockwave","crossfire")
+        return self.ai_state == "attack" and self.archetype not in ("nogard_archer","nogard_mariner") and self.attack_pattern not in ("volley","shockwave","crossfire")
 
     @property
     def attack_rect(self):
         if not self.deals_contact_damage:
             return None
-        if self.kind not in ADVANCED:
+        if self.archetype not in ADVANCED:
             return self.rect
-        reach = {"thrust":68,"smash":64,"charge":24,"sweep":66}.get(self.attack_pattern,0)
+        reach = {"thrust":102 if self.kind=="nogard_halberdier" else 68,"smash":64,"charge":24,"sweep":66}.get(self.attack_pattern,0)
         if self.attack_pattern == "charge":
             r = self.rect.copy()
             r.width += reach
@@ -1554,19 +1561,21 @@ class Enemy:
         hitbox = self.attack_rect
         if hitbox is None or not hitbox.colliderect(player.rect):
             return False
-        if self.kind in ADVANCED:
+        if self.archetype in ADVANCED:
             if self.attack_claimed:return False
             self.attack_claimed = True
         return True
 
     def take_damage(self, dmg, knock_dir=0, knock_strength=4.5, break_guard=False):
         front = not knock_dir or knock_dir*self.facing < 0
-        if not break_guard and self.ai_state == "guard" and front and self.kind in ("nogard_guard","nogard_heavy"):
-            dmg = max(4,int(dmg*(.35 if self.kind=="nogard_heavy" else .45)))
+        if not break_guard and self.ai_state == "guard" and front and self.archetype in ("nogard_guard","nogard_heavy"):
+            dmg = max(4,int(dmg*(.23 if self.kind=="nogard_shieldbearer" else .35 if self.archetype=="nogard_heavy" else .45)))
+        elif self.kind=="scorpion_armored" and front and self.ai_state=="windup" and not break_guard:
+            dmg=max(4,int(dmg*.55))
         self.hp = max(0,self.hp-dmg)
         self.hit_flash = .14
         if self.kind != "nogard_boss":
-            resistance = .35 if self.kind=="nogard_heavy" and self.ai_state!="recover" else .55 if self.kind=="nogard_cavalry" and self.ai_state=="attack" else 1.0
+            resistance = .35 if self.archetype=="nogard_heavy" and self.ai_state!="recover" else .55 if self.kind=="nogard_cavalry" and self.ai_state=="attack" else 1.0
             self.knockback_vx = knock_dir*knock_strength*resistance
         return self.hp <= 0
 
@@ -1574,14 +1583,14 @@ class Enemy:
         """Mantém a referência de altura corporal com uma cabeça humana menor."""
         from character_art import humanoid_nogard_face
         if self.visual_height is not None and humanoid_nogard_face(self.phenotype,boss_stage):
-            return self.visual_height/NOGARD_HUMANOID_RIG_HEIGHT[self.kind]
+            return self.visual_height/NOGARD_HUMANOID_RIG_HEIGHT[self.archetype]
         return self.stature
 
     def draw(self, surf, cam_x, cam_y=0):
         visual_state = "attack" if self.visual_attack_t > 0 else self.ai_state
         if self.kind == "nogard_boss" and self.ai_state in ("windup","attack"):
             visual_state = self.ai_state+"_"+("sweep" if self.attack_pattern=="shockwave" else "volley" if self.attack_pattern=="crossfire" else self.attack_pattern)
-        elif self.ai_state == "recover" and self.kind not in ADVANCED:
+        elif self.ai_state == "recover" and self.archetype not in ADVANCED:
             visual_state = "retreat"
         visual_time = .25 - self.visual_attack_t if self.visual_attack_t > 0 else self.state_t
         if visual_state=="guard" and self.gait_moving and self.visual_height is not None:
@@ -1589,7 +1598,7 @@ class Enemy:
         if visual_state in ("patrol","chase","retreat") and not self.gait_moving:
             visual_state = "idle"
         boss_stage = next((stage for stage,spec in BOSSES.items() if spec == self.boss_spec),None) if self.boss_spec else None
-        visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer","camouflage_guard":"nogard_scout"}.get(self.kind,self.kind)
+        visual_kind={"nogard_boarder":"nogard_lancer","nogard_mariner":"nogard_archer","camouflage_guard":"nogard_scout"}.get(self.archetype,self.archetype)
         if visual_state in GAIT_STATES:
             visual_time = get_assets().gait_time(visual_kind,visual_state,self.gait_phase,"enemy")
         spr = (get_assets().boss(boss_stage,self.facing,visual_state,visual_time,self.phenotype) if boss_stage
@@ -1618,14 +1627,19 @@ class Enemy:
             cx=self.rect.centerx-round(cam_x); cy=visual_top-round(cam_y)+25
             pygame.draw.line(surf,(54,45,38),(cx-13,cy-6),(cx+13,cy+3),5)
             pygame.draw.line(surf,(87,201,181) if self.kind=="nogard_boarder" else (223,179,88),(cx-13,cy-6),(cx+13,cy+3),3)
+        if self.kind in VARIANTS:
+            # Faixa no equipamento/carapaça, sem modificar o rig nem a silhueta.
+            cx=self.rect.centerx-round(cam_x);cy=visual_top-round(cam_y)+(29 if self.visual_height else 15)
+            pygame.draw.line(surf,(50,45,38),(cx-10,cy-4),(cx+10,cy+2),5)
+            pygame.draw.line(surf,VARIANTS[self.kind][1],(cx-10,cy-4),(cx+10,cy+2),3)
         if self.elite or self.veteran:
             cx=self.rect.centerx-round(cam_x);cy=visual_top-round(cam_y)+23
             pygame.draw.polygon(surf,(229,190,100),[(cx,cy-5),(cx+5,cy),(cx,cy+5),(cx-5,cy)])
         if self.ai_state == "windup":
             cx = self.rect.centerx-int(round(cam_x))
             pygame.draw.circle(surf,GOLD,(cx,visual_top-16-round(cam_y)),6)
-            if self.kind in ADVANCED:
-                distance = {"thrust":68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210,"crossfire":210}.get(self.attack_pattern,50)
+            if self.archetype in ADVANCED:
+                distance = {"thrust":102 if self.kind=="nogard_halberdier" else 68,"smash":64,"sweep":66,"charge":190,"volley":120,"shockwave":210,"crossfire":210}.get(self.attack_pattern,50)
                 tip = cx+self.attack_facing*distance
                 y = self.rect.bottom-5-round(cam_y)
                 pygame.draw.line(surf,(211,157,73),(cx,y),(tip,y),2)

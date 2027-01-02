@@ -1701,6 +1701,12 @@ class Game:
                 elif ev.button == 2:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
+    def observe_enemy_defeat(self,en):
+        self.observe_quest(f"defeat:{en.kind}")
+        base=getattr(en,"archetype",en.kind)
+        if base!=en.kind:
+            self.observe_quest(f"defeat:{base}")
+
     def record_training_kill(self,en):
         if not getattr(self,"training_full",False) or self.room_return is not None:return
         key=getattr(en,"xp_key",None)
@@ -2061,7 +2067,7 @@ class Game:
                             self.player.score += en.pts
                             self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                             self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
-                            self.observe_quest(f"defeat:{en.kind}")
+                            self.observe_enemy_defeat(en)
                             self.sounds.play("kill")
                             self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 14)
                             self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
@@ -2103,7 +2109,7 @@ class Game:
                     self.player.score += en.pts
                     self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                     self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
-                    self.observe_quest(f"defeat:{en.kind}")
+                    self.observe_enemy_defeat(en)
                     self.sounds.play("kill")
                     self.spawn_burst(en.rect.centerx, en.rect.centery, RED, 16)
                     self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 22, f"+{en.pts}", GOLD, 0.85))
