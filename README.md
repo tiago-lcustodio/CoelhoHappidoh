@@ -1,5 +1,13 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.93.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.94.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.94.0 — Epílogo ilustrado e terminal de homologação
+
+- Quatro pinturas originais para o epílogo da fase 30 (cidadela, estreito, retorno e novas jornadas), com créditos, retratos do grupo e participação condicional das protagonistas secretas.
+- Trilha de epílogo exclusiva em 16 compassos, com flauta, harpa, violoncelo, cordas e trompa nos três stems já utilizados pelo mixer. Avanço, retorno, salto e reapresentação pelo resumo; epílogo pendente retorna ao carregar o save.
+- Ctrl + Alt + T no mapa abre terminal local. `Unlock All Places` disponibiliza destinos principais, localidades e expedições; `Unlock All Heroes` disponibiliza todos os protagonistas. Sem execução de código, conclusão fictícia ou recompensas automáticas.
+- Flags independentes persistidas, validação de saves com ou sem os novos campos; recrutamentos narrativos não são registrados apenas pelo comando. Mapa indica modo de teste; a campanha normal continua intacta.
+- Testes de integração do encerramento, atalhos, restauração e áudio adicionados. Próxima etapa: homologação completa rumo à 1.0.
 
 ## v0.93.0 — Bestiário, expedições e desafio final
 

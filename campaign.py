@@ -78,6 +78,7 @@ class Campaign:
             raise ValueError("Grafo deve ser alcançável desde o início e ter final sem saída")
         self.seed = random.SystemRandom().getrandbits(64) if seed is None else int(seed)
         self.records = {}
+        self.testing_all_places = False
         self.control_scheme="modern"
         self.legacy_stages = set()
         self.classic_stages = set()
@@ -105,7 +106,7 @@ class Campaign:
 
     def available(self, key):
         if key not in self.nodes:return False
-        if key == self.start or key in self.records:return True
+        if self.testing_all_places or key == self.start or key in self.records:return True
         preds=self.incoming[key]
         return bool(preds) and (all(p in self.records for p in preds) if self.nodes[key].requires_all
                                 else any(p in self.records for p in preds))

@@ -31,7 +31,8 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
     return {
         "schema": SCHEMA, "legacy_stages": sorted(campaign.legacy_stages), "classic_stages":sorted(campaign.classic_stages), "seed": campaign.seed, "focus": campaign.focus,
         "records": dict(campaign.records), "hero": hero,
-        "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
+        "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story._party)},
+        "testing":{"all_places":campaign.testing_all_places,"all_heroes":campaign.story.testing_all_heroes},
         "progress": {"xp_curve":XP_CURVE,"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
@@ -82,6 +83,10 @@ def restore(data):
     if not isinstance(data,dict) or type(data.get("schema")) is not int or data["schema"] not in (1,2,3,4,5,6,SCHEMA):
         raise ValueError("Versão de salvamento incompatível.")
     c=Campaign(seed=integer(data["seed"],2**64-1))
+    testing=exact_keys(data.get("testing",{"all_places":False,"all_heroes":False}),("all_places","all_heroes"))
+    if any(type(v) is not bool for v in testing.values()):raise ValueError("Modo de teste inválido.")
+    c.testing_all_places=testing["all_places"]
+    c.story.testing_all_heroes=testing["all_heroes"]
     records=data["records"]
     if not isinstance(records,dict) or not set(records)<=set(c.nodes):
         raise ValueError("Fases inválidas.")
@@ -102,7 +107,7 @@ def restore(data):
         raise ValueError("Grupo inconsistente.")
     if [h for h in stored if h in ("happidoh","forty","form")]!=party:raise ValueError("Ordem do grupo inconsistente.")
     party=stored
-    if data["hero"] not in party:raise ValueError("Herói inválido.")
+    if data["hero"] not in (CHARACTERS if c.story.testing_all_heroes else party):raise ValueError("Herói inválido.")
     c.story._seen=seen;c.story._party=party
     def hero_keys(value,default):
         from constants import CHAR_ORDER

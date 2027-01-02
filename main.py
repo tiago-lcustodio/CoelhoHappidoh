@@ -33,6 +33,8 @@ import caverns
 import underworld
 import hero_gear
 from journey_view import JourneyView
+from epilogue import EpilogueView
+from test_console import TestConsole
 from performance import Performance
 from npc_art import npc_sprite,world_size
 import npc_cast
@@ -83,6 +85,8 @@ class Game:
         self.inventory_view = InventoryView()
         self.journal_view = JournalView()
         self.journey_view = JourneyView()
+        self.epilogue_view = EpilogueView()
+        self.test_console = TestConsole()
         self.journal_return = 'MAP'
         self.journal_focus = 1
         self.journal_discoveries = False
@@ -182,7 +186,21 @@ class Game:
                 self.stage_idx=next(i for i,stage in enumerate(STAGE_INFO) if stage["id"]==self.campaign.nodes[key].stage_id)
                 self.open_dialogue(scene,"MAP")
                 return
-        self.state="SUMMARY" if self.campaign.finished and not self.campaign.journey.acknowledged else "MAP"
+        if self.campaign.finished and not self.campaign.journey.acknowledged:self.open_epilogue()
+        else:self.state="MAP"
+
+    def open_epilogue(self):
+        if not self.campaign.finished:return
+        self.epilogue_view.reset(self.campaign)
+        prepare=getattr(self.sounds,"prepare_music",None)
+        if prepare:
+            self.epilogue_view.draw(self.screen,0.)
+            pygame.display.flip()
+            prepare("epilogue")
+        self.state="EPILOGUE"
+
+    def advance_epilogue(self):
+        if self.epilogue_view.advance():self.state="SUMMARY"
 
     def close_summary(self):
         if self.campaign.finished:
@@ -491,7 +509,8 @@ class Game:
             if not scene.id.startswith("group:"):
                 self.campaign.story.finish(scene)
                 self.campaign.progress.catch_up(self.campaign.story.party)
-        self.state = "SUMMARY" if scene.id == "finale" and self.campaign.finished else self.dialogue_return
+        if scene.id == "finale" and self.campaign.finished:self.open_epilogue()
+        else:self.state=self.dialogue_return
         self.dialogue = None
         self.dialogue_original=None
         self.dialogue_closed=False
@@ -968,6 +987,7 @@ class Game:
         self.settlement_reward_notice=""
         if site.secret:
             inv=self.campaign.inventory
+            if self.campaign.testing_all_places:inv.mark(site.anchor,f"site:{site.id}:discover")
             coins=90+site.anchor*4
             if inv.collect(site.anchor,f"site:{site.id}:reward:coin","coin",coins):
                 inv.collect(site.anchor,f"site:{site.id}:reward:relic","relic",2)
@@ -1339,7 +1359,32 @@ class Game:
                 if self.state not in ("TITLE","CONFIRM_NEW") or self.has_saved:self.save_campaign()
                 pygame.quit()
                 sys.exit()
+            if self.state=="TEST_CONSOLE":
+                if ev.type==pygame.KEYDOWN:
+                    if ev.key==pygame.K_ESCAPE or (ev.key==pygame.K_t and ev.mod & pygame.KMOD_CTRL and ev.mod & pygame.KMOD_ALT):
+                        self.state="MAP"
+                        pygame.key.stop_text_input()
+                    elif ev.key in (pygame.K_RETURN,pygame.K_KP_ENTER):
+                        if self.test_console.submit(self.campaign):self.save_campaign()
+                    elif ev.key==pygame.K_BACKSPACE:self.test_console.backspace()
+                elif ev.type==pygame.TEXTINPUT:self.test_console.insert(ev.text)
+                continue
+            if self.state=="EPILOGUE":
+                if ev.type==pygame.KEYDOWN:
+                    if ev.key in (pygame.K_RETURN,pygame.K_KP_ENTER,pygame.K_SPACE,pygame.K_RIGHT):self.advance_epilogue()
+                    elif ev.key==pygame.K_LEFT:self.epilogue_view.back()
+                    elif ev.key==pygame.K_ESCAPE:self.state="SUMMARY"
+                    elif ev.key==pygame.K_m:self.sounds.toggle_mute();self.save_campaign()
+                elif ev.type==pygame.MOUSEBUTTONDOWN and ev.button==1:
+                    if self.epilogue_view.next_rect.collidepoint(ev.pos):self.advance_epilogue()
+                    elif self.epilogue_view.back_rect.collidepoint(ev.pos):self.epilogue_view.back()
+                continue
             if ev.type == pygame.KEYDOWN:
+                if self.state=="MAP" and ev.key==pygame.K_t and ev.mod & pygame.KMOD_CTRL and ev.mod & pygame.KMOD_ALT:
+                    self.test_console.reset()
+                    self.state="TEST_CONSOLE"
+                    pygame.key.start_text_input()
+                    continue
                 if ev.key == pygame.K_m:
                     self.sounds.toggle_mute()
                     if self.state!="CONFIRM_NEW":self.save_campaign()
@@ -1401,7 +1446,8 @@ class Game:
                         self.save_campaign()
                         self.state = "TITLE"
                 elif self.state == "SUMMARY":
-                    if ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
+                    if ev.key==pygame.K_v and self.campaign.finished:self.open_epilogue()
+                    elif ev.key in (pygame.K_RETURN,pygame.K_ESCAPE,pygame.K_c,pygame.K_SPACE):
                         self.close_summary()
                 elif self.state=="DOCUMENT":
                     if ev.key in (pygame.K_RETURN,pygame.K_KP_ENTER):self.close_document()
@@ -2770,6 +2816,11 @@ class Game:
             elif self.state in ("MAP","REVISIT"):
                 self.map_view.draw(self.screen,self.campaign,self.site_focus,CHAR_ORDER[self.selected_char_idx])
                 if self.state=="REVISIT":self.draw_overlay("REVISITAR FASE","Escolha o ponto de partida","1 / ENTER • Início   |   2 • Acampamento central   |   ESC • Voltar")
+            elif self.state == "TEST_CONSOLE":
+                self.map_view.draw(self.screen,self.campaign,self.site_focus,CHAR_ORDER[self.selected_char_idx])
+                self.test_console.draw(self.screen,self.campaign,self.time_s)
+            elif self.state == "EPILOGUE":
+                self.epilogue_view.draw(self.screen,self.time_s)
             elif self.state == "SUMMARY":
                 self.journey_view.draw(self.screen,self.campaign,self.time_s)
             elif self.state == "DIALOGUE":

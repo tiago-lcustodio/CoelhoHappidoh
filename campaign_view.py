@@ -139,7 +139,8 @@ class CampaignView:
         self._text(screen,"O: Comércio",(803,48),self.small,GOLD)
         pygame.draw.rect(screen,(44,54,63),self.inventory_rect,border_radius=6)
         self._text(screen,"I: Inventário",(682,48),self.small,GOLD)
-        party = " • ".join(f"{CHARACTERS[hero]['name']} {campaign.progress.level(hero)}" for hero in campaign.story.party)
+        party = " • ".join(f"{CHARACTERS[h]['name']} {campaign.progress.level(h)}" for h in campaign.story.party)
+        if len(campaign.story.party)>3:party=f"{len(campaign.story.party)} heróis • {CHARACTERS[hero]['name'].split()[0]} {hero_level}"
         pygame.draw.rect(screen, (38, 55, 58), self.party_rect, border_radius=5)
         self._text(screen, "P: Grupo — " + party, (944, 48), self.small, (149, 213, 173))
         screen.blit(self.art, self.rect)
@@ -206,6 +207,8 @@ class CampaignView:
         x = 952
         self._text(screen, f"Exploradas: {len(campaign.completed)}/{len(campaign.nodes)}", (x, 99), self.small, GOLD)
         self._text(screen, f"Pontuação: {campaign.total_score}", (x, 121), self.small)
+        if campaign.testing_all_places or campaign.story.testing_all_heroes:
+            self._text(screen,"Modo de teste",(1131,99),self.small,(241,167,102))
         pygame.draw.line(screen, UI_BORDER, (x, 150), (1256, 150))
         if site_focus in SITE_BY_ID:
             site=SITE_BY_ID[site_focus]
@@ -215,7 +218,7 @@ class CampaignView:
                 y=self._wrap(screen,"NOVA LOCALIDADE DESCOBERTA!",x,y+4,304,self.small,GOLD)
             y=self._wrap(screen,"Expedição secreta • desafio opcional" if site.bonus else "Entreposto comercial" if site.market else "Vilarejo • local seguro",x,y+6,304,self.small,(186,204,216))
             y=self._wrap(screen,"Disponível • revisitar" if available and site.visited(campaign) else "Disponível" if available else f"Bloqueado • conclua a fase {site.anchor}",x,y+10,304,self.body,GOLD if available else (193,184,168))
-            y=self._wrap(screen,("Local secreto descoberto. " if site.secret else "")+site.description,x,y+10,304)
+            y=self._wrap(screen,("Local secreto liberado para teste. " if site.secret and campaign.testing_all_places and not campaign.inventory.claimed(site.anchor,f"site:{site.id}:discover") else "Local secreto descoberto. " if site.secret else "")+site.description,x,y+10,304)
             if not available:
                 self._wrap(screen,f"Avance até desbloquear a fase {site.anchor}.",x,y+12,304,self.small,GOLD)
             elif site.bonus:
