@@ -15,7 +15,7 @@ from audio import SoundManager
 from music_context import STAGE_TRACKS, BOSS_TRACKS, context as music_context
 from campaign import Campaign
 from savegame import SaveStore, snapshot, default_path
-from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP
+from progression import MAX_LEVEL, SCROLL_XP, TUNNEL_XP, CLEAR_XP, TRAINING_EVENT, training_target, training_xp
 import field_quests
 import expeditions
 from personal_quests import dialogue as personal_dialogue, finish_dialogue as finish_personal, install_token, BY_SECRET
@@ -210,6 +210,9 @@ class Game:
             self.attempt_base_score = self.total_score
             self.attempt_xp = 0
             self.attempt_coins = 0
+            self.training_kills={h:set() for h in CHAR_ORDER}
+            self.training_full=bool(not bonus and not getattr(self,"revisit_middle",False) and self.campaign.node_for_stage(stage_meta["id"]) in self.campaign.completed)
+            self.training_reward=0
             self.checkpoint_snapshot = None
             self.level = expeditions.build(expeditions.BY_ID[bonus],self.campaign.seed_for_stage(stage_meta["id"])) if bonus else build_level(stage_meta["id"], seed=self.campaign.seed_for_stage(stage_meta["id"]), legacy=stage_meta["id"] in self.campaign.legacy_stages, classic=stage_meta["id"] in self.campaign.classic_stages)
             self.respawn_pos = self.level["spawn"]
@@ -228,6 +231,9 @@ class Game:
             self.level = deepcopy(snapshot["level"])
             self.respawn_pos = snapshot["pos"]
             self.party_session=deepcopy(snapshot["party_session"])
+            self.training_kills=deepcopy(snapshot.get("training_kills",{h:set() for h in CHAR_ORDER}))
+            self.training_full=snapshot.get("training_full",False)
+            self.training_reward=0
             char_id=snapshot["hero"]
             self.selected_char_idx=CHAR_ORDER.index(char_id)
             self.party_session.effects.clear()
@@ -283,6 +289,9 @@ class Game:
         if not snapshot and self.level["checkpoint_active"] and not bonus:self.capture_checkpoint()
         if bonus:
             self.quest_notice=expeditions.BY_ID[bonus].brief;self.quest_notice_timer=7.
+        elif self.training_full and self.campaign.progress.training_available(char_id,stage_meta["id"]):
+            self.quest_notice=f"Treino de regresso • derrote {training_target(stage_meta['id'])} inimigos e conclua a fase"
+            self.quest_notice_timer=6.
         if not from_checkpoint:self.play_motif(char_id)
 
     def enter_map_node(self):
@@ -1150,6 +1159,8 @@ class Game:
             "scrolls": self.player.scrolls,
             "hero": self.player.char_id,
             "party_session": deepcopy(self.party_session),
+            "training_kills": deepcopy(getattr(self,"training_kills",{})),
+            "training_full":getattr(self,"training_full",False),
         }
 
     def activate_checkpoint(self):
@@ -1690,6 +1701,26 @@ class Game:
                 elif ev.button == 2:
                     self.player.try_secondary(self.projectiles, self.sounds)
 
+    def record_training_kill(self,en):
+        if not getattr(self,"training_full",False) or self.room_return is not None:return
+        key=getattr(en,"xp_key",None)
+        if key and en.kind!="nogard_boss":
+            kills=self.training_kills.setdefault(self.player.char_id,set())
+            before=len(kills);kills.add(key)
+            if before<training_target(self.level["stage_id"])<=len(kills) and self.campaign.progress.training_available(self.player.char_id,self.level["stage_id"]):
+                self.quest_notice="Treino de regresso • agora conclua a fase!"
+                self.quest_notice_timer=4.
+
+    def award_training(self):
+        stage=self.level["stage_id"];hero=self.player.char_id
+        progress=self.campaign.progress
+        if not getattr(self,"training_full",False) or not progress.training_available(hero,stage):return 0
+        if len(self.training_kills.get(hero,()))<training_target(stage):return 0
+        self.training_reward=self.award_xp(TRAINING_EVENT,training_xp(stage,progress.level(hero))).amount
+        if self.training_reward:
+            self.collect_resource("training:material","ore",1,self.player.rect.centerx,self.player.rect.top-65)
+        return self.training_reward
+
     def begin_stage_clear(self,alternate=False):
         if alternate or self.state != "PLAY" or self.room_return is not None:
             return
@@ -1705,6 +1736,7 @@ class Game:
         key = self.campaign.node_for_stage(STAGE_INFO[self.stage_idx]["id"])
         self.last_reward = self.campaign.complete(key, max(0, p.score - self.attempt_base_score) + 500)
         self.total_score = self.campaign.total_score
+        self.award_training()
         self.award_xp("clear", CLEAR_XP)
         self.credit_cooperation()
         self.mastery_rewards=mastery_awards(self.campaign)
@@ -2025,6 +2057,7 @@ class Game:
                         if pr.hits_left <= 0:
                             pr.life = 0
                         if dead:
+                            self.record_training_kill(en)
                             self.player.score += en.pts
                             self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                             self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
@@ -2066,6 +2099,7 @@ class Game:
                 self.spawn_burst(en.rect.centerx, en.rect.centery, GOLD, 10)
                 self.floating_texts.append(FloatingText(en.rect.centerx, en.rect.top - 10, f"-{actual_dmg}", WHITE, 0.55))
                 if dead:
+                    self.record_training_kill(en)
                     self.player.score += en.pts
                     self.award_xp(getattr(en, "xp_key", None), max(5, en.pts//10), en.rect.centerx, en.rect.top-44)
                     self.collect_resource(getattr(en, "xp_key", None), "coin", max(2,en.pts//38), en.rect.centerx, en.rect.top-65)
@@ -2196,8 +2230,8 @@ class Game:
                 inv=self.campaign.inventory
                 discoveries=hero_gear.owned(inv,cid)
                 if discoveries:
-                    self.screen.blit(self.f_sm.render(f"Achados de classe: {len(discoveries)}/6",True,GOLD),(card.x+18,card.y+348))
-                    for j,gear in enumerate(discoveries):
+                    self.screen.blit(self.f_sm.render(f"Achados de classe: {len(discoveries)}",True,GOLD),(card.x+18,card.y+348))
+                    for j,gear in enumerate(discoveries[:5]):
                         self.screen.blit(self.f_sm.render(gear.name,True,WHITE),(card.x+18,card.y+368+j*15))
                 else:
                     for j,basic in enumerate(("weapon","armor","charm","technique")):
@@ -2214,6 +2248,12 @@ class Game:
         if party_only:
             training=self.f_sm.render("Ao recrutar ou vencer uma fase, o treino aproxima os membros até três níveis do líder.",True,WHITE)
             self.screen.blit(training,training.get_rect(center=(WIDTH//2,660)))
+        else:
+            from stage_catalog import readiness
+            h=CHAR_ORDER[self.selected_char_idx];level=self.campaign.progress.level(h)
+            rec=st["recommended_level"];label=f"Recomendado: Nv. {rec} • {CHARACTERS[h]['name']} Nv. {level} • {readiness(st['id'],level)}"
+            prompt=self.f_sm.render(label,True,(237,164,107) if level<rec else (149,213,173))
+            self.screen.blit(prompt,prompt.get_rect(center=(WIDTH//2,126)))
 
     def draw_play(self):
         st = STAGE_INFO[self.stage_idx]
@@ -2722,13 +2762,13 @@ class Game:
                 self.draw_title()
                 self.draw_overlay("NOVA CAMPANHA?", "O progresso do espaço atual será substituído.", "ENTER confirmar • ESC cancelar")
             elif self.state in ("MAP","REVISIT"):
-                self.map_view.draw(self.screen, self.campaign,self.site_focus)
+                self.map_view.draw(self.screen,self.campaign,self.site_focus,CHAR_ORDER[self.selected_char_idx])
                 if self.state=="REVISIT":self.draw_overlay("REVISITAR FASE","Escolha o ponto de partida","1 / ENTER • Início   |   2 • Acampamento central   |   ESC • Voltar")
             elif self.state == "SUMMARY":
                 self.journey_view.draw(self.screen,self.campaign,self.time_s)
             elif self.state == "DIALOGUE":
                 if self.dialogue_return=="CAMP":self.draw_play()
-                else:self.map_view.draw(self.screen, self.campaign,self.site_focus)
+                else:self.map_view.draw(self.screen,self.campaign,self.site_focus,CHAR_ORDER[self.selected_char_idx])
                 self.dialogue_view.draw(self.screen, self.dialogue, self.dialogue_index, self.time_s,self.dialogue_choice())
             elif self.state in ("SETTLEMENT","SETTLEMENT_DIALOGUE"):
                 self.settlement_view.draw(self.screen,self.street,CHAR_ORDER[self.selected_char_idx],self.campaign,self.time_s)
@@ -2787,6 +2827,9 @@ class Game:
                     f"+{self.last_reward} pontos • +{self.attempt_xp} XP do grupo • +{self.attempt_coins} moedas",
                     "ENTER para continuar" if self.campaign.story.clear_scene(st["id"]) else "ENTER para voltar ao mapa"
                 )
+                if getattr(self,"training_reward",0):
+                    txt=self.f_sm.render(f"Treino de regresso: +{self.training_reward} XP (incluídos acima)",True,GOLD)
+                    self.screen.blit(txt,txt.get_rect(center=(WIDTH//2,402)))
                 if self.mastery_rewards:
                     amount=sum(n for _,n in self.mastery_rewards)
                     txt=self.f_sm.render(f"Marcos de domínio alcançados • +{amount} moedas (incluídas acima) • J / TAB",True,GOLD)

@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.91.0** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.92.0** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -163,7 +163,11 @@ A partir das regiões intermediárias aparecem espinhos, fogo, lava, plataformas
 
 ## Progressão e equipamentos
 
-Cada protagonista possui experiência individual e pode avançar até o nível 20. Combate, exploração, registros, missões e conclusões concedem XP. Os companheiros em reserva recebem um ajuste de nível de acompanhamento, evitando que fiquem excessivamente atrás dos heróis mais utilizados.
+Cada protagonista possui experiência individual e pode avançar até o nível 20 (26.750 XP cumulativos na curva atual). O mapa e a seleção de herói informam o nível recomendado da fase; é uma referência de preparação, não uma exigência para entrar. Saves anteriores mantêm seu nível e o progresso proporcional da barra. Combate, exploração, registros, missões e conclusões concedem XP. Os companheiros em reserva recebem um ajuste de nível de acompanhamento, evitando que fiquem excessivamente atrás dos heróis mais utilizados.
+
+**Atributos naturais:** vigor (vida), força (guarda e dano de Forty), destreza (esquiva e dano de Happidoh, Néria e Liana), foco (regeneração e dano de Form) e resistência (stamina e defesa). São desenvolvidos automaticamente conforme a classe e o nível; velocidade de movimento, salto e cadência básicos não mudam. O inventário mostra os atributos e a previsão de ganho do próximo nível.
+
+**Treino de regresso:** revisite uma fase já concluída pelo mesmo herói do início, derrote a quantidade indicada de inimigos distintos e chegue à saída principal. O treino concede XP adicional uma vez por herói e fase, e um minério uma vez por fase para o grupo. Revisitas a partir do acampamento continuam disponíveis para exploração, mas não contam como treino completo. Recompensas únicas não são duplicadas.
 
 O ouro, os consumíveis e os materiais são compartilhados pelo grupo. Equipamentos e aprimoramentos pertencem a cada herói.
 

@@ -1270,6 +1270,7 @@ class Enemy:
         self.patrol_left = patrol_left
         self.patrol_right = patrol_right
         diff = diff or {"hp": 1.0, "spd": 1.0, "dmg": 1.0, "windup": 1.0}
+        self.level=diff.get("level",1)
         self.boss_spec = boss_spec
         self.boss_name = boss_spec.name if boss_spec else "Comandante de Nogard"
         self.windup_mult = diff["windup"] * (boss_spec.windup if boss_spec else 1)

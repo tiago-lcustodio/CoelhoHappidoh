@@ -197,7 +197,11 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False,reser
     button(PREV_HERO,"<");button(NEXT_HERO,">")
     portrait=make_portrait(hero,58);screen.blit(portrait,(80,101))
     t(CHARACTERS[hero]["name"],148,105,head,GOLD,260);t(f"Nível {c.progress.level(hero)} • {CHARACTERS[hero]['role']}",148,136,width=260)
+    from progression import attributes,ATTRIBUTE_LABELS,ATTRIBUTE_NAMES,BUILD,next_gains
+    level=c.progress.level(hero)
     t("Equipado",34,180,head,GOLD)
+    values=attributes(hero,level)
+    t("  •  ".join(f"{k} {v}" for k,v in zip(ATTRIBUTE_LABELS,values.values())),34,207,color=MUTED,width=410)
     style=inv.loadout(hero).get("primary_style",CHARACTERS[hero].get("primary_style"))
     sprite=doll(hero,style)
     pygame.draw.ellipse(screen,(39,44,48),(171,434,141,26))
@@ -215,9 +219,12 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False,reser
         x=34+(i%2)*205;y=503+(i//2)*21
         screen.blit(item_symbol("charm",18),(x,y));t(hero_gear.GROUP_LABELS[hero_gear.group_of(g)]+": "+g.name,x+22,y,width=179)
     if not passives:t("Nenhum acessório",34,508,color=MUTED)
-    for i,(slot,stat,label) in enumerate((("primary","attack_dmg","Reforço F"),("secondary","secondary_mult","Reforço sec."))):
-        k=inv.equipped_for(hero,stat)
-        if k and active_style(inv,hero,slot)!="base":t(f"Reserva: {article_for(hero,k).name}",34,590+i*21,color=MUTED,width=410)
+    gains=next_gains(hero,level)
+    if gains:
+        xp,target=c.progress.bar(hero)
+        t(f"Próximo nível: {target-xp} XP  •  Dano por {ATTRIBUTE_LABELS[ATTRIBUTE_NAMES.index(BUILD[hero][2])]}",34,589,color=GOLD,width=410)
+        t(f"Vida +{gains['hp']:g}  •  Ataque +{gains['attack_dmg']:g}  •  Stamina +{gains['stamina']:g}",34,611,color=MUTED,width=410)
+    else:t("Nível máximo",34,602,color=GOLD,width=410)
 
     button(EQUIPMENT_TAB,"Equipamento",not chest and not skills and not reserve);button(RESERVE_TAB,"Reserva",reserve);button(SKILLS_TAB,"Técnicas",skills);button(CHEST_TAB,"Baú geral",chest)
     if skills:

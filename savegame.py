@@ -11,7 +11,7 @@ import tempfile
 from campaign import Campaign
 from constants import CHARACTERS, FPS
 from inventory import CONSUMABLES, EQUIPMENT, TRADE_GOODS, CATALOG
-from progression import THRESHOLDS
+from progression import THRESHOLDS,LEGACY_THRESHOLDS,XP_CURVE,legacy_xp_to_current
 from quests import QUESTS
 from enemy_design import PROFILES
 
@@ -32,7 +32,7 @@ def snapshot(campaign, hero, low_effects=False, muted=False):
         "schema": SCHEMA, "legacy_stages": sorted(campaign.legacy_stages), "classic_stages":sorted(campaign.classic_stages), "seed": campaign.seed, "focus": campaign.focus,
         "records": dict(campaign.records), "hero": hero,
         "story": {"seen":sorted(campaign.story.seen),"party":list(campaign.story.party)},
-        "progress": {"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
+        "progress": {"xp_curve":XP_CURVE,"xp":dict(p._xp),"claimed":{h:sorted(p._claimed[h]) for h in CHARACTERS}},
         "inventory": {"coins":i.coins,"scrolls":i.scrolls,"supplies":dict(i.supplies),"goods":dict(i.goods),
                       "equipment":{h:sorted(i.equipment[h]) for h in CHARACTERS},
                       "active":i.active,"acquired":{h:sorted(i.owned_catalog(h)) for h in CHARACTERS},
@@ -110,7 +110,10 @@ def restore(data):
             return {**value,**{h:default() for h in CHARACTERS if h not in value}}
         return exact_keys(value,CHARACTERS)
     p=data["progress"]
-    c.progress._xp={h:integer(v,THRESHOLDS[-1]) for h,v in hero_keys(p["xp"],lambda:0).items()}
+    curve=p.get("xp_curve",1)
+    if type(curve) is not int or curve not in (1,XP_CURVE):raise ValueError("Curva de XP inválida.")
+    raw={h:integer(v,(LEGACY_THRESHOLDS if curve==1 else THRESHOLDS)[-1]) for h,v in hero_keys(p["xp"],lambda:0).items()}
+    c.progress._xp={h:legacy_xp_to_current(v) if curve==1 else v for h,v in raw.items()}
     c.progress._claimed={h:claims(v) for h,v in hero_keys(p["claimed"],list).items()}
     i=data["inventory"]; inv=c.inventory
     inv.coins=integer(i["coins"]);inv.scrolls=integer(i["scrolls"])

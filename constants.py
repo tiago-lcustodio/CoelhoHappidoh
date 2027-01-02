@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Constantes globais e fichas dos três heróis oleakes (v7)."""
 
-VERSION = "0.91.0"
+VERSION = "0.92.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -125,7 +125,7 @@ CHARACTERS["liana"] = dict(CHARACTERS["happidoh"], name="Liana Meywood", role="R
     secondary_name="Leque de flechas", secondary_style="volley", secondary_cost=32,
     secondary_range=0, secondary_cd=1.2, secondary_mult=1.0, defense=.12, stamina=118)
 
-from stage_catalog import STAGES, difficulty
+from stage_catalog import STAGES, difficulty, recommended_level
 
 STAGE_INFO = [dict(id=s.id,name=s.name,subtitle=s.subtitle,theme=s.theme,
-                   diff=difficulty(s.id)) for s in STAGES]
+                   diff=difficulty(s.id),recommended_level=recommended_level(s.id)) for s in STAGES]

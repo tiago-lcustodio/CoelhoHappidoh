@@ -22,7 +22,7 @@ class Ui060(unittest.TestCase):
         self.assertEqual(inv.stat_bonuses("happidoh")["hp"],12)
         inv.mark(7,"gear:h_boots")
         self.assertTrue(equip(inv,"happidoh",("passive","h_boots","")))
-        self.assertNotIn("speed",inv.stat_bonuses("happidoh"))
+        self.assertAlmostEqual(inv.stat_bonuses("happidoh")["speed"],-.10)  # armadura equipada, botas retiradas
         loaded=restore(snapshot(c,"happidoh"))[0].inventory
         self.assertEqual(loaded.owned_catalog("happidoh"),{"armor","armor_coastal"})
         self.assertEqual(loaded.equipped_for("happidoh","hp"),"armor")

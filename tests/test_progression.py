@@ -36,6 +36,7 @@ class ProgressionTests(unittest.TestCase):
             self.assertIsNot(first, base)
             for key in ("hp", "attack_dmg", "stamina"):
                 self.assertGreater(tenth[key], base[key])
-            for key in ("speed", "jump", "max_jumps", "defense", "secondary_cost"):
+            for key in ("speed", "jump", "max_jumps", "secondary_cost"):
                 self.assertEqual(tenth[key], base[key])
+            self.assertGreater(tenth["defense"],base["defense"])
             self.assertEqual(hero_stats(hero, 1), first)
