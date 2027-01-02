@@ -9,7 +9,7 @@ from unittest.mock import patch
 import unittest
 import pygame
 from constants import CHAR_ORDER
-from hero_gear import GEAR,owned
+from hero_gear import GEAR,FIELD_GEAR,owned
 from levels import build_level
 from entities import Player
 from exploration import position
@@ -27,7 +27,7 @@ class HeroGearTests(unittest.TestCase):
         for seed in range(12):
             for sid in range(1,31):
                 level=build_level(sid,seed)
-                self.assertEqual([c.gear for c in level["gear_caches"]],[g for g in GEAR if g.stage==sid])
+                self.assertEqual([c.gear for c in level["gear_caches"]],[g for g in FIELD_GEAR if g.stage==sid])
                 for cache in level["gear_caches"]:
                     body=pygame.Rect(cache.x-20,cache.feet-80,40,80)
                     self.assertFalse(any(body.colliderect(r) for r in level["platforms"]))

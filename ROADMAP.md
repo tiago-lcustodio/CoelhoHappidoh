@@ -7,6 +7,17 @@ A campanha inicia no ano 786; o mapa de referência do ano 788 exige conferênci
 das fronteiras e dos acontecimentos. Consultar a Virtude Wikia para NPCs,
 cronologia e eventos canônicos antes de introduzir detalhes de lore.
 
+## Último ciclo de RPG e dificuldade antes da 1.0 (2027)
+
+| Entrega | Escopo | Estado |
+| --- | --- | --- |
+| 0.91.0 | 10 novas técnicas secundárias, 8 equipamentos exclusivos das secretas, espaços de equipamento, armaduras com tradeoffs e arsenal selecionável | Implementado; homologação visual pendente |
+| 0.92.0 | Atributos básicos de classe, crescimento por nível, referência de nível por fase, simulação de combate e progressão/revisita recompensadora. Evitar grind obrigatório por bloqueio artificial; avaliar níveis 1–20 vs. 30 fases. | Planejado |
+| 0.93.0 | Aumentar em aproximadamente 50% a variedade de perfis de inimigos (medida contra o catálogo atual), respeitando lore; ampliar contrastes nos obstáculos e expedições opcionais; elevar ligeiramente a dificuldade das fases 26–30; validar chefes e testes de geração. | Planejado |
+| 1.0 | Homologação completa, correções pontuais, revisão de som, abertura TLC Software, instalador, documentação e inventário de lore para a Wikia. | Planejado |
+
+Critérios de homologação: cada classe viável em toda rota principal; personagens secretos com especialização sem invalidar os três principais; caminhos opcionais e revisitas relevantes para melhorar a preparação; progressão de nível e equipamento coerente com o desafio, sem obrigar repetições arbitrárias. Verificar a geração procedural de acessos secretos, animações novas e desempenho.
+
 ## Marcos
 | Versão | Escopo |
 | --- | --- |

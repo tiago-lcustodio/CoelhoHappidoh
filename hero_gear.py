@@ -48,12 +48,65 @@ SECRET_GEAR=(
  Gear("l_bow","liana",24,"Arco das duas margens","Flechas mais rápidas, dano +4.",(("attack_dmg",4),),(("primary_style","bow"),("attack_type","ranged"),("arrow_speed",21.),("primary_name","Arco das duas margens"))),
  Gear("l_quiver","liana",18,"Aljava de rastreamento","Alcance e cadência aprimorados.",(("attack_range",35),("attack_cd",-.015))),
 )
-BY_ID={g.id:g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR)}
+FIELD_ADDITIONS=(
+    Gear('h_ricochet','happidoh',9,'Flecha de ricochete','Projétil muda de direção uma vez ao atingir parede.',(),(("secondary_style",'ricochet'),("secondary_name",'Flecha de ricochete'),("secondary_cost",32),("secondary_cd",1.55),("secondary_range",0),("secondary_mult",1.6))),
+    Gear('h_lunge','happidoh',18,'Estocada do batedor','Corte longo e preciso; exige maior recuperação.',(),(("secondary_style",'lunge'),("secondary_name",'Estocada do batedor'),("secondary_cost",35),("secondary_cd",1.55),("secondary_range",150),("secondary_mult",2.05))),
+    Gear('t_break','forty',10,'Ruptura da guarda','Golpe de escudo que ignora defesa frontal.',(),(("secondary_style",'shield_break'),("secondary_name",'Ruptura da guarda'),("secondary_cost",42),("secondary_cd",1.9),("secondary_range",105),("secondary_mult",1.5))),
+    Gear('t_sweep','forty',20,'Varredura da muralha','Golpe em área que repele ao redor.',(),(("secondary_style",'shield_sweep'),("secondary_name",'Varredura da muralha'),("secondary_cost",44),("secondary_cd",2.1),("secondary_range",100),("secondary_mult",1.4))),
+    Gear('f_frost','form',13,'Orbe de geada','Projétil que retarda o deslocamento do alvo.',(),(("secondary_style",'frost'),("secondary_name",'Orbe de geada'),("secondary_cost",34),("secondary_cd",1.5),("secondary_range",0),("secondary_mult",1.35))),
+    Gear('f_arc','form',21,'Pulso arcano','Dois orbes em ângulos distintos.',(),(("secondary_style",'arc_burst'),("secondary_name",'Pulso arcano'),("secondary_cost",39),("secondary_cd",1.8),("secondary_range",0),("secondary_mult",1.25))),
+    Gear('n_spin','neria',10,'Giro do bastão','Varredura circular que atinge ambos os lados.',(),(("secondary_style",'staff_spin'),("secondary_name",'Giro do bastão'),("secondary_cost",30),("secondary_cd",1.45),("secondary_range",100),("secondary_mult",1.45))),
+    Gear('n_push','neria',19,'Avanço dos abrigos','Golpe longo com forte repulsão.',(),(("secondary_style",'staff_push'),("secondary_name",'Avanço dos abrigos'),("secondary_cost",28),("secondary_cd",1.35),("secondary_range",150),("secondary_mult",1.35))),
+    Gear('l_precision','liana',20,'Flecha de precisão','Um disparo potente que perfura três inimigos.',(),(("secondary_style",'precision'),("secondary_name",'Flecha de precisão'),("secondary_cost",30),("secondary_cd",1.55),("secondary_range",0),("secondary_mult",2.15))),
+    Gear('l_cross','liana',26,'Disparo cruzado','Duas flechas em ângulos diferentes.',(),(("secondary_style",'cross_shot'),("secondary_name",'Disparo cruzado'),("secondary_cost",35),("secondary_cd",1.45),("secondary_range",0),("secondary_mult",1.45))),
+    Gear("n_boots","neria",12,"Botas dos refúgios","Velocidade e economia de esquiva.",(("speed",.18),("dodge_cost",-2))),
+    Gear("n_staff2","neria",22,"Bastão de freixo","Alcance e ataque ampliados.",(("attack_dmg",5),("attack_range",14)),(("primary_style","staff_melee"),("primary_name","Bastão de freixo"))),
+    Gear("n_armor","neria",25,"Manto da nascente","Vida, defesa e regeneração; ligeiramente pesado.",(("hp",16),("defense",.04),("regen",2),("speed",-.12))),
+    Gear("n_charm","neria",28,"Anel do regresso","Stamina e regeneração.",(("stamina",15),("regen",2))),
+    Gear("l_boots","liana",19,"Botas da mata antiga","Velocidade e economia de esquiva.",(("speed",.20),("dodge_cost",-2))),
+    Gear("l_armor","liana",23,"Manto de Thaelorien","Defesa e mobilidade em troca de menos vida extra.",(("defense",.045),("hp",8),("speed",.10))),
+    Gear("l_charm","liana",27,"Pingente do horizonte","Stamina e cadência.",(("stamina",12),("attack_cd",-.012))),
+    Gear("l_final","liana",29,"Arco da fronteira","Arco de alto dano, disparo mais lento.",(("attack_dmg",8),("attack_cd",.035)),(("primary_style","bow"),("attack_type","ranged"),("arrow_speed",22.),("primary_name","Arco da fronteira"))),
+)
+FIELD_GEAR=(*GEAR,*FIELD_ADDITIONS)
+ALL_GEAR=(*FIELD_GEAR,*BONUS_GEAR,*SECRET_GEAR)
+BY_ID={g.id:g for g in ALL_GEAR}
+
+# Itens ativos de uma mesma categoria não se somam. IDs preservam saves antigos.
+GROUPS={
+ "armor":("h_cloak","h_wind","t_armor","f_robe","n_cloak","n_armor","l_armor"),
+ "charm":("h_ring","h_crest","t_charm","t_rail","f_ring","f_cistern","f_tide","n_charm","l_charm"),
+ "boots":("h_boots","n_boots","l_boots"),
+ "offhand":("h_quiver","t_shield","t_aegis","f_crystal","l_quiver"),
+ "accessory":("t_bracer","n_staff"),
+}
+GROUP_BY_ID={item:group for group,items in GROUPS.items() for item in items}
+GROUP_LABELS={"armor":"Armadura","charm":"Amuleto","boots":"Botas","offhand":"Mão auxiliar","accessory":"Acessório"}
+def group_of(g):return GROUP_BY_ID.get(g.id,"accessory")
+def group_choice(inv,hero,group):
+    candidates=[g for g in owned(inv,hero) if not g.profile and group_of(g)==group and g.id not in inv.disabled_gear[hero]]
+    return max(candidates,key=lambda g:(g.stage,g.id),default=None)
+def disable_group(inv,hero,group):
+    inv.disabled_gear[hero].update(g.id for g in owned(inv,hero) if not g.profile and group_of(g)==group)
+def toggle_passive(inv,hero,g):
+    was=enabled(inv,hero,g)
+    disable_group(inv,hero,group_of(g))
+    if not was:inv.disabled_gear[hero].discard(g.id)
+    return True
+def active_style(inv,hero,slot):
+    return inv.active.get(hero,{}).get(slot,choices(inv,hero,slot)[-1][0])
+def catalog_active(inv,hero,item):
+    from inventory import CATALOG
+    stat=CATALOG[item].stat
+    if stat in ("attack_dmg","secondary_mult"):
+        return active_style(inv,hero,"primary" if stat=="attack_dmg" else "secondary")=="base"
+    return not group_choice(inv,hero,"armor" if stat=="hp" else "charm")
+
 def physical(g):
     # Técnicas e magia aprendida não são mercadoria. Demais achados são peças físicas.
     return not any(k=="secondary_style" for k,_ in g.profile)
 
-def owned(inv,hero):return tuple(g for g in (*GEAR,*BONUS_GEAR,*SECRET_GEAR) if g.hero==hero and inv.claimed(g.stage,g.event) and g.id not in inv.sold_gear[hero])
+def owned(inv,hero):return tuple(g for g in ALL_GEAR if g.hero==hero and inv.claimed(g.stage,g.event) and g.id not in inv.sold_gear[hero])
 def choices(inv,hero,slot):
     from constants import CHARACTERS
     from inventory import base_article,article_for
@@ -64,6 +117,7 @@ def choices(inv,hero,slot):
 def select(inv,hero,slot,item):
     if item not in dict(choices(inv,hero,slot)):return False
     inv.active.setdefault(hero,{})[slot]=item
+    inv.disabled_gear[hero].discard(item)
     return True
 
 def enabled(inv,hero,g):
@@ -72,7 +126,7 @@ def enabled(inv,hero,g):
         if any(k==slot+"_style" for k,_ in g.profile):
             chosen=inv.active.get(hero,{}).get(slot,choices(inv,hero,slot)[-1][0])
             return chosen==g.id
-    return True
+    return group_choice(inv,hero,group_of(g))==g
 
 def bonuses(inv,hero):
     result={}
@@ -110,7 +164,7 @@ def install(level):
     import pygame
     level["gear_caches"]=[]
     sid=level["stage_id"];ps=level["platforms"]
-    for n,g in enumerate(g for g in GEAR if g.stage==sid):
+    for n,g in enumerate(g for g in FIELD_GEAR if g.stage==sid):
         # Equipamento que muda o combate é garantidamente acessível pela rota
         # principal; acessórios podem estar em patamares ou galerias visitáveis.
         signature=bool(g.profile) and g.id in ("h_bow","t_sword","f_fire","f_staff")
@@ -118,7 +172,7 @@ def install(level):
         if not signature:
             surfaces=([(r,r.top) for r,_,_ in level["ledges"] if r.w>=125]+
                       [(r,r.top) for r in ps if r.w>=200 and any(r.top==y for c in level.get("caverns",()) for y,_,_ in c["floors"])]+surfaces)
-        target=level["width"]*(.43+.17*n+.10*((sid+level["seed"])%3))
+        target=level["width"]*min(.83,.36+.14*n+.09*((sid+level["seed"])%3))
         occupied=(*level["portals"],*level.get("hatches",()),*level.get("secret_doors",()),*level["chests"],*level.get("cavern_exits",()),*level.get("cavern_links",()),*level.get("springs",()),*level["gear_caches"])
         opts=[]
         for r,y in surfaces:

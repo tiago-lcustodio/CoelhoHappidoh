@@ -4,81 +4,11 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.90.24** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.91.0** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
 O jogo combina a velocidade de um plataforma de ação com exploração vertical, combate de classes distintas, equipamentos individuais, missões e descobertas narrativas. A campanha tem **30 fases principais, três protagonistas centrais da história, dois personagens secretos jogáveis e quatro expedições opcionais**, além de vilas, entrepostos, galerias e localidades escondidas.
-
-## v0.90.24 — Reconstrução da caminhada Nogard
-
-- Novo ciclo de apoio independente das poses antigas de patrulha: trajetória linear da sola durante o apoio, flexão verdadeira dos joelhos, transferência de peso e compensação do olhar.
-- Passada por classe, sincronizada à distância percorrida e à escala horizontal renderizada; inclui recuo em guarda e os soldados marítimos/camuflados. O apoio pintado permanece no chão.
-- Preservados o arco homologado, os heróis, a fauna, a cavalaria, a estatura, os atributos, a IA e os tempos de combate.
-
-## v0.90.23 — Polimento da animação e do grupo
-
-- Arqueiros: ancoragem junto à mandíbula, braço de sustentação estendido e breve continuidade após a soltura; mantidos os 150 ms até o disparo, a cadência e a mira baixa.
-- Caminhada dos heróis com contrabalanço dos braços e passada de apoio mais regular; soldados Nogards com apoio, flexão e balanço próprios de cada classe. Refinadas as proporções do torso e das pernas sem alterar a altura padrão ou hitboxes.
-- Barra compacta de apoio com retratos, teclas 3–6, custo, recarga e detalhes ao passar o cursor; sem duplicar o herói ativo.
-- Efeito de dano preserva toda a máscara de transparência, evitando o retângulo branco.
-
-## v0.90.22 — Equilíbrio anatômico dos combatentes Nogards
-
-- Ajuste fino das duas fisionomias em relação à Liana: cabeça e pescoço mais visíveis, cintura e ombros mais estreitos, pernas e braços proporcionais. Armadura pesada conserva volume e função, sem dominar a figura.
-- Recuperação após o ataque termina em postura ereta. A sola pintada não afunda no chão; o esqueleto e o equipamento se deslocam juntos na correção visual.
-- Mantidos o intervalo de estatura de 106–112 px, hitboxes, regras de combate, cadência, heróis, civis, lobos e cavalaria.
-
-## v0.90.21 — Arco, fluidez e anatomia Nogard
-
-- Preparação do arco em duas etapas: braço de sustentação quase totalmente estendido, mão de tração recuando até a face e soltura sincronizada à flecha aos 150 ms. Mantida a cadência de disparo e a mira baixa.
-- Caminhada ereta homologada refinada com transferência de peso, elevação suave da perna em retorno e oposição dos braços. Soldados Nogards usam marcha pendular e 24 amostras por ciclo; locomoção de lobos e cavalaria preservada.
-- Proporções humanas para ambas as fisionomias Nogards: cabeça, cintura, ombros, coxas e canelas ajustados juntos; altura adulta preservada. Referência: Wikia de Virtude v0.62, entrada Nogards e ilustração v36-nogards.webp. Física, alcance e hitboxes mantidos.
-
-## v0.90.20 — Nova passada pendular dos heróis
-
-- Caminhada normal substituída por um ciclo simétrico de pernas em oposição, com metade do ciclo por apoio e flexão dos joelhos limitada a 25 graus. A altura do quadril é ancorada pela sola mais baixa. Mantidos a cadência por distância, a amostragem a 48 Hz, a física e os clipes de agachamento, defesa, salto, ataque e escalada. A passada prioriza a naturalidade visual sobre a aderência horizontal exata dos pés em velocidade máxima.
-
-## v0.90.19 — Caminhada com joelhos e transições mais naturais
-
-- Limite de flexão em ambas as pernas durante a caminhada normal, com compensação da pelve e apoio próximo ao chão; elimina a flexão exagerada da perna de retorno observada em jogo.
-- Caminhada amostrada a 48 quadros por segundo, inclusive com armas equipadas, mantendo o cache limitado e o sincronismo do arco. Física, velocidade, agachamento, ataques e saltos permanecem inalterados.
-
-## v0.90.18 — Caminhada ereta dos protagonistas
-
-- Apoios com extensão natural dos joelhos, ajuste de altura do quadril nas duas direções, inclinação única do tronco e retorno dos pés mais próximo do piso. Happidoh, Néria, Form, Forty e a animação derivada de Liana preservam velocidade, colisões, saltos, agachamento e ataques.
-
-## v0.90.17 — Proporções dos Nogards humanoides
-
-- Reduzida a cabeça dos combatentes de fisionomia humana junto ao pivô do pescoço, preservando cristas, armaduras, armas e animações. A altura do corpo é compensada em relação à referência de Liana, sem mudanças nas colisões, atributos ou nos Nogards reptilianos.
-
-## v0.90.16 — Estatura padronizada dos Nogards
-
-- Civis e combatentes adultos, com fisionomia dracônica ou humanoide, seguem a altura de Liana Meywood (106–112 px de referência em pé), ligeiramente acima dos Oleakes.
-- Oficiais, guardas e unidades pesadas variam em robustez e equipamentos, não em gigantismo. Os antigos bônus dos veteranos permanecem independentes da estatura; a montaria não é ampliada.
-- Compêndio, registros culturais e lore foram alinhados à diretriz autoral. Colisões são ampliadas apenas dentro da folga disponível de cada patrulha, preservando apoio e percurso.
-
-## v0.90.15 — Grande revisão da identidade visual de Virtude
-
-- Happidoh, Forty, Form e Néria recebem atlas pintado exclusivo de partes articuladas, preservando biotipos, expressões, roupas, armas e cinemática. A arte homologada de Liana permanece.
-- Novas vistas traseiras dos quatro Oleakes na escalada, com contatos nos degraus preservados. Bastão de madeira de Néria distinto do cajado arcano; espada e escudo de Forty continuam articulados separadamente.
-- Nogards combatentes com quatro morfologias de rosto, armaduras e vestes pintadas; sete comandantes mantêm capas e armas próprias. Cavalo de cavalaria, lobo e escorpião também ganham novas peças.
-- Civis oleakes e nogards recebem corpos pintados de tamanho natural, variação por identidade e profissão; quatro nogards com desenho diretamente inspirado no retrato individual, inclusive Thessari. Retratos narrativos e dados de campanha preservados.
-- Nenhuma mudança em colisões, atributos, controles ou cadência dos ataques; atlas anterior e arte procedural disponíveis como fallback.
-
-## v0.90.14 — Liana Meywood (conceito A)
-
-- Atlas articulado exclusivo: cabelo ondulado com mecha branca, orelhas élficas, túnica verde-oliva, capa bordada, aljava e botas; altura élfica preservada.
-- Arco guardado nas cenas de repouso; arte integrada a caminhada, tiro, agachamento, salto e escalada. Corrigida a ausência das articulações próximas no rig e conservado o retrato canônico.
-
-## v0.90.13 — Inventário, cartografia e arte de Virtude
-
-- Aba **Reserva** no inventário (R), com armas/equipamentos guardados e seus preços; comércio prioriza as peças livres. Venda de equipamento ativo exige confirmação explícita e remove os bônus; achados únicos podem ser recuperados no comércio.
-- Mapas e croquis registrados por origem, inclusive múltiplos na mesma fase, com trecho de terreno destacado quando a localização é conhecida. Saves anteriores continuam usando os eventos já gravados.
-- HUD mostra os segundos restantes e a barra de recarga do kit de curativos; leituras automáticas avançam somente com Enter.
-- Aviso de queda aponta para o vão e é retirado quando existe plataforma no percurso; embarcações de artilharia usam a linha d'água dos demais barcos.
-- Retratos preservam a composição sem novos recortes. Liana tem silhueta mais alta e traços élficos; civis nogards recebem trajes, cristas, cabelos e morfologias individualizadas, aproximados aos retratos; combatentes compartilham a anatomia revisada.
-- A variedade de morfologias oleakes entra nos registros de lore e no Compêndio, após descoberta.
 
 ## Índice
 
@@ -255,6 +185,12 @@ O inventário pode ser acessado durante a fase, no mapa, nos acampamentos e nas 
 O arsenal reúne armas, armaduras, amuletos, reforços e acessórios. Compare vida, ataque, defesa, stamina, velocidade, alcance e recargas antes de trocar o equipamento; peças novas nem sempre são melhores para todos os estilos de combate.
 
 Itens guardados não são perdidos quando outro equipamento é utilizado. As armas iniciais permanecem como opções básicas. Habilidades especiais e Ultimates podem ser desbloqueadas por descobertas e jornadas próprias.
+
+### Especialização e técnicas alternativas
+
+Cada herói pode equipar apenas uma arma principal e uma técnica secundária de cada vez, pelo inventário (I). As técnicas encontradas continuam aprendidas e o botão direito (ou E no esquema clássico) usa a técnica selecionada. As opções alternativas chegam em baús próprios ao longo da campanha. Néria pode girar o bastão para atingir inimigos em ambos os lados; os outros heróis também recebem opções de precisão, controle de espaço ou combate contra guardas. Os disparos de arco mantêm a preparação antes da flecha.
+
+Armadura, amuleto, botas, mão auxiliar e acessório são categorias exclusivas: peças concorrentes permanecem guardadas, não acumulam bônus. Uma arma ou técnica convencional só concede seu reforço enquanto está em uso; a comparação mostra o efeito real da troca. Armaduras possuem diferenças de defesa, mobilidade ou economia de stamina conforme a classe. As peças exclusivas das personagens secretas são descobertas gradualmente na campanha. Todas as escolhas físicas continuam compatíveis com a oficina e o comércio.
 
 ## Vilas, comércio e oficina
 

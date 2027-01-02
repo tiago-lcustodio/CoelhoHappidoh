@@ -25,7 +25,7 @@ class Ui0601(unittest.TestCase):
         self.assertTrue(equip(i,h,bow))
         self.assertEqual(slot_row(i,h,"primary")[2],"Arco do Batedor")
         reinforced=next(r for r in options(i,h) if r[1]=="weapon")
-        self.assertEqual(row_state(i,h,reinforced),"Reforço ativo")
+        self.assertEqual(row_state(i,h,reinforced),"Guardado • vendável")
         self.assertTrue(equip(i,h,reinforced))
         self.assertEqual(slot_row(i,h,"primary")[2],"Adaga reforçada")
         self.assertFalse(equipped(i,h,bow))

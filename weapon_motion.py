@@ -16,7 +16,12 @@ def pose(rig,state,sample,style):
         t=min(1.,sample/duration)
         # O golpe/disparo ocorre já no começo do clipe; recuperação gradual.
         power=1-smooth(t)
-        if style in ("sword","staff_melee"):
+        if style=="staff_spin":
+            t=min(1.,sample/.38)
+            # Mão na frente do tórax; giro completo sincronizado com a janela de dano.
+            angle=-65+360*smooth(t)
+            target=(shoulder[0]+16+5*math.sin(t*math.pi),shoulder[1]+4)
+        elif style in ("sword","staff_melee"):
             angle=(-106+172*smooth(t)) if style=="staff_melee" else -85+145*smooth(t)
             target=(shoulder[0]+9+20*power,shoulder[1]+15-12*power)
         else:
