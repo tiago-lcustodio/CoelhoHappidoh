@@ -78,12 +78,12 @@ def upgrade_supply(inv,kind):
     return True,f"Receita aprimorada para +{n+1}!"
 
 def active_keys(inv,hero):
-    from hero_gear import choices,owned,enabled
-    keys=set(inv.equipment[hero])
+    from hero_gear import choices,owned,enabled,catalog_active,group_choice
+    keys={k for k in inv.equipment[hero] if catalog_active(inv,hero,k)}
     for slot,stat in (("primary","attack_dmg"),("secondary","secondary_mult")):
         chosen=inv.active.get(hero,{}).get(slot,choices(inv,hero,slot)[-1][0])
         if chosen=="base" and not inv.equipped_for(hero,stat):keys.add("base:"+stat)
-    if not inv.equipped_for(hero,"hp"):keys.add("base:hp")
+    if not inv.equipped_for(hero,"hp") and not group_choice(inv,hero,"armor"):keys.add("base:hp")
     keys.update(g.id for g in owned(inv,hero) if enabled(inv,hero,g))
     return keys
 
@@ -98,7 +98,7 @@ def improvement(key):
     # Cada acessório aprimora seu atributo característico, sem acumular
     # reduções de recarga/custo capazes de produzir valores negativos.
     stat=gear.bonuses[0][0]
-    return {stat:{"hp":5,"stamina":4,"speed":.07,"attack_dmg":2,"defense":.012,"guard_bonus":.015,"guard_cost":-1,"secondary_cost":-1,"dodge_cost":-1,"secondary_mult":.05}.get(stat,0)}
+    return {stat:{"hp":5,"stamina":4,"speed":.07,"attack_dmg":2,"defense":.012,"guard_bonus":.015,"guard_cost":-1,"secondary_cost":-1,"dodge_cost":-1,"secondary_mult":.05,"regen":1,"attack_range":3,"attack_cd":-.005}.get(stat,0)}
 
 def bonuses(inv,hero):
     out=unlocked_bonuses(inv,hero)

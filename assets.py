@@ -192,7 +192,7 @@ class AssetManager:
         if weapon_style=="bow":
             from bow_motion import pose
             world,*bow=pose(rig,state,sample,bow_frame)
-        elif weapon_style in ("sword","staff","staff_melee","fireball"):
+        elif weapon_style in ("sword","staff","staff_melee","staff_spin","fireball"):
             from weapon_motion import pose
             world,grip,angle=pose(rig,state,sample,weapon_style)
             weapon=(grip,angle)
@@ -208,7 +208,7 @@ class AssetManager:
             if name in hidden:
                 continue
             if name=="dagger" and bow is not None:continue
-            if name=="dagger" and weapon_style in ("staff","staff_melee","fireball"):continue
+            if name=="dagger" and weapon_style in ("staff","staff_melee","staff_spin","fireball"):continue
             bone = rig.bones[name]
             x,y,angle = world[name]
             mounted_rider=actor=="nogard_cavalry" and name in rider_names

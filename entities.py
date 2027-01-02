@@ -424,7 +424,13 @@ class Projectile:
         self.life -= dt
         for p in platforms:
             if self.rect.colliderect(p):
-                self.life = 0
+                if getattr(self,"bounces",0)>0 and self.vx:
+                    self.bounces-=1
+                    if self.vx>0:self.rect.right=p.left
+                    else:self.rect.left=p.right
+                    self.pos_x=float(self.rect.centerx)
+                    self.vx=-self.vx
+                else:self.life = 0
                 break
 
     def draw(self, surf, cam_x, cam_y=0):
@@ -441,6 +447,11 @@ class Projectile:
             pygame.draw.line(surf,(79,62,42),(cx-sign*14,cy),(cx+sign*10,cy),3)
             pygame.draw.polygon(surf,(220,224,210),[(cx+sign*16,cy),(cx+sign*7,cy-4),(cx+sign*7,cy+4)])
             pygame.draw.polygon(surf,(180,153,93),[(cx-sign*16,cy-4),(cx-sign*8,cy),(cx-sign*16,cy+4)])
+        elif getattr(self,"visual_style",None)=="frost":
+            r=self.radius
+            pygame.draw.polygon(surf,(138,211,245),[(cx-r,cy),(cx,cy-r),(cx+r,cy),(cx,cy+r)])
+            pygame.draw.line(surf,WHITE,(cx-r//2,cy),(cx+r//2,cy),2)
+            pygame.draw.line(surf,WHITE,(cx,cy-r//2),(cx,cy+r//2),2)
         elif getattr(self,"visual_style",None)=="fireball":
             sign=1 if self.vx>0 else -1;r=self.radius
             pygame.draw.polygon(surf,(171,67,36),[(cx-sign*(r+15),cy),(cx-sign*r,cy-r),(cx+sign*r,cy),(cx-sign*r,cy+r)])
@@ -614,7 +625,7 @@ class Player:
 
     def attack_ranged(self):
         if self.attack_kind=="secondary":
-            return self.char_id in ("form","liana")
+            return self.char_id in ("form","liana") or self.cfg.get("secondary_style")=="ricochet"
         return self.cfg["attack_type"]=="ranged"
 
     def _try_stand(self, platforms):
@@ -822,7 +833,9 @@ class Player:
         if self.attack_active > 0 and not self.attack_ranged():
             rng = self.attack_range
             self.facing = self.attack_facing
-            if self.attack_facing > 0:
+            if self.attack_kind=="secondary" and self.cfg.get("secondary_style") in ("staff_spin","shield_sweep"):
+                self.melee_hitbox = pygame.Rect(self.rect.left-rng,self.rect.y+4,self.rect.width+2*rng,self.rect.height-6)
+            elif self.attack_facing > 0:
                 self.melee_hitbox = pygame.Rect(self.rect.right - 6, self.rect.y + 4, rng, self.rect.height - 6)
             else:
                 self.melee_hitbox = pygame.Rect(self.rect.left - rng + 6, self.rect.y + 4, rng, self.rect.height - 6)
@@ -981,8 +994,11 @@ class Player:
         if before<RELEASE<=now and projectiles is not None:
             state,time=self.bow_base()
             dx,dy=get_assets().bow_origin(self.char_id,self.attack_facing,state,self.anim_t,time,RELEASE)
-            self._fire_gear_projectile(projectiles,self.attack_damage,"arrow",
-                (self.rect.centerx+dx,self.rect.bottom+dy),self.attack_facing)
+            origin=(self.rect.centerx+dx,self.rect.bottom+dy)
+            style=self.cfg.get("secondary_style") if self.attack_kind=="secondary" else None
+            if style in ("ricochet","precision","cross_shot"):
+                self._release_special_arrow(projectiles,style,origin)
+            else:self._fire_gear_projectile(projectiles,self.attack_damage,"arrow",origin,self.attack_facing)
             sounds.play("dart")
         if now>=END:self.bow_elapsed=None
 
@@ -1015,6 +1031,19 @@ class Player:
             sounds.play("dart" if ranged else "heavy" if heavy or self.combo_step == 3 else "attack")
         return True
 
+    def _release_special_arrow(self,projectiles,style,origin):
+        px,py=origin;facing=self.attack_facing
+        if style=="ricochet":
+            pr=Projectile(px,py,facing*15,0,self.attack_damage,True,(211,188,128),1.25,5)
+            pr.visual_style="arrow";pr.bounces=1;projectiles.append(pr)
+        elif style=="precision":
+            pr=Projectile(px,py,facing*23,0,self.attack_damage,True,(211,188,128),1.3,5)
+            pr.visual_style="arrow";pr.piercing=True;pr.hits_left=3;projectiles.append(pr)
+        else:
+            for dy in (-1.8,1.8):
+                pr=Projectile(px,py,facing*20,dy,self.attack_damage,True,(211,188,128),1.1,5)
+                pr.visual_style="arrow";projectiles.append(pr)
+
     def try_secondary(self, projectiles, sounds):
         if self.safe_camp or self.attachment is not None or self.secondary_cd > 0 or self.attack_timer > 0 or self.dash_timer > 0 or self.blocking:
             return False
@@ -1022,17 +1051,30 @@ class Player:
             return False
         self._reset_combo()
         self.secondary_cd = self.cfg["secondary_cd"]
-        ranged = self.char_id in ("form","liana")
+        style=self.cfg.get("secondary_style")
+        ranged = self.char_id in ("form","liana") or style=="ricochet"
         self._begin_attack(round(self.cfg["attack_dmg"] * self.cfg["secondary_mult"]),
-                           self.cfg["secondary_range"], .20 if ranged else .26, .42, "secondary")
-        if ranged:
+                           self.cfg["secondary_range"], .38 if style=="staff_spin" else .20 if ranged else .26, .48 if style=="staff_spin" else .42, "secondary")
+        if style in ("ricochet","precision","cross_shot"):
+            self.bow_elapsed=0.
+        elif style in ("frost","arc_burst"):
+            py=self.rect.bottom-(20 if self.crouching else 42)
+            px=self.rect.centerx+self.facing*24
+            if style=="frost":
+                pr=Projectile(px,py,self.facing*11,0,self.attack_damage,True,(138,211,245),1.15,9)
+                pr.visual_style="frost";pr.slow_seconds=2.4;projectiles.append(pr)
+            else:
+                for dy in (-2.,2.):
+                    pr=Projectile(px,py,self.facing*11,dy,self.attack_damage,True,(173,147,237),1.05,8)
+                    pr.visual_style="orb";projectiles.append(pr)
+        elif ranged:
             if self.char_id=="liana":
                 for dy in (-2.7,0,2.7):
                     pr=Projectile(self.rect.centerx+self.facing*24,self.rect.bottom-(20 if self.crouching else 42),self.facing*18,dy,self.attack_damage,True,(211,188,128),1.2,5)
                     pr.visual_style="arrow";projectiles.append(pr)
             elif self.cfg.get("secondary_style")=="fireball":self._fire_gear_projectile(projectiles,self.attack_damage,"fireball")
             else:self._fire_dart(projectiles, self.attack_damage, piercing=True)
-        sounds.play("dart" if ranged else "heavy")
+        if self.bow_elapsed is None:sounds.play("dart" if ranged else "heavy")
         self._notice(self.cfg["secondary_name"])
         return True
 
@@ -1155,15 +1197,15 @@ class Player:
         else:
             style=self.cfg.get("primary_style")
             if self.attack_active>0 and self.attack_kind=="secondary":
-                if self.char_id=="happidoh":style=None
+                if self.char_id=="happidoh":style="bow" if self.cfg.get("secondary_style")=="ricochet" else None
                 elif self.char_id=="liana":style="bow"
-                elif self.char_id=="neria":style="staff_melee"
+                elif self.char_id=="neria":style="staff_spin" if self.cfg.get("secondary_style")=="staff_spin" else "staff_melee"
                 elif self.cfg.get("secondary_style")=="fireball":style="fireball"
                 else:style=None
-            if style=="bow" and self.bow_elapsed is not None:
+            if self.bow_elapsed is not None:
                 from bow_motion import frame
                 state,time=self.bow_base();facing=self.attack_facing
-                spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style,frame(self.bow_elapsed))
+                spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,"bow",frame(self.bow_elapsed))
             else:
                 spr=get_assets().armed_hero(self.char_id,facing,state,self.anim_t,time,style) if style else make_oleake_sprite(self.char_id, facing, state, self.anim_t, time)
         draw_x = self.rect.centerx - int(round(cam_x)) - spr.get_width()//2
@@ -1182,7 +1224,14 @@ class Player:
             if self.facing < 0:
                 fx = pygame.transform.flip(fx, True, False)
             surf.blit(fx, (cx - 38, cy - 45))
-        if self.melee_hitbox and (self.attack_kind == "secondary" or self.combo_step == 3):
+        if self.melee_hitbox and self.attack_kind=="secondary" and self.cfg.get("secondary_style") in ("staff_spin","shield_sweep"):
+            w=self.melee_hitbox.width
+            fx=pygame.Surface((w,82),pygame.SRCALPHA)
+            phase=max(0.,min(1.,1-self.attack_active/(.38 if self.cfg.get("secondary_style")=="staff_spin" else .26)))
+            pygame.draw.ellipse(fx,(236,194,114,125),(2,6,w-4,70),2)
+            pygame.draw.arc(fx,(255,222,155,230),(2,6,w-4,70),phase*6.28,phase*6.28+3.0,5)
+            surf.blit(fx,(cx-w//2,cy-41))
+        elif self.melee_hitbox and (self.attack_kind == "secondary" or self.combo_step == 3):
             w = self.attack_range + 34
             fx = pygame.Surface((w, 94), pygame.SRCALPHA)
             if self.char_id=="forty" and self.attack_kind=="secondary":
@@ -1255,6 +1304,7 @@ class Enemy:
         self.volley_remaining = 0
         self.volley_timer = 0.0
         self.elite = False
+        self.slow_timer=0.0
         self.pattern_phase = 1
 
     @property
@@ -1383,6 +1433,8 @@ class Enemy:
         else:
             self.knockback_vx = 0.0
 
+        movement_origin=self.pos_x
+        self.slow_timer=max(0.,self.slow_timer-dt)
         dx = player.rect.centerx - self.rect.centerx
         dy = abs(player.rect.centery - self.rect.centery)
         dist = abs(dx)
@@ -1446,6 +1498,8 @@ class Enemy:
                 if self.ai_timer <= 0:
                     self.ai_state = "patrol"
 
+        if self.slow_timer>0 and self.kind!="nogard_boss":
+            self.pos_x=movement_origin+(self.pos_x-movement_origin)*.62
         self.rect.x = round(self.pos_x)
         if self.rect.left <= self.patrol_left:
             self.rect.left = self.patrol_left
@@ -1504,9 +1558,9 @@ class Enemy:
             self.attack_claimed = True
         return True
 
-    def take_damage(self, dmg, knock_dir=0, knock_strength=4.5):
+    def take_damage(self, dmg, knock_dir=0, knock_strength=4.5, break_guard=False):
         front = not knock_dir or knock_dir*self.facing < 0
-        if self.ai_state == "guard" and front and self.kind in ("nogard_guard","nogard_heavy"):
+        if not break_guard and self.ai_state == "guard" and front and self.kind in ("nogard_guard","nogard_heavy"):
             dmg = max(4,int(dmg*(.35 if self.kind=="nogard_heavy" else .45)))
         self.hp = max(0,self.hp-dmg)
         self.hit_flash = .14

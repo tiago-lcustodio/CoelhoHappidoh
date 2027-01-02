@@ -85,6 +85,14 @@ CLEAR_COINS = 35
 POUCH_COINS = 7
 
 
+ARMOR_TRAITS={
+    "happidoh":{"armor":{"defense":.025,"speed":-.10},"armor_coastal":{"defense":.055,"speed":-.30}},
+    "forty":{"armor":{"defense":.045,"speed":-.12},"armor_coastal":{"defense":.075,"speed":-.30}},
+    "form":{"armor":{"secondary_cost":-2,"defense":.015},"armor_coastal":{"defense":.045,"speed":-.18}},
+    "neria":{"armor":{"regen":2,"speed":.07},"armor_coastal":{"defense":.05,"speed":-.20}},
+    "liana":{"armor":{"speed":.10,"dodge_cost":-1},"armor_coastal":{"defense":.05,"speed":-.25}},
+}
+
 class Inventory:
     def __init__(self):
         self.coins = 20
@@ -186,7 +194,7 @@ class Inventory:
         from hero_gear import owned,enabled
         if self.gear_sale_price(hero,kind) is None:return "Não negociável"
         if kind in self.owned_catalog(hero):
-            return "Equipado" if kind in self.equipment[hero] else "Guardado"
+            return "Equipado" if kind in self.equipment[hero] and __import__("hero_gear").catalog_active(self,hero,kind) else "Guardado"
         gear=next((g for g in owned(self,hero) if g.id==kind),None)
         if gear:return "Equipado" if enabled(self,hero,gear) else "Guardado"
         return "Indisponível"
@@ -210,6 +218,7 @@ class Inventory:
         price=self.gear_sale_price(hero,kind)
         rank=self.upgrades[hero].pop(kind,0)
         if kind in CATALOG:
+            self.equipment[hero].discard(kind)
             self.acquired[hero].discard(kind)
             if not CATALOG[kind].price:self.sold_gear[hero][kind]=rank
         else:
@@ -286,6 +295,9 @@ class Inventory:
         self.acquired[hero].update(self.equipment[hero])
         self.equipment[hero].difference_update(k for k in tuple(self.equipment[hero]) if CATALOG[k].stat==stat)
         if kind:self.equipment[hero].add(kind)
+        if stat in ("hp","stamina"):
+            from hero_gear import disable_group
+            disable_group(self,hero,"armor" if stat=="hp" else "charm")
         return True
 
     def equipped_for(self, hero, stat):
@@ -293,8 +305,11 @@ class Inventory:
                    key=lambda k:CATALOG[k].bonus,default=None)
 
     def stat_bonuses(self, hero):
-        from hero_gear import bonuses
-        result={CATALOG[k].stat: CATALOG[k].bonus for k in self.equipment[hero]}
+        from hero_gear import bonuses,catalog_active
+        active=[k for k in self.equipment[hero] if catalog_active(self,hero,k)]
+        result={CATALOG[k].stat: CATALOG[k].bonus for k in active}
+        for k in active:
+            for stat,delta in ARMOR_TRAITS[hero].get(k,{}).items():result[stat]=result.get(stat,0)+delta
         for stat,value in bonuses(self,hero).items():result[stat]=result.get(stat,0)+value
         from crafting import bonuses as crafted
         for stat,value in crafted(self,hero).items():result[stat]=result.get(stat,0)+value

@@ -1,5 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.90.24)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.91.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.91.0 — Arsenal e especialização dos cinco protagonistas
+
+- Dez novos ataques secundários selecionáveis em I: dois por herói. Happidoh: ricochete e estocada; Forty: ruptura de guarda e varredura; Form: geada e pulso arcano; Néria: giro de bastão e golpe de repulsão; Liana: flecha de precisão e disparo cruzado.
+- Disparos alternativos usam o ciclo de arco sincronizado; o giro de Néria tem rotação do bastão articulado e área bilateral. A geada reduz deslocamento de inimigos comuns temporariamente, sem mudar a cadência da IA.
+- Oito peças de equipamento novas para Néria e Liana, encontráveis ao explorar; recompensas anteriores e progressão de forja preservadas.
+- Espaços exclusivos de armadura, amuleto, botas, mão auxiliar e acessório. Arma/técnica de catálogo não soma bônus com arma/técnica alternativa; peças incompatíveis ficam guardadas. Armaduras convencionais têm vantagens diferentes por classe e possíveis custos de mobilidade.
+- Saves anteriores continuam válidos; peças e níveis de forja são preservados. As alternativas já encontradas podem ser selecionadas no inventário.
+- Próximas entregas: 0.92.0 curva de atributos e nível recomendado; 0.93.0 variação de inimigos e desafios finais, com homologação antes da 1.0.
 
 ## v0.90.24 — Reconstrução da caminhada Nogard
 

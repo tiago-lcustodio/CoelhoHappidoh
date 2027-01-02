@@ -30,6 +30,7 @@ def options(inv,hero,reserve=False):
         rows += [(slot,item,name) for item,name in hero_gear.choices(inv,hero,slot) if item!="base"]
     for stat,basic in (("hp","armor"),("stamina","charm")):
         if stat=="hp":rows.append((stat,None,base_article(hero,basic)))
+        elif hero_gear.group_choice(inv,hero,"charm"):rows.append((stat,None,"Sem amuleto"))
         rows += [(stat,k,article_for(hero,k).name) for k in sorted(inv.owned_catalog(hero)) if CATALOG[k].stat==stat]
     rows += [("passive",g.id,g.name) for g in hero_gear.owned(inv,hero) if not g.profile]
     if reserve:return [row for row in rows if row[1] and inv.gear_sale_status(hero,row[1])=="Guardado"]
@@ -40,9 +41,7 @@ def equip(inv,hero,row):
     if slot in ("primary","secondary"):return hero_gear.select(inv,hero,slot,item)
     if slot=="passive":
         if not any(g.id==item and not g.profile for g in hero_gear.owned(inv,hero)):return False
-        if item in inv.disabled_gear[hero]:inv.disabled_gear[hero].remove(item)
-        else:inv.disabled_gear[hero].add(item)
-        return True
+        return hero_gear.toggle_passive(inv,hero,hero_gear.BY_ID[item])
     if slot in ("hp","stamina","attack_dmg") and item and equipped(inv,hero,row):item=None
     if not inv.equip_catalog(hero,slot,item):return False
     if slot in ("attack_dmg","secondary_mult"):
@@ -52,14 +51,14 @@ def equip(inv,hero,row):
 def equipped(inv,hero,row):
     slot,item,_=row
     if slot in ("primary","secondary"):return active_style(inv,hero,slot)==item
-    if slot=="passive":return item not in inv.disabled_gear[hero]
+    if slot=="passive":return hero_gear.enabled(inv,hero,hero_gear.BY_ID[item])
     if slot in ("attack_dmg","secondary_mult") and active_style(inv,hero,"primary" if slot=="attack_dmg" else "secondary")!="base":return False
+    if slot in ("hp","stamina") and hero_gear.group_choice(inv,hero,"armor" if slot=="hp" else "charm"):return False
     return inv.equipped_for(hero,slot)==item
 
 def row_state(inv,hero,row):
     slot,item,_=row
     if equipped(inv,hero,row):return "Equipado"
-    if item and slot in ("attack_dmg","secondary_mult") and inv.equipped_for(hero,slot)==item:return "Reforço ativo"
     if item and inv.gear_sale_status(hero,item)=="Guardado":return "Guardado • vendável"
     if slot in ("secondary","secondary_mult"):return "Aprendida • não ativa"
     return "Guardado"
@@ -69,7 +68,10 @@ def slot_row(inv,hero,slot):
         style=active_style(inv,hero,slot)
         if style!="base":return (slot,style,dict(hero_gear.choices(inv,hero,slot))[style])
         stat,basic=("attack_dmg","weapon") if slot=="primary" else ("secondary_mult","technique")
-    else:stat,basic=slot,("armor" if slot=="hp" else "charm")
+    else:
+        stat,basic=slot,("armor" if slot=="hp" else "charm")
+        gear=hero_gear.group_choice(inv,hero,basic)
+        if gear:return "passive",gear.id,gear.name
     item=inv.equipped_for(hero,stat)
     return stat,item,article_for(hero,item).name if item else ("Vazio" if stat=="stamina" else base_article(hero,basic))
 
@@ -81,9 +83,7 @@ def row_category(row):
     if slot=="stamina":return "Amuleto"
     if item in hero_gear.BY_ID:
         g=hero_gear.BY_ID[item]
-        if item in ("h_cloak","t_armor","f_robe","h_wind","n_cloak"):return "Armadura extra"
-        if item in ("t_shield","t_aegis"):return "Escudo extra"
-        if item=="n_staff":return "Arma extra"
+        return hero_gear.GROUP_LABELS[hero_gear.group_of(g)]
     return "Acessório"
 
 def row_icon(hero,row,size=32):
@@ -209,15 +209,15 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False,reser
         if row[1] is not None or slot!="stamina":screen.blit(row_icon(hero,row,39),(rect.centerx-19,rect.y+28))
         else:pygame.draw.rect(screen,(62,66,72),(rect.centerx-18,rect.y+29,36,36),1,border_radius=5)
         wrap(display_name(inv,hero,row),rect.x+8,rect.y+69,rect.w-16,font=slot_font(small))
-    passives=[g for g in hero_gear.owned(inv,hero) if not g.profile and g.id not in inv.disabled_gear[hero]]
+    passives=[g for g in hero_gear.owned(inv,hero) if not g.profile and hero_gear.enabled(inv,hero,g) and hero_gear.group_of(g) not in ("armor","charm")]
     t("Acessórios equipados",34,480,color=GOLD)
     for i,g in enumerate(passives[:8]):
         x=34+(i%2)*205;y=503+(i//2)*21
-        screen.blit(item_symbol("charm",18),(x,y));t(g.name,x+22,y,width=179)
+        screen.blit(item_symbol("charm",18),(x,y));t(hero_gear.GROUP_LABELS[hero_gear.group_of(g)]+": "+g.name,x+22,y,width=179)
     if not passives:t("Nenhum acessório",34,508,color=MUTED)
     for i,(slot,stat,label) in enumerate((("primary","attack_dmg","Reforço F"),("secondary","secondary_mult","Reforço sec."))):
         k=inv.equipped_for(hero,stat)
-        if k and active_style(inv,hero,slot)!="base":t(f"{label}: +{CATALOG[k].bonus:g} ({article_for(hero,k).name})",34,590+i*21,color=MUTED,width=410)
+        if k and active_style(inv,hero,slot)!="base":t(f"Reserva: {article_for(hero,k).name}",34,590+i*21,color=MUTED,width=410)
 
     button(EQUIPMENT_TAB,"Equipamento",not chest and not skills and not reserve);button(RESERVE_TAB,"Reserva",reserve);button(SKILLS_TAB,"Técnicas",skills);button(CHEST_TAB,"Baú geral",chest)
     if skills:
@@ -257,7 +257,9 @@ def draw(screen,c,hero,index,head,small,chest=False,notice="",skills=False,reser
     else:
         wrap(display_name(inv,hero,selected),936,147,298,GOLD)
         trial=deepcopy(inv);equip(trial,hero,selected);future=trial.stats(hero,c.progress.stats(hero))
-        t("Atual > depois",936,192,color=MUTED)
+        detail=hero_gear.BY_ID[selected[1]].detail if selected[1] in hero_gear.BY_ID else ""
+        if detail:t(detail,936,178,color=MUTED,width=298)
+        t("Atual > depois",936,198,color=MUTED)
     attrs=(("hp","Vida"),("attack_dmg","Ataque"),("stamina","Stamina"),("defense","Defesa"),("speed","Velocidade"),("regen","Regeneração"),("attack_range","Alcance"),("attack_cd","Recarga"),("secondary_mult","Especial"),("secondary_cost","Custo sec."),("guard_cost","Custo guarda"),("dodge_cost","Custo esquiva"))
     lower={"attack_cd","secondary_cost","guard_cost","dodge_cost"}
     for i,(attr,label) in enumerate(attrs):

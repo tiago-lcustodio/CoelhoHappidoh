@@ -596,7 +596,7 @@ class Game:
             for slot in ("primary","secondary"):
                 if any(k==slot+"_style" for k,_ in gear.profile):hero_gear.select(inv,gear.hero,slot,gear.id)
             if p.char_id==gear.hero:p.refresh_equipment(inv.stat_bonuses(p.char_id),inv.loadout(p.char_id))
-            self.quest_notice=CHARACTERS[gear.hero]["name"]+" • "+gear.name+" equipado!";self.quest_notice_timer=5
+            self.quest_notice=CHARACTERS[gear.hero]["name"]+" • "+gear.name+(" equipado!" if hero_gear.enabled(inv,gear.hero,gear) else " adquirido • I");self.quest_notice_timer=5
             self.award_xp(gear.event,30);self.save_campaign();self.sounds.play("checkpoint")
             return True
         if isinstance(obj,underworld.CaveLink):
@@ -2013,6 +2013,8 @@ class Game:
                         hp_before = en.hp
                         dead = en.take_damage(pr.dmg, kdir)
                         actual_dmg = hp_before - en.hp
+                        if getattr(pr,"slow_seconds",0) and not dead and en.kind!="nogard_boss":
+                            en.slow_timer=max(en.slow_timer,pr.slow_seconds)
                         if getattr(pr,"support_hero",None) and actual_dmg>0:self.credit_support(pr.support_hero)
                         self.sounds.play("hit")
                         self.trigger_hitfeel(0.025, 0.08, 3)
@@ -2052,8 +2054,11 @@ class Game:
             if getattr(en,"targetable",True) and not self.player.safe_camp and self.player.claim_melee_hit(en):
                 dmg = self.player.attack_damage
                 hp_before = en.hp
-                bash = self.player.attack_kind == "secondary" and self.player.char_id == "forty"
-                dead = en.take_damage(dmg, self.player.attack_facing, 9.0 if bash else 4.5)
+                secondary=self.player.attack_kind=="secondary"
+                style=self.player.cfg.get("secondary_style") if secondary else None
+                bash = secondary and self.player.char_id == "forty"
+                direction=(1 if en.rect.centerx>=self.player.rect.centerx else -1) if style in ("staff_spin","shield_sweep") else self.player.attack_facing
+                dead = en.take_damage(dmg,direction,10.5 if style=="staff_push" else 9.0 if bash else 4.5,break_guard=style=="shield_break")
                 actual_dmg = hp_before - en.hp
                 self.sounds.play("hit")
                 is_heavy = self.player.cfg["attack_type"] == "melee_heavy" or self.player.attack_kind == "secondary" or self.player.combo_step == 3
