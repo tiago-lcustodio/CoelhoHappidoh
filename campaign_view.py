@@ -123,7 +123,11 @@ class CampaignView:
         d.rect(screen,(91,77,50),inset,2,border_radius=10)
         self._text(screen,"Nogard • interior (detalhe)",(inset.x+14,inset.y+9),self.small,(57,48,34))
 
-    def draw(self, screen, campaign, site_focus=None):
+    def draw(self, screen, campaign, site_focus=None, hero=None):
+        from stage_catalog import recommended_level,readiness
+        from progression import training_target
+        if hero not in campaign.story.party:hero=campaign.story.party[0]
+        hero_level=campaign.progress.level(hero)
         screen.fill((20, 26, 34))
         self._text(screen, "Oleakia — Crise Naval de Nogard", (24, 12), self.title, GOLD)
         self._text(screen, "Setas / WASD: navegar  •  TAB: alternar  •  ENTER: entrar  •  ESC: menu", (25, 51), self.small)
@@ -217,6 +221,7 @@ class CampaignView:
             elif site.bonus:
                 from expeditions import BY_ID
                 e=BY_ID[site.id]
+                y=self._wrap(screen,f"Recomendado: Nv. {recommended_level(e.anchor)} • {CHARACTERS[hero]['name']} Nv. {hero_level}",x,y+8,304,self.small,GOLD)
                 self._wrap(screen,"Concluída • pode revisitar" if e.completed(campaign) else "Explore e recupere o registro. Não altera a campanha principal.",x,y+12,304,self.small,GOLD)
             elif site.market:
                 self._wrap(screen,"Caminhe até o comerciante para negociar. O é o atalho de comércio.",x,y+12,304,self.small)
@@ -232,6 +237,10 @@ class CampaignView:
         y = self._wrap(screen, f"{node.stage_id}. {stage.get('name', node.short_name)}", x, 164, 304, self.heading, GOLD)
         y = self._wrap(screen, node.region + (" • Fortaleza" if node.fortress else ""), x, y+6, 304, self.small, (186, 204, 216))
         y = self._wrap(screen, {"open":"Disponível", "complete":"Concluída • revisitar", "locked":"Bloqueada"}[status], x, y+8, 304, self.body, (137,205,170) if status=="complete" else GOLD if status=="open" else (193,184,168))
+        if status!="locked":
+            rec=recommended_level(node.stage_id)
+            y=self._wrap(screen,f"Recomendado: Nv. {rec} | {CHARACTERS[hero]['name']} Nv. {hero_level}",x,y+8,304,self.small,GOLD)
+            y=self._wrap(screen,readiness(node.stage_id,hero_level),x,y+2,304,self.small,(237,164,107) if hero_level<rec else (149,213,173))
         y = self._wrap(screen, node.description, x, y+8, 304)
         if status == "locked":
             required = [campaign.nodes[k].short_name for k in campaign.incoming[node.id]]
@@ -239,6 +248,8 @@ class CampaignView:
             y = self._wrap(screen, "Conclua: " + join.join(required), x, y+10, 304, self.small, GOLD)
         elif status == "complete":
             y = self._wrap(screen, f"Recorde: {campaign.records[node.id]} pontos", x, y+10, 304, self.small)
+            if campaign.progress.training_available(hero,node.stage_id):
+                y=self._wrap(screen,f"Treino de regresso: início, {training_target(node.stage_id)} inimigos e conclusão.",x,y+5,304,self.small,GOLD)
         if campaign.outgoing[node.id]:
             exits = [campaign.nodes[k].short_name for k in campaign.outgoing[node.id] if campaign.available(k)]
             if exits:y = self._wrap(screen, "Destinos: " + " / ".join(exits), x, y+8, 304, self.small)

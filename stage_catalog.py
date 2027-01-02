@@ -60,11 +60,26 @@ FORTRESSES = tuple(s.id for s in STAGES if s.id%5==0)
 CAVALRY_STAGES = (5,9,10,12,14,15,18,20)
 
 
+# Nível indicativo de entrada, não bloqueia a viagem e não escala com o jogador.
+# Calibrado com as recompensas reais de uma rota mínima e 65% das patrulhas.
+RECOMMENDED_LEVELS=(1,2,2,4,5,6,7,7,8,9,10,10,11,11,12,12,13,13,14,15,15,16,16,17,17,18,18,19,19,20)
+
+def recommended_level(stage):
+    if not 1<=stage<=len(STAGES):raise ValueError("Fase inválida")
+    return RECOMMENDED_LEVELS[stage-1]
+
+def readiness(stage,level):
+    gap=level-recommended_level(stage)
+    if gap<=-3:return "Desafio elevado"
+    if gap<0:return "Abaixo da recomendação"
+    if gap<=2:return "Preparação adequada"
+    return "Acima da recomendação"
+
 def difficulty(stage):
     # As primeiras três fases dão espaço para aprender; equipamento e
     # upgrades amortecem o crescimento nos setores posteriores.
     i=stage-1;early=min(i,4);late=max(0,i-4)
-    return {"hp":round(1+.045*early+.049*late+.0012*late*late,3),
+    return {"level":recommended_level(stage),"hp":round(1+.045*early+.049*late+.0012*late*late,3),
             "spd":round(1+.014*i+.00022*i*i,3),
             "dmg":round(1+.031*i+.00052*i*i,3),
             "windup":round(max(.72,1-.0095*i),3)}

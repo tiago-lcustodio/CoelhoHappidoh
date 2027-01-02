@@ -1,5 +1,14 @@
-# Coelho Happidoh: A Crise Naval de Nogard (v0.91.0)
+# Coelho Happidoh: A Crise Naval de Nogard (v0.92.0)
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
+
+## v0.92.0 — Atributos, curva de níveis e treino de regresso
+
+- Cinco atributos naturais por classe (vigor, força, destreza, foco e resistência), com vida, dano, stamina, defesa, guarda, regeneração e esquiva derivados; mantidos os valores iniciais e a física, alcance, cadência e habilidades homologados.
+- XP até o nível 20 passa de 13.300 para 26.750, com progressão mais espaçada após os primeiros níveis. Saves anteriores migram preservando nível e fração da barra de XP.
+- Mapa e seleção indicam o nível recomendado do destino e a preparação do herói; inventário mostra atributos naturais, atributo ofensivo e ganhos previstos do próximo nível. Não há bloqueio artificial por nível.
+- Treino de regresso em fases já concluídas pelo herói: começar do início, derrotar a quantidade indicada de inimigos distintos e concluir; XP adicional uma vez por herói e fase, com minério uma vez por fase para o grupo. Recompensas antigas continuam únicas.
+- Diagnóstico reproduzível em `python balance_report.py --seeds 5`: rota rápida, equilibrada e exploratória, inimigos medianos e golpes básicos estimados; não substitui uma campanha jogada. Na amostra, chegada à fase 30 estimada nos níveis 15, 19 e 20, respectivamente.
+- Próximo: 0.93.0 — variedade de inimigos, dificuldades das expedições opcionais e refinamento de Nogard (26–30).
 
 ## v0.91.0 — Arsenal e especialização dos cinco protagonistas
 
