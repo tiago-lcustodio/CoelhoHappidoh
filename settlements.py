@@ -50,6 +50,7 @@ class Settlement:
         return ((self.anchor-1)//5+1)*5
 
     def available(self,campaign):
+        if getattr(campaign,"testing_all_places",False):return True
         if self.secret:return campaign.inventory.claimed(self.anchor,f"site:{self.id}:discover")
         return any(n.stage_id==self.anchor and k in campaign.completed for k,n in campaign.nodes.items())
 

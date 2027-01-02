@@ -116,6 +116,7 @@ class StoryProgress:
     def __init__(self):
         self._seen = set()
         self._party = ["happidoh"]
+        self.testing_all_heroes = False
 
     @property
     def seen(self):
@@ -123,9 +124,13 @@ class StoryProgress:
 
     @property
     def party(self):
+        if self.testing_all_heroes:
+            from constants import HERO_ORDER
+            return tuple(HERO_ORDER)
         return tuple(self._party)
 
     def entry_scene(self, stage_id):
+        if stage_id==5 and "forty" not in self._party:return None
         scene = {1: INTRO, 5: FORM, 21: DEPARTURE, 24: LANDING, 26: ISLAND, 30: CITADEL}.get(stage_id)
         return scene if scene and scene.id not in self._seen else None
 

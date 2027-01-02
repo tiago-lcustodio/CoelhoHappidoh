@@ -54,9 +54,10 @@ def reveal(c,e):
     c.inventory.mark(e.anchor,"site:"+e.id+":discover");return True
 
 def complete(c,e,hero):
-    if not e.discovered(c):return False
+    if not e.discovered(c) and not getattr(c,"testing_all_places",False):return False
     inv=c.inventory
     if not inv.collect(e.anchor,e.event("complete"),"coin",110+e.anchor*3):return False
+    if not e.discovered(c):reveal(c,e)
     inv.collect(e.anchor,e.event("artifact"),"artifact",1)
     inv.mark(e.anchor,"gear:"+e.gear)
     c.progress.award(hero,e.anchor,e.event("xp"),150+e.anchor*4)

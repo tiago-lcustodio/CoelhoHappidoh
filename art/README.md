@@ -55,3 +55,8 @@ O atlas vetorial inclui armaduras, armas e peças articuladas de montaria. Os ri
 - `oleakia.svg` é a fonte cartográfica de 900 × 600; `oleakia.png` é a exportação utilizada pelo jogo. A geografia é estática; os marcadores e caminhos são desenhados separadamente por campaign_view.py.
 - Para reexportar: `inkscape art/oleakia.svg --export-filename=art/oleakia.png --export-width=900 --export-height=600`.
 - As manchas vegetais, hachuras e cursos hídricos representam os biomas de gameplay de forma esquemática e não definem novos lugares canônicos.
+
+
+## Epílogo ilustrado (0.94.0)
+
+`epilogue.webp` é um atlas original de quatro pinturas em matriz 2 × 2: cidadela, estreito, vila de Oleakia e trilha para o horizonte. O runtime carrega e escala os quatro quadros apenas ao abrir o epílogo; retratos do grupo são composição do jogo. Os quadros são ilustrações narrativas originais, não novos mapas ou representações cartográficas canônicas.

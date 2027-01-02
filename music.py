@@ -66,6 +66,11 @@ TRACKS={
     "green_paths":Score(110,((53,"M"),(50,"m"),(48,"M"),(55,"M"),(53,"M"),(46,"M"),(50,"m"),(53,"M")),(2,1,4,3,6,5,0,7),"flute","harp","cello","dance"),
     "coast_watch":Score(106,((48,"m"),(46,"M"),(43,"m"),(55,"M"),(48,"m"),(41,"m"),(55,"M"),(48,"m")),(10,8,2,3,11,5,9,7),"reed","lute","cello","march"),
     "island_march":Score(118,((43,"m"),(44,"M"),(46,"M"),(38,"m"),(43,"m"),(41,"m"),(50,"M"),(43,"m")),(8,10,9,11,13,8,4,7),"horn","strings","cello","march"),
+    # De uma abertura melancólica a uma resolução luminosa, com 16 compassos
+    # e três camadas sincronizadas no mesmo mixer das demais partituras.
+    "epilogue":Score(80,((50,"m"),(46,"M"),(48,"M"),(45,"m"),(50,"m"),(43,"m"),(46,"M"),(48,"M"),
+                          (53,"M"),(50,"m"),(46,"M"),(48,"M"),(53,"M"),(55,"m"),(48,"M"),(53,"M")),
+                     (10,12,2,3,0,11,6,5,2,4,6,1,0,13,6,7),"flute","harp","cello","gentle"),
     "ending":Score(88,((48,"M"),(45,"m"),(53,"M"),(55,"M"),(48,"M"),(53,"M"),(55,"M"),(48,"M")),(2,10,4,3,0,6,13,7),"flute","strings","cello","gentle"),
 }
 # Motivos curtos reutilizados em recrutamento, início de fase e descobertas.
@@ -160,11 +165,15 @@ def stems(track,rate=22050):
         base=bar*8*step
         scale=MAJOR if quality=="M" else MINOR
         third=scale[2]
+        # Na segunda metade do epílogo, a harpa cede espaço às cordas
+        # e à trompa. Mantém a mesma arquitetura de três stems.
+        support="strings" if track=="epilogue" and bar>=8 else score.support
+        solo="horn" if track=="epilogue" and 10<=bar<=13 else score.lead
         # Baixo expressivo e tríade arpejada, com inversões no meio da frase.
         for i,interval in ((0,0),(4,7 if bar%2 else 0)):
             add(harmony,base+i*step,tone(score.bass,root+interval,4*step,rate),.50)
         for i,interval in enumerate((0,third,7,third,12,7,third,7)):
-            add(harmony,base+i*step,tone(score.support,root+12+interval,2*step,rate),.25 if i%2 else .33)
+            add(harmony,base+i*step,tone(support,root+12+interval,2*step,rate),.25 if i%2 else .33)
         for interval in (0,third,7):
             add(harmony,base,tone("strings",root+12+interval,8*step,rate),.10)
         phrase=PHRASES[pattern]
@@ -172,7 +181,7 @@ def stems(track,rate=22050):
             if degree is None:continue
             length=min(8-i,2 if i+1<8 and phrase[i+1] is None else 1)
             note=root+12+scale[degree]
-            add(lead,base+i*step,tone(score.lead,note,length*step,rate),.88 if i%4==0 else .73)
+            add(lead,base+i*step,tone(solo,note,length*step,rate),.88 if i%4==0 else .73)
         # Contracanto entra entre as frases, sem duplicar a linha principal.
         for i in (2,6):
             if bar%2 or score.feel=="sparse":

@@ -74,7 +74,7 @@ class JourneyView:
         msg = (f"Todas as {len(c.nodes)} fases exploradas." if t["stages"]==len(c.nodes) else
                "Você ainda pode revisitar fases e descobrir as rotas alternativas.")
         self.text(screen,msg,42,624,self.small)
-        self.text(screen,"ENTER / ESC / C — voltar ao mapa",42,666,self.small)
+        self.text(screen,"ENTER / ESC / C — voltar ao mapa"+("  •  V — rever epílogo" if c.finished else ""),42,666,self.small)
         pygame.draw.rect(screen,(143,105,48),self.back,border_radius=6)
         label=self.body.render("Continuar pelo mapa",True,WHITE)
         screen.blit(label,label.get_rect(center=self.back.center))

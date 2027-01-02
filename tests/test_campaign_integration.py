@@ -71,6 +71,10 @@ class CampaignIntegration(unittest.TestCase):
         self.press(pygame.K_RETURN)
         scene = self.drain_dialogue()
         if scene == "finale":
+            self.assertEqual(self.g.state,"EPILOGUE")
+            for _ in range(5):
+                self.g.epilogue_view.draw(self.g.screen,0.)
+                self.press(pygame.K_RETURN)
             self.assertEqual(self.g.state,"SUMMARY")
             self.g.journey_view.draw(self.g.screen,self.g.campaign)
             self.press(pygame.K_RETURN)

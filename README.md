@@ -4,7 +4,7 @@
 
 <img width="1277" height="713" alt="image" src="https://github.com/user-attachments/assets/e7120191-7b3f-4e71-9f6a-bd80dc510376" />
 
-> Versão atual: **0.93.0** — campanha principal completa, em homologação rumo à versão 1.0.
+> Versão atual: **0.94.0** — campanha principal completa, em homologação rumo à versão 1.0.
 
 Em 786 da III Era, a circulação entre Oleakia e Nogard é ameaçada por retenções de embarcações, taxas contestadas e patrulhas militares. Happidoh parte para reconhecer as rotas de Aurenval; ao longo da viagem, forma um grupo que procura proteger as comunidades, reunir testemunhos e restabelecer as passagens entre as duas margens do estreito.
 
@@ -77,6 +77,8 @@ No menu de pausa, o esquema **Clássico** permite trocar o ataque secundário pa
 | Mapa | Enter / Espaço | Entrar na fase ou localidade selecionada |
 | Mapa | P | Fichas e seleção do grupo |
 | Mapa | C | Crônica da jornada |
+| Crônica após conclusão | V | Rever epílogo |
+| Mapa | Ctrl + Alt + T | Terminal de homologação |
 | Mapa, seleção, grupo | O | Comércio disponível |
 | Vila ou entreposto | A / D | Caminhar pelo local |
 | Vila ou entreposto | R / V | Interagir com moradores / conversar com comerciante |
@@ -274,6 +276,19 @@ A exploração opcional faz parte da identidade do jogo:
 Uma saída alternativa não substitui a conclusão principal da fase. Ao confirmá-la, o mapa revela o local secreto; o jogador escolhe quando visitá-lo. Nas expedições, retornar ao contato permite decidir como tratar o registro recuperado, com benefícios que dependem da escolha.
 
 Uma nova campanha gera uma semente procedural própria. Dentro da mesma campanha, as fases mantêm sua planta reproduzível, permitindo voltar a caminhos ainda não explorados. Recompensas únicas de exploração e progressão não são creditadas novamente de forma ilimitada.
+
+### Encerramento da campanha
+
+Ao concluir a fase 30 pelo caminho principal, após o diálogo final, quatro cenas ilustradas narram o epílogo de Oleakia e Nogard, seguidas dos créditos e da crônica da jornada. Os companheiros secretos aparecem somente se estiverem no grupo. A trilha do epílogo é exclusiva; Enter/→ avança, ← retorna, Esc permite pular até a crônica. Na crônica de uma campanha concluída, V permite rever o epílogo. É possível continuar explorando o mapa após a vitória.
+
+### Terminal de homologação
+
+No mapa, pressione **Ctrl + Alt + T**. Digite um dos comandos e confirme com Enter:
+
+- `Unlock All Places`: permite acessar as 30 fases, localidades, segredos do mapa e quatro expedições.
+- `Unlock All Heroes`: permite selecionar Happidoh, Forty, Form, Néria e Liana sem cumprir os recrutamentos.
+
+Os atalhos são independentes, persistem no save da campanha e não concedem XP, equipamentos, moedas, pontuação nem registram fases concluídas. O mapa indica o modo de teste. Para homologar a progressão narrativa natural, inicie uma nova campanha sem usar os comandos; não confunda o estado de teste com o progresso normal. Esc fecha o terminal.
 
 ## Salvamento e configurações
 
